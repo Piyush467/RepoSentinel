@@ -1,0 +1,78 @@
+rules:
+  - id: reposentinel.js.code-injection.eval
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: Dynamic code evaluation via eval() can execute untrusted input and introduce code injection vulnerabilities.
+    pattern-either:
+      - pattern: eval($X)
+      - pattern: new Function(...)
+    metadata:
+      category: security
+      remediation: Replace eval()/new Function() with structured JSON parsing or static dispatch maps.
+
+  - id: reposentinel.js.xss.innerhtml
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: Direct assignment to innerHTML or dangerouslySetInnerHTML with non-literal content can lead to Cross-Site Scripting (XSS).
+    pattern-either:
+      - pattern: $EL.innerHTML = $VAL
+      - pattern: |
+          <$TAG dangerouslySetInnerHTML={{ __html: $VAL }} ... />
+    metadata:
+      category: security
+      remediation: Use safe DOM text assignment (textContent) or sanitize HTML with a strict allowlist sanitizer.
+
+  - id: reposentinel.js.command-injection.child-process-exec
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: child_process.exec/execSync invokes a shell and risks OS command injection if arguments are derived from external input.
+    pattern-either:
+      - pattern: exec($CMD, ...)
+      - pattern: execSync($CMD, ...)
+    metadata:
+      category: security
+      remediation: Prefer execFile/spawn with shell disabled and an explicit argument array.
+
+  - id: reposentinel.js.tls.reject-unauthorized-false
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: "Disabling TLS certificate verification (rejectUnauthorized: false) exposes connections to Man-in-the-Middle attacks."
+    pattern: "{ rejectUnauthorized: false }"
+    metadata:
+      category: security
+      remediation: "Remove rejectUnauthorized: false and configure trusted CA certificates instead."
+
+  - id: reposentinel.python.command-injection.subprocess-shell-true
+    languages: [python]
+    severity: ERROR
+    message: Calling subprocess with shell=True exposes the command to shell injection when dynamic input is interpolated.
+    pattern-either:
+      - pattern: subprocess.run(..., shell=True, ...)
+      - pattern: subprocess.Popen(..., shell=True, ...)
+      - pattern: subprocess.call(..., shell=True, ...)
+      - pattern: os.system($CMD)
+    metadata:
+      category: security
+      remediation: Pass an argument sequence with shell=False.
+
+  - id: reposentinel.python.deserialization.pickle-yaml
+    languages: [python]
+    severity: ERROR
+    message: Deserializing untrusted payloads via pickle.loads() or yaml.load() can result in arbitrary code execution.
+    pattern-either:
+      - pattern: pickle.loads(...)
+      - pattern: yaml.load($DATA)
+    metadata:
+      category: security
+      remediation: Use json.loads() or yaml.safe_load() for untrusted input.
+
+  - id: reposentinel.python.code-injection.eval-exec
+    languages: [python]
+    severity: ERROR
+    message: Using eval() or exec() on dynamic strings can execute arbitrary Python code.
+    pattern-either:
+      - pattern: eval($X)
+      - pattern: exec($X)
+    metadata:
+      category: security
+      remediation: Avoid eval()/exec() and use ast.literal_eval() or explicit branching.

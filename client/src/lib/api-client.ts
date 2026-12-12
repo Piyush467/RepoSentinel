@@ -1,0 +1,1333 @@
+import {
+  authResponseSchema,
+  changePasswordResponseSchema,
+  chunksListResponseSchema,
+  circularDependenciesResponseSchema,
+  codeDependenciesResponseSchema,
+  codeIntelligenceStatusResponseSchema,
+  codeIntelligenceSummaryResponseSchema,
+  codeSymbolDetailResponseSchema,
+  codeSymbolsResponseSchema,
+  deleteRepositoryResponseSchema,
+  dependencyGraphResponseSchema,
+  fileCodeIntelligenceResponseSchema,
+  fileImpactResponseSchema,
+  findingDetailResponseSchema,
+  findingsListResponseSchema,
+  healthCheckResponseSchema,
+  indexingOverviewResponseSchema,
+  logoutResponseSchema,
+  meResponseSchema,
+  qualitySummaryResponseSchema,
+  ragHealthResponseSchema,
+  repositoryDetailResponseSchema,
+  repositoryFilesResponseSchema,
+  repositoryListResponseSchema,
+  repositorySearchResponseSchema,
+  repositoryStatusResponseSchema,
+  scanDetailResponseSchema,
+  scanListResponseSchema,
+  securitySummaryResponseSchema,
+  triggerCodeIntelligenceResponseSchema,
+  triggerIndexingResponseSchema,
+  triggerScanResponseSchema,
+  type ChangePasswordInput,
+  type ChunksQuery,
+  type CircularDependenciesPayload,
+  type CodeDependenciesQuery,
+  type CodeIntelligenceRunSummary,
+  type CodeIntelligenceSummary,
+  type CodeSymbolItem,
+  type CodeSymbolsQuery,
+  type DeleteRepositoryPayload,
+  type DependencyGraphData,
+  type FileCodeIntelligencePayload,
+  type FileImpactPayload,
+  type FindingsQuery,
+  type FindingStatus,
+  type GithubImportInput,
+  type HealthCheckData,
+  type IndexingRunSummary,
+  type LoginInput,
+  type PaginatedCodeChunks,
+  type PaginatedCodeDependencies,
+  type PaginatedCodeSymbols,
+  type PaginatedRepositoryFiles,
+  type PaginatedScanFindings,
+  type PublicUser,
+  type QualitySummaryPayload,
+  type RagIndexingHealthPayload,
+  type RagSearchRequestInput,
+  type RegisterInput,
+  type RepositoryDetail,
+  type RepositoryFilesQuery,
+  type RepositoryIndexingOverviewPayload,
+  type RepositoryScanSummary,
+  type RepositorySearchPayload,
+  type RepositoryStatusPayload,
+  type RepositorySummary,
+  type ScanFindingItem,
+  type SecuritySummaryPayload,
+} from "@reposentinel/shared";
+import { z } from "zod";
+
+const DEFAULT_API_BASE_URL = "http://localhost:4000/api/v1";
+
+export function getApiBaseUrl(): string {
+  const configured = process.env.NEXT_PUBLIC_API_URL?.trim();
+  if (!configured) {
+    return DEFAULT_API_BASE_URL;
+  }
+  return configured.replace(/\/+$/, "");
+}
+
+const apiErrorBodySchema = z.object({
+  status: z.literal("error"),
+  code: z.string(),
+  message: z.string(),
+  details: z
+    .array(
+      z.object({
+        field: z.string().optional(),
+        message: z.string(),
+      }),
+    )
+    .optional(),
+});
+
+export class ApiClientError extends Error {
+  public readonly statusCode: number;
+  public readonly code?: string;
+  public readonly details?: Array<{ field?: string; message: string }>;
+
+  constructor(
+    message: string,
+    statusCode: number,
+    code?: string,
+    details?: Array<{ field?: string; message: string }>,
+  ) {
+    super(message);
+    this.name = "ApiClientError";
+    this.statusCode = statusCode;
+    this.code = code;
+    this.details = details;
+  }
+}
+
+async function parseErrorResponse(
+  response: Response,
+  fallbackMessage: string,
+): Promise<ApiClientError> {
+  const rawBody: unknown = await response.json().catch(() => null);
+  const parsedError = apiErrorBodySchema.safeParse(rawBody);
+
+  if (parsedError.success) {
+    return new ApiClientError(
+      parsedError.data.message,
+      response.status,
+      parsedError.data.code,
+      parsedError.data.details,
+    );
+  }
+
+  return new ApiClientError(`${fallbackMessage} (HTTP ${response.status})`, response.status);
+}
+
+let inFlightRefreshPromise: Promise<PublicUser | null> | null = null;
+
+export async function refreshAuthSession(): Promise<PublicUser | null> {
+  if (inFlightRefreshPromise) {
+    return inFlightRefreshPromise;
+  }
+
+  inFlightRefreshPromise = (async () => {
+    const response = await fetch(`${getApiBaseUrl()}/auth/refresh`, {
+      method: "POST",
+      credentials: "include",
+      headers: {
+        Accept: "application/json",
+      },
+      cache: "no-store",
+    });
+
+    if (!response.ok) {
+      return null;
+    }
+
+    const rawBody: unknown = await response.json().catch(() => null);
+    const parsed = authResponseSchema.safeParse(rawBody);
+    return parsed.success ? parsed.data.data.user : null;
+  })().finally(() => {
+    inFlightRefreshPromise = null;
+  });
+
+  return inFlightRefreshPromise;
+}
+
+async function fetchWithAuthRefresh(
+  input: string,
+  init: RequestInit,
+  allowRefresh = true,
+): Promise<Response> {
+  const response = await fetch(input, {
+    ...init,
+    credentials: "include",
+    cache: "no-store",
+  });
+
+  if (response.status === 401 && allowRefresh) {
+    const refreshedUser = await refreshAuthSession();
+    if (refreshedUser) {
+      return fetch(input, {
+        ...init,
+        credentials: "include",
+        cache: "no-store",
+      });
+    }
+  }
+
+  return response;
+}
+
+export async function fetchApiHealth(signal?: AbortSignal): Promise<HealthCheckData> {
+  const response = await fetch(`${getApiBaseUrl()}/health`, {
+    method: "GET",
+    credentials: "include",
+    headers: {
+      Accept: "application/json",
+    },
+    cache: "no-store",
+    signal,
+  });
+
+  const rawBody: unknown = await response.json().catch(() => null);
+  const parsed = healthCheckResponseSchema.safeParse(rawBody);
+
+  if (parsed.success) {
+    return parsed.data.data;
+  }
+
+  if (!response.ok) {
+    throw new ApiClientError(`Health endpoint returned HTTP ${response.status}`, response.status);
+  }
+
+  throw new ApiClientError("Unexpected response shape from /api/v1/health", response.status);
+}
+
+export async function fetchCurrentUser(signal?: AbortSignal): Promise<PublicUser | null> {
+  const response = await fetchWithAuthRefresh(
+    `${getApiBaseUrl()}/auth/me`,
+    {
+      method: "GET",
+      headers: {
+        Accept: "application/json",
+      },
+      signal,
+    },
+    true,
+  );
+
+  if (response.status === 401) {
+    return null;
+  }
+
+  if (!response.ok) {
+    throw await parseErrorResponse(response, "Failed to verify current session");
+  }
+
+  const rawBody: unknown = await response.json().catch(() => null);
+  const parsed = meResponseSchema.safeParse(rawBody);
+  if (!parsed.success) {
+    throw new ApiClientError("Unexpected response shape from /api/v1/auth/me", response.status);
+  }
+
+  return parsed.data.data.user;
+}
+
+export async function registerAccount(payload: RegisterInput): Promise<PublicUser> {
+  const response = await fetch(`${getApiBaseUrl()}/auth/register`, {
+    method: "POST",
+    credentials: "include",
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "application/json",
+    },
+    body: JSON.stringify(payload),
+  });
+
+  if (!response.ok) {
+    throw await parseErrorResponse(response, "Registration failed");
+  }
+
+  const rawBody: unknown = await response.json().catch(() => null);
+  const parsed = authResponseSchema.safeParse(rawBody);
+  if (!parsed.success) {
+    throw new ApiClientError(
+      "Unexpected response shape from /api/v1/auth/register",
+      response.status,
+    );
+  }
+
+  return parsed.data.data.user;
+}
+
+export async function loginAccount(payload: LoginInput): Promise<PublicUser> {
+  const response = await fetch(`${getApiBaseUrl()}/auth/login`, {
+    method: "POST",
+    credentials: "include",
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "application/json",
+    },
+    body: JSON.stringify(payload),
+  });
+
+  if (!response.ok) {
+    throw await parseErrorResponse(response, "Login failed");
+  }
+
+  const rawBody: unknown = await response.json().catch(() => null);
+  const parsed = authResponseSchema.safeParse(rawBody);
+  if (!parsed.success) {
+    throw new ApiClientError("Unexpected response shape from /api/v1/auth/login", response.status);
+  }
+
+  return parsed.data.data.user;
+}
+
+export async function logoutAccount(): Promise<boolean> {
+  const response = await fetch(`${getApiBaseUrl()}/auth/logout`, {
+    method: "POST",
+    credentials: "include",
+    headers: {
+      Accept: "application/json",
+    },
+  });
+
+  if (!response.ok) {
+    throw await parseErrorResponse(response, "Logout failed");
+  }
+
+  const rawBody: unknown = await response.json().catch(() => null);
+  const parsed = logoutResponseSchema.safeParse(rawBody);
+  return parsed.success ? parsed.data.data.loggedOut : true;
+}
+
+export async function changeAccountPassword(payload: ChangePasswordInput): Promise<boolean> {
+  const response = await fetchWithAuthRefresh(
+    `${getApiBaseUrl()}/auth/change-password`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      body: JSON.stringify(payload),
+    },
+    true,
+  );
+
+  if (!response.ok) {
+    throw await parseErrorResponse(response, "Failed to change password");
+  }
+
+  const rawBody: unknown = await response.json().catch(() => null);
+  const parsed = changePasswordResponseSchema.safeParse(rawBody);
+  if (!parsed.success) {
+    throw new ApiClientError(
+      "Unexpected response shape from /api/v1/auth/change-password",
+      response.status,
+    );
+  }
+
+  return parsed.data.data.passwordChanged;
+}
+
+export async function fetchRepositories(signal?: AbortSignal): Promise<RepositorySummary[]> {
+  const response = await fetchWithAuthRefresh(
+    `${getApiBaseUrl()}/repositories`,
+    {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      signal,
+    },
+    true,
+  );
+
+  if (!response.ok) {
+    throw await parseErrorResponse(response, "Failed to fetch repositories");
+  }
+
+  const rawBody: unknown = await response.json().catch(() => null);
+  const parsed = repositoryListResponseSchema.safeParse(rawBody);
+  if (!parsed.success) {
+    throw new ApiClientError(
+      "Unexpected response shape from /api/v1/repositories",
+      response.status,
+    );
+  }
+
+  return parsed.data.data.repositories;
+}
+
+export async function fetchRepositoryDetail(
+  id: string,
+  signal?: AbortSignal,
+): Promise<RepositoryDetail> {
+  const response = await fetchWithAuthRefresh(
+    `${getApiBaseUrl()}/repositories/${encodeURIComponent(id)}`,
+    {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      signal,
+    },
+    true,
+  );
+
+  if (!response.ok) {
+    throw await parseErrorResponse(response, "Failed to fetch repository details");
+  }
+
+  const rawBody: unknown = await response.json().catch(() => null);
+  const parsed = repositoryDetailResponseSchema.safeParse(rawBody);
+  if (!parsed.success) {
+    throw new ApiClientError(
+      "Unexpected response shape from /api/v1/repositories/:id",
+      response.status,
+    );
+  }
+
+  return parsed.data.data.repository;
+}
+
+export async function fetchRepositoryStatus(
+  id: string,
+  signal?: AbortSignal,
+): Promise<RepositoryStatusPayload> {
+  const response = await fetchWithAuthRefresh(
+    `${getApiBaseUrl()}/repositories/${encodeURIComponent(id)}/status`,
+    {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      signal,
+    },
+    true,
+  );
+
+  if (!response.ok) {
+    throw await parseErrorResponse(response, "Failed to fetch repository status");
+  }
+
+  const rawBody: unknown = await response.json().catch(() => null);
+  const parsed = repositoryStatusResponseSchema.safeParse(rawBody);
+  if (!parsed.success) {
+    throw new ApiClientError(
+      "Unexpected response shape from /api/v1/repositories/:id/status",
+      response.status,
+    );
+  }
+
+  return parsed.data.data;
+}
+
+export async function fetchRepositoryFiles(
+  id: string,
+  query: Partial<RepositoryFilesQuery> = {},
+  signal?: AbortSignal,
+): Promise<PaginatedRepositoryFiles> {
+  const params = new URLSearchParams();
+  if (query.page !== undefined) params.set("page", String(query.page));
+  if (query.limit !== undefined) params.set("limit", String(query.limit));
+  if (query.language) params.set("language", query.language);
+  if (query.search) params.set("search", query.search);
+  if (query.analyzableOnly !== undefined) {
+    params.set("analyzableOnly", String(query.analyzableOnly));
+  }
+
+  const queryString = params.toString();
+  const url = `${getApiBaseUrl()}/repositories/${encodeURIComponent(id)}/files${
+    queryString ? `?${queryString}` : ""
+  }`;
+
+  const response = await fetchWithAuthRefresh(
+    url,
+    {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      signal,
+    },
+    true,
+  );
+
+  if (!response.ok) {
+    throw await parseErrorResponse(response, "Failed to fetch repository files");
+  }
+
+  const rawBody: unknown = await response.json().catch(() => null);
+  const parsed = repositoryFilesResponseSchema.safeParse(rawBody);
+  if (!parsed.success) {
+    throw new ApiClientError(
+      "Unexpected response shape from /api/v1/repositories/:id/files",
+      response.status,
+    );
+  }
+
+  return parsed.data.data;
+}
+
+export async function importGithubRepository(
+  payload: GithubImportInput,
+): Promise<RepositoryDetail> {
+  const response = await fetchWithAuthRefresh(
+    `${getApiBaseUrl()}/repositories/github`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      body: JSON.stringify(payload),
+    },
+    true,
+  );
+
+  if (!response.ok) {
+    throw await parseErrorResponse(response, "Failed to import GitHub repository");
+  }
+
+  const rawBody: unknown = await response.json().catch(() => null);
+  const parsed = repositoryDetailResponseSchema.safeParse(rawBody);
+  if (!parsed.success) {
+    throw new ApiClientError(
+      "Unexpected response shape from /api/v1/repositories/github",
+      response.status,
+    );
+  }
+
+  return parsed.data.data.repository;
+}
+
+function sendMultipartUploadXhr(params: {
+  file: File;
+  name?: string;
+  description?: string;
+  onProgress?: (percent: number) => void;
+}): Promise<{ status: number; body: unknown }> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", `${getApiBaseUrl()}/repositories/upload`);
+    xhr.withCredentials = true;
+    xhr.setRequestHeader("Accept", "application/json");
+
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable && params.onProgress) {
+        const percent = Math.min(100, Math.round((event.loaded / event.total) * 100));
+        params.onProgress(percent);
+      }
+    };
+
+    xhr.onload = () => {
+      let body: unknown = null;
+      try {
+        body = JSON.parse(xhr.responseText);
+      } catch {
+        body = null;
+      }
+      resolve({ status: xhr.status, body });
+    };
+
+    xhr.onerror = () => {
+      reject(new ApiClientError("Network error while uploading repository archive", 0));
+    };
+
+    const formData = new FormData();
+    formData.append("archive", params.file);
+    if (params.name && params.name.trim() !== "") {
+      formData.append("name", params.name.trim());
+    }
+    if (params.description && params.description.trim() !== "") {
+      formData.append("description", params.description.trim());
+    }
+
+    xhr.send(formData);
+  });
+}
+
+export async function uploadRepositoryZip(params: {
+  file: File;
+  name?: string;
+  description?: string;
+  onProgress?: (percent: number) => void;
+}): Promise<RepositoryDetail> {
+  let result = await sendMultipartUploadXhr(params);
+
+  if (result.status === 401) {
+    const refreshed = await refreshAuthSession();
+    if (refreshed) {
+      result = await sendMultipartUploadXhr(params);
+    }
+  }
+
+  if (result.status < 200 || result.status >= 300) {
+    const parsedErr = apiErrorBodySchema.safeParse(result.body);
+    if (parsedErr.success) {
+      throw new ApiClientError(
+        parsedErr.data.message,
+        result.status,
+        parsedErr.data.code,
+        parsedErr.data.details,
+      );
+    }
+    throw new ApiClientError(`Archive upload failed (HTTP ${result.status})`, result.status);
+  }
+
+  const parsed = repositoryDetailResponseSchema.safeParse(result.body);
+  if (!parsed.success) {
+    throw new ApiClientError(
+      "Unexpected response shape from /api/v1/repositories/upload",
+      result.status,
+    );
+  }
+
+  return parsed.data.data.repository;
+}
+
+export async function retryRepositoryIngestion(id: string): Promise<RepositoryDetail> {
+  const response = await fetchWithAuthRefresh(
+    `${getApiBaseUrl()}/repositories/${encodeURIComponent(id)}/retry`,
+    {
+      method: "POST",
+      headers: { Accept: "application/json" },
+    },
+    true,
+  );
+
+  if (!response.ok) {
+    throw await parseErrorResponse(response, "Failed to retry repository ingestion");
+  }
+
+  const rawBody: unknown = await response.json().catch(() => null);
+  const parsed = repositoryDetailResponseSchema.safeParse(rawBody);
+  if (!parsed.success) {
+    throw new ApiClientError(
+      "Unexpected response shape from /api/v1/repositories/:id/retry",
+      response.status,
+    );
+  }
+
+  return parsed.data.data.repository;
+}
+
+export async function deleteRepository(id: string): Promise<DeleteRepositoryPayload> {
+  const response = await fetchWithAuthRefresh(
+    `${getApiBaseUrl()}/repositories/${encodeURIComponent(id)}`,
+    {
+      method: "DELETE",
+      headers: { Accept: "application/json" },
+    },
+    true,
+  );
+
+  if (!response.ok) {
+    throw await parseErrorResponse(response, "Failed to delete repository");
+  }
+
+  const rawBody: unknown = await response.json().catch(() => null);
+  const parsed = deleteRepositoryResponseSchema.safeParse(rawBody);
+  if (!parsed.success) {
+    throw new ApiClientError(
+      "Unexpected response shape from DELETE /api/v1/repositories/:id",
+      response.status,
+    );
+  }
+
+  return parsed.data.data;
+}
+
+export async function fetchCodeIntelligenceSummary(
+  repositoryId: string,
+  signal?: AbortSignal,
+): Promise<CodeIntelligenceSummary> {
+  const response = await fetchWithAuthRefresh(
+    `${getApiBaseUrl()}/repositories/${encodeURIComponent(repositoryId)}/code-intelligence`,
+    {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      signal,
+    },
+    true,
+  );
+
+  if (!response.ok) {
+    throw await parseErrorResponse(response, "Failed to fetch code intelligence summary");
+  }
+
+  const rawBody: unknown = await response.json().catch(() => null);
+  const parsed = codeIntelligenceSummaryResponseSchema.safeParse(rawBody);
+  if (!parsed.success) {
+    throw new ApiClientError("Unexpected response shape from /code-intelligence", response.status);
+  }
+
+  return parsed.data.data;
+}
+
+export async function fetchCodeIntelligenceStatus(
+  repositoryId: string,
+  signal?: AbortSignal,
+): Promise<{ repositoryId: string; latestRun: CodeIntelligenceRunSummary | null }> {
+  const response = await fetchWithAuthRefresh(
+    `${getApiBaseUrl()}/repositories/${encodeURIComponent(repositoryId)}/code-intelligence/status`,
+    {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      signal,
+    },
+    true,
+  );
+
+  if (!response.ok) {
+    throw await parseErrorResponse(response, "Failed to fetch code intelligence status");
+  }
+
+  const rawBody: unknown = await response.json().catch(() => null);
+  const parsed = codeIntelligenceStatusResponseSchema.safeParse(rawBody);
+  if (!parsed.success) {
+    throw new ApiClientError(
+      "Unexpected response shape from /code-intelligence/status",
+      response.status,
+    );
+  }
+
+  return parsed.data.data;
+}
+
+export async function triggerCodeIntelligenceAnalysis(
+  repositoryId: string,
+): Promise<CodeIntelligenceRunSummary> {
+  const response = await fetchWithAuthRefresh(
+    `${getApiBaseUrl()}/repositories/${encodeURIComponent(repositoryId)}/code-intelligence/analyze`,
+    {
+      method: "POST",
+      headers: { Accept: "application/json" },
+    },
+    true,
+  );
+
+  if (!response.ok) {
+    throw await parseErrorResponse(response, "Failed to trigger code intelligence analysis");
+  }
+
+  const rawBody: unknown = await response.json().catch(() => null);
+  const parsed = triggerCodeIntelligenceResponseSchema.safeParse(rawBody);
+  if (!parsed.success) {
+    throw new ApiClientError(
+      "Unexpected response shape from /code-intelligence/analyze",
+      response.status,
+    );
+  }
+
+  return parsed.data.data.run;
+}
+
+export async function fetchRepositorySymbols(
+  repositoryId: string,
+  query: Partial<CodeSymbolsQuery> = {},
+  signal?: AbortSignal,
+): Promise<PaginatedCodeSymbols> {
+  const params = new URLSearchParams();
+  if (query.page !== undefined) params.set("page", String(query.page));
+  if (query.limit !== undefined) params.set("limit", String(query.limit));
+  if (query.language) params.set("language", query.language);
+  if (query.kind) params.set("kind", query.kind);
+  if (query.exportedOnly !== undefined) params.set("exportedOnly", String(query.exportedOnly));
+  if (query.filePath) params.set("filePath", query.filePath);
+  if (query.search) params.set("search", query.search);
+
+  const qs = params.toString();
+  const response = await fetchWithAuthRefresh(
+    `${getApiBaseUrl()}/repositories/${encodeURIComponent(repositoryId)}/symbols${qs ? `?${qs}` : ""}`,
+    {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      signal,
+    },
+    true,
+  );
+
+  if (!response.ok) {
+    throw await parseErrorResponse(response, "Failed to fetch repository symbols");
+  }
+
+  const rawBody: unknown = await response.json().catch(() => null);
+  const parsed = codeSymbolsResponseSchema.safeParse(rawBody);
+  if (!parsed.success) {
+    throw new ApiClientError("Unexpected response shape from /symbols", response.status);
+  }
+
+  return parsed.data.data;
+}
+
+export async function fetchRepositorySymbolDetail(
+  repositoryId: string,
+  symbolId: string,
+  signal?: AbortSignal,
+): Promise<CodeSymbolItem> {
+  const response = await fetchWithAuthRefresh(
+    `${getApiBaseUrl()}/repositories/${encodeURIComponent(repositoryId)}/symbols/${encodeURIComponent(symbolId)}`,
+    {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      signal,
+    },
+    true,
+  );
+
+  if (!response.ok) {
+    throw await parseErrorResponse(response, "Failed to fetch symbol detail");
+  }
+
+  const rawBody: unknown = await response.json().catch(() => null);
+  const parsed = codeSymbolDetailResponseSchema.safeParse(rawBody);
+  if (!parsed.success) {
+    throw new ApiClientError("Unexpected response shape from /symbols/:symbolId", response.status);
+  }
+
+  return parsed.data.data.symbol;
+}
+
+export async function fetchFileCodeIntelligence(
+  repositoryId: string,
+  fileId: string,
+  signal?: AbortSignal,
+): Promise<FileCodeIntelligencePayload> {
+  const response = await fetchWithAuthRefresh(
+    `${getApiBaseUrl()}/repositories/${encodeURIComponent(repositoryId)}/files/${encodeURIComponent(fileId)}/symbols`,
+    {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      signal,
+    },
+    true,
+  );
+
+  if (!response.ok) {
+    throw await parseErrorResponse(response, "Failed to fetch file intelligence");
+  }
+
+  const rawBody: unknown = await response.json().catch(() => null);
+  const parsed = fileCodeIntelligenceResponseSchema.safeParse(rawBody);
+  if (!parsed.success) {
+    throw new ApiClientError(
+      "Unexpected response shape from /files/:fileId/symbols",
+      response.status,
+    );
+  }
+
+  return parsed.data.data;
+}
+
+export async function fetchRepositoryDependencies(
+  repositoryId: string,
+  query: Partial<CodeDependenciesQuery> = {},
+  signal?: AbortSignal,
+): Promise<PaginatedCodeDependencies> {
+  const params = new URLSearchParams();
+  if (query.page !== undefined) params.set("page", String(query.page));
+  if (query.limit !== undefined) params.set("limit", String(query.limit));
+  if (query.resolutionStatus) params.set("resolutionStatus", query.resolutionStatus);
+  if (query.dependencyType) params.set("dependencyType", query.dependencyType);
+  if (query.sourcePath) params.set("sourcePath", query.sourcePath);
+  if (query.search) params.set("search", query.search);
+
+  const qs = params.toString();
+  const response = await fetchWithAuthRefresh(
+    `${getApiBaseUrl()}/repositories/${encodeURIComponent(repositoryId)}/dependencies${qs ? `?${qs}` : ""}`,
+    {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      signal,
+    },
+    true,
+  );
+
+  if (!response.ok) {
+    throw await parseErrorResponse(response, "Failed to fetch repository dependencies");
+  }
+
+  const rawBody: unknown = await response.json().catch(() => null);
+  const parsed = codeDependenciesResponseSchema.safeParse(rawBody);
+  if (!parsed.success) {
+    throw new ApiClientError("Unexpected response shape from /dependencies", response.status);
+  }
+
+  return parsed.data.data;
+}
+
+export async function fetchRepositoryDependencyGraph(
+  repositoryId: string,
+  maxNodes = 120,
+  signal?: AbortSignal,
+): Promise<DependencyGraphData> {
+  const response = await fetchWithAuthRefresh(
+    `${getApiBaseUrl()}/repositories/${encodeURIComponent(repositoryId)}/dependencies/graph?maxNodes=${maxNodes}`,
+    {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      signal,
+    },
+    true,
+  );
+
+  if (!response.ok) {
+    throw await parseErrorResponse(response, "Failed to fetch dependency graph");
+  }
+
+  const rawBody: unknown = await response.json().catch(() => null);
+  const parsed = dependencyGraphResponseSchema.safeParse(rawBody);
+  if (!parsed.success) {
+    throw new ApiClientError("Unexpected response shape from /dependencies/graph", response.status);
+  }
+
+  return parsed.data.data;
+}
+
+export async function fetchRepositoryCircularDependencies(
+  repositoryId: string,
+  signal?: AbortSignal,
+): Promise<CircularDependenciesPayload> {
+  const response = await fetchWithAuthRefresh(
+    `${getApiBaseUrl()}/repositories/${encodeURIComponent(repositoryId)}/dependencies/cycles`,
+    {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      signal,
+    },
+    true,
+  );
+
+  if (!response.ok) {
+    throw await parseErrorResponse(response, "Failed to fetch circular dependencies");
+  }
+
+  const rawBody: unknown = await response.json().catch(() => null);
+  const parsed = circularDependenciesResponseSchema.safeParse(rawBody);
+  if (!parsed.success) {
+    throw new ApiClientError(
+      "Unexpected response shape from /dependencies/cycles",
+      response.status,
+    );
+  }
+
+  return parsed.data.data;
+}
+
+export async function fetchRepositoryFileImpact(
+  repositoryId: string,
+  fileId: string,
+  signal?: AbortSignal,
+): Promise<FileImpactPayload> {
+  const response = await fetchWithAuthRefresh(
+    `${getApiBaseUrl()}/repositories/${encodeURIComponent(repositoryId)}/dependencies/impact/${encodeURIComponent(fileId)}`,
+    {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      signal,
+    },
+    true,
+  );
+
+  if (!response.ok) {
+    throw await parseErrorResponse(response, "Failed to fetch file impact analysis");
+  }
+
+  const rawBody: unknown = await response.json().catch(() => null);
+  const parsed = fileImpactResponseSchema.safeParse(rawBody);
+  if (!parsed.success) {
+    throw new ApiClientError(
+      "Unexpected response shape from /dependencies/impact/:fileId",
+      response.status,
+    );
+  }
+
+  return parsed.data.data;
+}
+
+export async function triggerRepositoryScan(repositoryId: string): Promise<RepositoryScanSummary> {
+  const response = await fetchWithAuthRefresh(
+    `${getApiBaseUrl()}/repositories/${encodeURIComponent(repositoryId)}/scans`,
+    {
+      method: "POST",
+      headers: { Accept: "application/json" },
+    },
+    true,
+  );
+
+  if (!response.ok) {
+    throw await parseErrorResponse(response, "Failed to start static security scan");
+  }
+
+  const rawBody: unknown = await response.json().catch(() => null);
+  const parsed = triggerScanResponseSchema.safeParse(rawBody);
+  if (!parsed.success) {
+    throw new ApiClientError("Unexpected response shape from POST /scans", response.status);
+  }
+
+  return parsed.data.data.scan;
+}
+
+export async function fetchRepositoryScans(
+  repositoryId: string,
+  signal?: AbortSignal,
+): Promise<RepositoryScanSummary[]> {
+  const response = await fetchWithAuthRefresh(
+    `${getApiBaseUrl()}/repositories/${encodeURIComponent(repositoryId)}/scans`,
+    {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      signal,
+    },
+    true,
+  );
+
+  if (!response.ok) {
+    throw await parseErrorResponse(response, "Failed to fetch security scans");
+  }
+
+  const rawBody: unknown = await response.json().catch(() => null);
+  const parsed = scanListResponseSchema.safeParse(rawBody);
+  if (!parsed.success) {
+    throw new ApiClientError("Unexpected response shape from GET /scans", response.status);
+  }
+
+  return parsed.data.data.scans;
+}
+
+export async function fetchRepositoryScanDetail(
+  repositoryId: string,
+  scanId: string,
+  signal?: AbortSignal,
+): Promise<RepositoryScanSummary> {
+  const response = await fetchWithAuthRefresh(
+    `${getApiBaseUrl()}/repositories/${encodeURIComponent(repositoryId)}/scans/${encodeURIComponent(scanId)}`,
+    {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      signal,
+    },
+    true,
+  );
+
+  if (!response.ok) {
+    throw await parseErrorResponse(response, "Failed to fetch scan detail");
+  }
+
+  const rawBody: unknown = await response.json().catch(() => null);
+  const parsed = scanDetailResponseSchema.safeParse(rawBody);
+  if (!parsed.success) {
+    throw new ApiClientError("Unexpected response shape from GET /scans/:scanId", response.status);
+  }
+
+  return parsed.data.data.scan;
+}
+
+export async function fetchRepositoryFindings(
+  repositoryId: string,
+  query: Partial<FindingsQuery> = {},
+  signal?: AbortSignal,
+): Promise<PaginatedScanFindings> {
+  const params = new URLSearchParams();
+  if (query.page !== undefined) params.set("page", String(query.page));
+  if (query.limit !== undefined) params.set("limit", String(query.limit));
+  if (query.category) params.set("category", query.category);
+  if (query.severity) params.set("severity", query.severity);
+  if (query.status) params.set("status", query.status);
+  if (query.tool) params.set("tool", query.tool);
+  if (query.search) params.set("search", query.search);
+  if (query.filePath) params.set("filePath", query.filePath);
+
+  const qs = params.toString();
+  const response = await fetchWithAuthRefresh(
+    `${getApiBaseUrl()}/repositories/${encodeURIComponent(repositoryId)}/findings${qs ? `?${qs}` : ""}`,
+    {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      signal,
+    },
+    true,
+  );
+
+  if (!response.ok) {
+    throw await parseErrorResponse(response, "Failed to fetch security findings");
+  }
+
+  const rawBody: unknown = await response.json().catch(() => null);
+  const parsed = findingsListResponseSchema.safeParse(rawBody);
+  if (!parsed.success) {
+    throw new ApiClientError("Unexpected response shape from GET /findings", response.status);
+  }
+
+  return parsed.data.data;
+}
+
+export async function fetchRepositoryFindingDetail(
+  repositoryId: string,
+  findingId: string,
+  signal?: AbortSignal,
+): Promise<ScanFindingItem> {
+  const response = await fetchWithAuthRefresh(
+    `${getApiBaseUrl()}/repositories/${encodeURIComponent(repositoryId)}/findings/${encodeURIComponent(findingId)}`,
+    {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      signal,
+    },
+    true,
+  );
+
+  if (!response.ok) {
+    throw await parseErrorResponse(response, "Failed to fetch finding detail");
+  }
+
+  const rawBody: unknown = await response.json().catch(() => null);
+  const parsed = findingDetailResponseSchema.safeParse(rawBody);
+  if (!parsed.success) {
+    throw new ApiClientError("Unexpected response shape from GET /findings/:id", response.status);
+  }
+
+  return parsed.data.data.finding;
+}
+
+export async function updateRepositoryFindingStatus(
+  repositoryId: string,
+  findingId: string,
+  status: FindingStatus,
+): Promise<ScanFindingItem> {
+  const response = await fetchWithAuthRefresh(
+    `${getApiBaseUrl()}/repositories/${encodeURIComponent(repositoryId)}/findings/${encodeURIComponent(findingId)}/status`,
+    {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      body: JSON.stringify({ status }),
+    },
+    true,
+  );
+
+  if (!response.ok) {
+    throw await parseErrorResponse(response, "Failed to update finding status");
+  }
+
+  const rawBody: unknown = await response.json().catch(() => null);
+  const parsed = findingDetailResponseSchema.safeParse(rawBody);
+  if (!parsed.success) {
+    throw new ApiClientError(
+      "Unexpected response shape from PATCH /findings/:id/status",
+      response.status,
+    );
+  }
+
+  return parsed.data.data.finding;
+}
+
+export async function fetchRepositorySecuritySummary(
+  repositoryId: string,
+  signal?: AbortSignal,
+): Promise<SecuritySummaryPayload> {
+  const response = await fetchWithAuthRefresh(
+    `${getApiBaseUrl()}/repositories/${encodeURIComponent(repositoryId)}/security/summary`,
+    {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      signal,
+    },
+    true,
+  );
+
+  if (!response.ok) {
+    throw await parseErrorResponse(response, "Failed to fetch security summary");
+  }
+
+  const rawBody: unknown = await response.json().catch(() => null);
+  const parsed = securitySummaryResponseSchema.safeParse(rawBody);
+  if (!parsed.success) {
+    throw new ApiClientError("Unexpected response shape from /security/summary", response.status);
+  }
+
+  return parsed.data.data;
+}
+
+export async function fetchRepositoryQualitySummary(
+  repositoryId: string,
+  signal?: AbortSignal,
+): Promise<QualitySummaryPayload> {
+  const response = await fetchWithAuthRefresh(
+    `${getApiBaseUrl()}/repositories/${encodeURIComponent(repositoryId)}/quality/summary`,
+    {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      signal,
+    },
+    true,
+  );
+
+  if (!response.ok) {
+    throw await parseErrorResponse(response, "Failed to fetch code quality summary");
+  }
+
+  const rawBody: unknown = await response.json().catch(() => null);
+  const parsed = qualitySummaryResponseSchema.safeParse(rawBody);
+  if (!parsed.success) {
+    throw new ApiClientError("Unexpected response shape from /quality/summary", response.status);
+  }
+
+  return parsed.data.data;
+}
+
+export async function triggerRepositoryIndexing(repositoryId: string): Promise<IndexingRunSummary> {
+  const response = await fetchWithAuthRefresh(
+    `${getApiBaseUrl()}/repositories/${encodeURIComponent(repositoryId)}/indexing`,
+    {
+      method: "POST",
+      headers: { Accept: "application/json" },
+    },
+    true,
+  );
+
+  if (!response.ok) {
+    throw await parseErrorResponse(response, "Failed to enqueue RAG indexing job");
+  }
+
+  const rawBody: unknown = await response.json().catch(() => null);
+  const parsed = triggerIndexingResponseSchema.safeParse(rawBody);
+  if (!parsed.success) {
+    throw new ApiClientError("Unexpected response shape from POST /indexing", response.status);
+  }
+
+  return parsed.data.data.run;
+}
+
+export async function fetchRepositoryIndexingOverview(
+  repositoryId: string,
+  signal?: AbortSignal,
+): Promise<RepositoryIndexingOverviewPayload> {
+  const response = await fetchWithAuthRefresh(
+    `${getApiBaseUrl()}/repositories/${encodeURIComponent(repositoryId)}/indexing`,
+    {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      signal,
+    },
+    true,
+  );
+
+  if (!response.ok) {
+    throw await parseErrorResponse(response, "Failed to fetch indexing status");
+  }
+
+  const rawBody: unknown = await response.json().catch(() => null);
+  const parsed = indexingOverviewResponseSchema.safeParse(rawBody);
+  if (!parsed.success) {
+    throw new ApiClientError("Unexpected response shape from GET /indexing", response.status);
+  }
+
+  return parsed.data.data;
+}
+
+export async function fetchRepositoryRagHealth(
+  repositoryId: string,
+  signal?: AbortSignal,
+): Promise<RagIndexingHealthPayload> {
+  const response = await fetchWithAuthRefresh(
+    `${getApiBaseUrl()}/repositories/${encodeURIComponent(repositoryId)}/indexing/health`,
+    {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      signal,
+    },
+    true,
+  );
+
+  if (!response.ok) {
+    throw await parseErrorResponse(response, "Failed to fetch vector store health");
+  }
+
+  const rawBody: unknown = await response.json().catch(() => null);
+  const parsed = ragHealthResponseSchema.safeParse(rawBody);
+  if (!parsed.success) {
+    throw new ApiClientError(
+      "Unexpected response shape from GET /indexing/health",
+      response.status,
+    );
+  }
+
+  return parsed.data.data;
+}
+
+export async function searchRepositoryCode(
+  repositoryId: string,
+  payload: RagSearchRequestInput,
+): Promise<RepositorySearchPayload> {
+  const response = await fetchWithAuthRefresh(
+    `${getApiBaseUrl()}/repositories/${encodeURIComponent(repositoryId)}/search`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      body: JSON.stringify(payload),
+    },
+    true,
+  );
+
+  if (!response.ok) {
+    throw await parseErrorResponse(response, "Failed to execute hybrid repository search");
+  }
+
+  const rawBody: unknown = await response.json().catch(() => null);
+  const parsed = repositorySearchResponseSchema.safeParse(rawBody);
+  if (!parsed.success) {
+    throw new ApiClientError("Unexpected response shape from POST /search", response.status);
+  }
+
+  return parsed.data.data;
+}
+
+export async function fetchRepositoryChunks(
+  repositoryId: string,
+  query: Partial<ChunksQuery> = {},
+  signal?: AbortSignal,
+): Promise<PaginatedCodeChunks> {
+  const params = new URLSearchParams();
+  if (query.page !== undefined) params.set("page", String(query.page));
+  if (query.limit !== undefined) params.set("limit", String(query.limit));
+  if (query.language) params.set("language", query.language);
+  if (query.chunkType) params.set("chunkType", query.chunkType);
+  if (query.indexingStatus) params.set("indexingStatus", query.indexingStatus);
+  if (query.search) params.set("search", query.search);
+
+  const qs = params.toString();
+  const response = await fetchWithAuthRefresh(
+    `${getApiBaseUrl()}/repositories/${encodeURIComponent(repositoryId)}/chunks${qs ? `?${qs}` : ""}`,
+    {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      signal,
+    },
+    true,
+  );
+
+  if (!response.ok) {
+    throw await parseErrorResponse(response, "Failed to fetch indexed chunks");
+  }
+
+  const rawBody: unknown = await response.json().catch(() => null);
+  const parsed = chunksListResponseSchema.safeParse(rawBody);
+  if (!parsed.success) {
+    throw new ApiClientError("Unexpected response shape from GET /chunks", response.status);
+  }
+
+  return parsed.data.data;
+}

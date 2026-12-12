@@ -1,0 +1,97 @@
+name: reposentinel
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: reposentinel-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-reposentinel}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-reposentinel_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-reposentinel}
+    ports:
+      - "5432:5432"
+    volumes:
+      - reposentinel_postgres_data:/var/lib/postgresql/data
+    command:
+      - postgres
+      - -c
+      - shared_buffers=128MB
+      - -c
+      - work_mem=4MB
+      - -c
+      - max_connections=50
+    mem_limit: 512m
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${POSTGRES_USER:-reposentinel} -d ${POSTGRES_DB:-reposentinel}",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - reposentinel_net
+
+  redis:
+    image: redis:7-alpine
+    container_name: reposentinel-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - reposentinel_redis_data:/data
+    command:
+      - redis-server
+      - --maxmemory
+      - 128mb
+      - --maxmemory-policy
+      - noeviction
+      - --appendonly
+      - "yes"
+    mem_limit: 192m
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+    networks:
+      - reposentinel_net
+
+  qdrant:
+    image: qdrant/qdrant:latest
+    container_name: reposentinel-qdrant
+    restart: unless-stopped
+    ports:
+      - "6333:6333"
+      - "6334:6334"
+    volumes:
+      - reposentinel_qdrant_data:/qdrant/storage
+    environment:
+      QDRANT__SERVICE__ENABLE_TLS: "false"
+      QDRANT__TELEMETRY_DISABLED: "true"
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c ':> /dev/tcp/127.0.0.1/6333' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - reposentinel_net
+
+volumes:
+  reposentinel_postgres_data:
+    name: reposentinel_postgres_data
+  reposentinel_redis_data:
+    name: reposentinel_redis_data
+  reposentinel_qdrant_data:
+    name: reposentinel_qdrant_data
+
+networks:
+  reposentinel_net:
+    name: reposentinel_net
+    driver: bridge

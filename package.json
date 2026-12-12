@@ -1,0 +1,41 @@
+{
+  "name": "reposentinel-monorepo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "RepoSentinel — AI-powered repository intelligence and software quality analysis platform",
+  "engines": {
+    "node": ">=20.9.0",
+    "pnpm": ">=9.0.0"
+  },
+  "packageManager": "pnpm@10.34.10",
+  "scripts": {
+    "dev": "pnpm --parallel --filter @reposentinel/client --filter @reposentinel/server dev",
+    "dev:client": "pnpm --filter @reposentinel/client dev",
+    "dev:server": "pnpm --filter @reposentinel/server dev",
+    "dev:worker": "pnpm --filter @reposentinel/server dev:worker",
+    "build": "pnpm --filter @reposentinel/shared build && pnpm --filter @reposentinel/server build && pnpm --filter @reposentinel/client build",
+    "build:shared": "pnpm --filter @reposentinel/shared build",
+    "build:server": "pnpm --filter @reposentinel/server build",
+    "build:client": "pnpm --filter @reposentinel/client build",
+    "typecheck": "pnpm --filter @reposentinel/shared typecheck && pnpm --filter @reposentinel/server typecheck && pnpm --filter @reposentinel/client typecheck",
+    "lint": "pnpm -r lint",
+    "test": "pnpm --filter @reposentinel/server test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "db:generate": "pnpm --filter @reposentinel/server db:generate",
+    "db:validate": "pnpm --filter @reposentinel/server db:validate",
+    "db:migrate": "pnpm --filter @reposentinel/server db:migrate",
+    "db:studio": "pnpm --filter @reposentinel/server db:studio",
+    "docker:up": "docker compose -f infrastructure/docker-compose.yml up -d",
+    "docker:down": "docker compose -f infrastructure/docker-compose.yml down",
+    "docker:ps": "docker compose -f infrastructure/docker-compose.yml ps",
+    "docker:logs": "docker compose -f infrastructure/docker-compose.yml logs -f"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "eslint": "^9.39.5",
+    "prettier": "^3.10.2",
+    "typescript": "^5.8.3",
+    "typescript-eslint": "^8.75.0"
+  }
+}

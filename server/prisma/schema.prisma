@@ -1,0 +1,559 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  USER
+  ADMIN
+}
+
+enum RepositorySourceType {
+  ZIP
+  GITHUB
+}
+
+enum IngestionStatus {
+  PENDING
+  DOWNLOADING
+  EXTRACTING
+  INDEXING_FILES
+  COMPLETED
+  FAILED
+}
+
+enum CodeIntelligenceStatus {
+  PENDING
+  DISCOVERING_FILES
+  PARSING
+  RESOLVING_DEPENDENCIES
+  BUILDING_GRAPH
+  COMPLETED
+  PARTIAL
+  FAILED
+}
+
+enum SymbolKind {
+  FUNCTION
+  ARROW_FUNCTION
+  CLASS
+  METHOD
+  CONSTRUCTOR
+  INTERFACE
+  TYPE_ALIAS
+  ENUM
+  VARIABLE
+  EXPORT
+  IMPORT
+}
+
+enum DependencyResolutionStatus {
+  INTERNAL_RESOLVED
+  EXTERNAL_PACKAGE
+  UNRESOLVED
+  UNSUPPORTED
+}
+
+enum DependencyType {
+  STATIC_IMPORT
+  DYNAMIC_IMPORT
+  RE_EXPORT
+  PYTHON_IMPORT
+  PYTHON_FROM_IMPORT
+}
+
+enum SecurityScanStatus {
+  PENDING
+  RUNNING_SEMGREP
+  SCANNING_SECRETS
+  SCANNING_DEPENDENCIES
+  COMPUTING_QUALITY
+  COMPLETED
+  PARTIAL
+  FAILED
+}
+
+enum ScannerStageStatus {
+  PENDING
+  COMPLETED
+  SKIPPED_UNAVAILABLE
+  FAILED
+}
+
+enum FindingCategory {
+  SECURITY
+  SECRET
+  DEPENDENCY_VULNERABILITY
+  CODE_QUALITY
+}
+
+enum FindingSeverity {
+  CRITICAL
+  HIGH
+  MEDIUM
+  LOW
+  INFO
+}
+
+enum FindingConfidence {
+  HIGH
+  MEDIUM
+  LOW
+}
+
+enum FindingStatus {
+  OPEN
+  CONFIRMED
+  FIXED
+  IGNORED
+}
+
+enum FindingTool {
+  SEMGREP
+  SECRET_SCANNER
+  OSV
+  CODE_QUALITY
+}
+
+enum ChunkType {
+  FUNCTION
+  METHOD
+  CLASS
+  INTERFACE
+  TYPE_ALIAS
+  ENUM
+  MODULE_DECLARATION
+  FILE_SECTION
+}
+
+enum ChunkIndexStatus {
+  PENDING
+  INDEXED
+  FAILED
+}
+
+enum IndexingRunStatus {
+  PENDING
+  CHUNKING
+  EMBEDDING
+  UPSERTING_VECTORS
+  CLEANING_STALE
+  COMPLETED
+  PARTIAL
+  FAILED
+}
+
+model User {
+  id                String         @id @default(cuid())
+  email             String         @unique
+  name              String
+  passwordHash      String         @map("password_hash")
+  role              UserRole       @default(USER)
+  isActive          Boolean        @default(true) @map("is_active")
+  tokenVersion      Int            @default(0) @map("token_version")
+  lastLoginAt       DateTime?      @map("last_login_at")
+  passwordChangedAt DateTime?      @map("password_changed_at")
+  createdAt         DateTime       @default(now()) @map("created_at")
+  updatedAt         DateTime       @updatedAt @map("updated_at")
+  repositories      Repository[]
+  refreshTokens     RefreshToken[]
+
+  @@index([role])
+  @@map("users")
+}
+
+model RefreshToken {
+  id                  String    @id @default(cuid())
+  tokenHash           String    @unique @map("token_hash")
+  familyId            String    @map("family_id")
+  userId              String    @map("user_id")
+  user                User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt           DateTime  @map("expires_at")
+  revokedAt           DateTime? @map("revoked_at")
+  replacedByTokenHash String?   @map("replaced_by_token_hash")
+  userAgent           String?   @map("user_agent")
+  ipAddress           String?   @map("ip_address")
+  createdAt           DateTime  @default(now()) @map("created_at")
+
+  @@index([userId])
+  @@index([familyId])
+  @@index([expiresAt])
+  @@map("refresh_tokens")
+}
+
+model Repository {
+  id                     String                   @id @default(cuid())
+  name                   String
+  fullName               String                   @map("full_name")
+  remoteUrl              String?                  @map("remote_url")
+  sourceType             RepositorySourceType     @default(GITHUB) @map("source_type")
+  githubUrl              String?                  @map("github_url")
+  githubOwner            String?                  @map("github_owner")
+  githubRepo             String?                  @map("github_repo")
+  defaultBranch          String                   @default("main") @map("default_branch")
+  commitSha              String?                  @map("commit_sha")
+  description            String?
+  storagePath            String?                  @map("storage_path")
+  status                 IngestionStatus          @default(PENDING)
+  codeIntelligenceStatus CodeIntelligenceStatus?  @map("code_intelligence_status")
+  securityScanStatus     SecurityScanStatus?      @map("security_scan_status")
+  ragIndexStatus         IndexingRunStatus?       @map("rag_index_status")
+  errorMessage           String?                  @map("error_message")
+  totalFiles             Int                      @default(0) @map("total_files")
+  eligibleFiles          Int                      @default(0) @map("eligible_files")
+  directoryCount         Int                      @default(0) @map("directory_count")
+  repositorySizeBytes    Int                      @default(0) @map("repository_size_bytes")
+  totalSourceSizeBytes   Int                      @default(0) @map("total_source_size_bytes")
+  languageStats          Json                     @default("{}") @map("language_stats")
+  ingestionStartedAt     DateTime?                @map("ingestion_started_at")
+  ingestionCompletedAt   DateTime?                @map("ingestion_completed_at")
+  ownerId                String                   @map("owner_id")
+  owner                  User                     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  files                  RepositoryFile[]
+  ingestionJobs          RepositoryIngestionJob[]
+  codeSymbols            CodeSymbol[]
+  codeDependencies       CodeDependency[]
+  codeIntelligenceRuns   CodeIntelligenceRun[]
+  securityScans          RepositoryScan[]
+  findings               ScanFinding[]
+  fileQualityMetrics     FileQualityMetric[]
+  codeChunks             CodeChunk[]
+  embeddingIndex         EmbeddingIndex?
+  indexingRuns           IndexingRun[]
+  createdAt              DateTime                 @default(now()) @map("created_at")
+  updatedAt              DateTime                 @updatedAt @map("updated_at")
+
+  @@index([ownerId])
+  @@index([ownerId, createdAt])
+  @@index([ownerId, githubOwner, githubRepo, defaultBranch])
+  @@index([status])
+  @@index([createdAt])
+  @@map("repositories")
+}
+
+model RepositoryFile {
+  id                   String           @id @default(cuid())
+  repositoryId         String           @map("repository_id")
+  repository           Repository       @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+  relativePath         String           @map("relative_path")
+  name                 String
+  extension            String
+  language             String
+  sizeBytes            Int              @map("size_bytes")
+  sha256Hash           String           @map("sha256_hash")
+  lineCount            Int?             @map("line_count")
+  isGenerated          Boolean          @default(false) @map("is_generated")
+  isAnalyzable         Boolean          @default(true) @map("is_analyzable")
+  symbols              CodeSymbol[]
+  outgoingDependencies CodeDependency[]    @relation("DependencySourceFile")
+  incomingDependencies CodeDependency[]    @relation("DependencyTargetFile")
+  qualityMetric        FileQualityMetric?
+  codeChunks           CodeChunk[]
+  createdAt            DateTime            @default(now()) @map("created_at")
+  updatedAt            DateTime         @updatedAt @map("updated_at")
+
+  @@unique([repositoryId, relativePath])
+  @@index([repositoryId])
+  @@index([repositoryId, language])
+  @@index([repositoryId, isAnalyzable])
+  @@map("repository_files")
+}
+
+model RepositoryIngestionJob {
+  id           String               @id @default(cuid())
+  repositoryId String               @map("repository_id")
+  repository   Repository           @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+  bullJobId    String?              @map("bull_job_id")
+  sourceType   RepositorySourceType @map("source_type")
+  status       IngestionStatus      @default(PENDING)
+  attempts     Int                  @default(0)
+  errorMessage String?              @map("error_message")
+  metadata     Json?
+  startedAt    DateTime?            @map("started_at")
+  completedAt  DateTime?            @map("completed_at")
+  createdAt    DateTime             @default(now()) @map("created_at")
+  updatedAt    DateTime             @updatedAt @map("updated_at")
+
+  @@index([repositoryId])
+  @@index([status])
+  @@map("repository_ingestion_jobs")
+}
+
+model CodeIntelligenceRun {
+  id                        String                 @id @default(cuid())
+  repositoryId              String                 @map("repository_id")
+  repository                Repository             @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+  bullJobId                 String?                @map("bull_job_id")
+  status                    CodeIntelligenceStatus @default(PENDING)
+  parserVersion             String                 @default("web-tree-sitter-0.24") @map("parser_version")
+  filesScanned              Int                    @default(0) @map("files_scanned")
+  filesParsed               Int                    @default(0) @map("files_parsed")
+  filesSkipped              Int                    @default(0) @map("files_skipped")
+  parseErrorCount           Int                    @default(0) @map("parse_error_count")
+  symbolCount               Int                    @default(0) @map("symbol_count")
+  dependencyCount           Int                    @default(0) @map("dependency_count")
+  internalDependencyCount   Int                    @default(0) @map("internal_dependency_count")
+  externalDependencyCount   Int                    @default(0) @map("external_dependency_count")
+  unresolvedDependencyCount Int                    @default(0) @map("unresolved_dependency_count")
+  cycleCount                Int                    @default(0) @map("cycle_count")
+  cycles                    Json                   @default("[]")
+  errorMessage              String?                @map("error_message")
+  errorDetails              Json?                  @map("error_details")
+  startedAt                 DateTime?              @map("started_at")
+  completedAt               DateTime?              @map("completed_at")
+  createdAt                 DateTime               @default(now()) @map("created_at")
+  updatedAt                 DateTime               @updatedAt @map("updated_at")
+
+  @@index([repositoryId, createdAt])
+  @@index([status])
+  @@map("code_intelligence_runs")
+}
+
+model CodeSymbol {
+  id               String         @id @default(cuid())
+  repositoryId     String         @map("repository_id")
+  repository       Repository     @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+  fileId           String         @map("file_id")
+  file             RepositoryFile @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  relativePath     String         @map("relative_path")
+  name             String
+  kind             SymbolKind
+  language         String
+  qualifiedName    String         @map("qualified_name")
+  startLine        Int            @map("start_line")
+  startColumn      Int            @map("start_column")
+  endLine          Int            @map("end_line")
+  endColumn        Int            @map("end_column")
+  parentSymbolId   String?        @map("parent_symbol_id")
+  parentSymbolName String?        @map("parent_symbol_name")
+  exported         Boolean        @default(false)
+  isDefaultExport  Boolean        @default(false) @map("is_default_export")
+  signature        String?
+  identityHash     String         @map("identity_hash")
+  codeChunks       CodeChunk[]
+  createdAt        DateTime       @default(now()) @map("created_at")
+
+  @@unique([repositoryId, identityHash])
+  @@index([repositoryId])
+  @@index([repositoryId, language])
+  @@index([repositoryId, kind])
+  @@index([repositoryId, exported])
+  @@index([repositoryId, name])
+  @@index([fileId])
+  @@map("code_symbols")
+}
+
+model CodeDependency {
+  id               String                     @id @default(cuid())
+  repositoryId     String                     @map("repository_id")
+  repository       Repository                 @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+  sourceFileId     String                     @map("source_file_id")
+  sourceFile       RepositoryFile             @relation("DependencySourceFile", fields: [sourceFileId], references: [id], onDelete: Cascade)
+  targetFileId     String?                    @map("target_file_id")
+  targetFile       RepositoryFile?            @relation("DependencyTargetFile", fields: [targetFileId], references: [id], onDelete: SetNull)
+  sourcePath       String                     @map("source_path")
+  targetPath       String?                    @map("target_path")
+  rawSpecifier     String                     @map("raw_specifier")
+  importedNames    Json                       @default("[]") @map("imported_names")
+  dependencyType   DependencyType             @map("dependency_type")
+  resolutionStatus DependencyResolutionStatus @map("resolution_status")
+  startLine        Int                        @map("start_line")
+  startColumn      Int                        @map("start_column")
+  identityHash     String                     @map("identity_hash")
+  createdAt        DateTime                   @default(now()) @map("created_at")
+
+  @@unique([repositoryId, identityHash])
+  @@index([repositoryId])
+  @@index([repositoryId, resolutionStatus])
+  @@index([sourceFileId])
+  @@index([targetFileId])
+  @@map("code_dependencies")
+}
+
+model RepositoryScan {
+  id                    String             @id @default(cuid())
+  repositoryId          String             @map("repository_id")
+  repository            Repository         @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+  bullJobId             String?            @map("bull_job_id")
+  status                SecurityScanStatus @default(PENDING)
+  progress              Int                @default(0)
+  currentStage          String?            @map("current_stage")
+  semgrepStatus         ScannerStageStatus @default(PENDING) @map("semgrep_status")
+  secretsStatus         ScannerStageStatus @default(PENDING) @map("secrets_status")
+  osvStatus             ScannerStageStatus @default(PENDING) @map("osv_status")
+  qualityStatus         ScannerStageStatus @default(PENDING) @map("quality_status")
+  scannerErrors         Json               @default("{}") @map("scanner_errors")
+  totalFindings         Int                @default(0) @map("total_findings")
+  criticalCount         Int                @default(0) @map("critical_count")
+  highCount             Int                @default(0) @map("high_count")
+  mediumCount           Int                @default(0) @map("medium_count")
+  lowCount              Int                @default(0) @map("low_count")
+  infoCount             Int                @default(0) @map("info_count")
+  securityCount         Int                @default(0) @map("security_count")
+  secretCount           Int                @default(0) @map("secret_count")
+  vulnerabilityCount    Int                @default(0) @map("vulnerability_count")
+  qualityCount          Int                @default(0) @map("quality_count")
+  dependenciesScanned   Int                @default(0) @map("dependencies_scanned")
+  qualityMetrics        Json               @default("{}") @map("quality_metrics")
+  errorMessage          String?            @map("error_message")
+  startedAt             DateTime?          @map("started_at")
+  completedAt           DateTime?          @map("completed_at")
+  findings              ScanFinding[]      @relation("ScanLatestFindings")
+  createdAt             DateTime           @default(now()) @map("created_at")
+  updatedAt             DateTime           @updatedAt @map("updated_at")
+
+  @@index([repositoryId, createdAt])
+  @@index([status])
+  @@map("repository_scans")
+}
+
+model ScanFinding {
+  id             String            @id @default(cuid())
+  repositoryId   String            @map("repository_id")
+  repository     Repository        @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+  scanId         String            @map("scan_id")
+  scan           RepositoryScan    @relation("ScanLatestFindings", fields: [scanId], references: [id], onDelete: Cascade)
+  category       FindingCategory
+  severity       FindingSeverity
+  title          String
+  description    String
+  ruleId         String            @map("rule_id")
+  relativePath   String            @map("relative_path")
+  startLine      Int               @map("start_line")
+  startColumn    Int?              @map("start_column")
+  endLine        Int?              @map("end_line")
+  endColumn      Int?              @map("end_column")
+  maskedEvidence String?           @map("masked_evidence")
+  fingerprint    String
+  confidence     FindingConfidence
+  tool           FindingTool
+  remediation    String?
+  status         FindingStatus     @default(OPEN)
+  metadata       Json?
+  createdAt      DateTime          @default(now()) @map("created_at")
+  updatedAt      DateTime          @updatedAt @map("updated_at")
+
+  @@unique([repositoryId, fingerprint])
+  @@index([repositoryId])
+  @@index([repositoryId, category])
+  @@index([repositoryId, severity])
+  @@index([repositoryId, status])
+  @@index([repositoryId, tool])
+  @@index([scanId])
+  @@map("scan_findings")
+}
+
+model FileQualityMetric {
+  id                      String         @id @default(cuid())
+  repositoryId            String         @map("repository_id")
+  repository              Repository     @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+  fileId                  String         @unique @map("file_id")
+  file                    RepositoryFile @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  relativePath            String         @map("relative_path")
+  language                String
+  lineCount               Int            @map("line_count")
+  functionCount           Int            @default(0) @map("function_count")
+  maxCyclomaticComplexity Int            @default(0) @map("max_cyclomatic_complexity")
+  avgCyclomaticComplexity Float          @default(0) @map("avg_cyclomatic_complexity")
+  maxFunctionLength       Int            @default(0) @map("max_function_length")
+  maxNestingDepth         Int            @default(0) @map("max_nesting_depth")
+  maxParameterCount       Int            @default(0) @map("max_parameter_count")
+  maintainabilityIndex    Float?         @map("maintainability_index")
+  duplicateBlockCount     Int            @default(0) @map("duplicate_block_count")
+  details                 Json           @default("{}")
+  createdAt               DateTime       @default(now()) @map("created_at")
+  updatedAt               DateTime       @updatedAt @map("updated_at")
+
+  @@index([repositoryId])
+  @@index([repositoryId, maxCyclomaticComplexity])
+  @@index([repositoryId, maintainabilityIndex])
+  @@map("file_quality_metrics")
+}
+
+model CodeChunk {
+  id               String           @id @default(cuid())
+  repositoryId     String           @map("repository_id")
+  repository       Repository       @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+  fileId           String           @map("file_id")
+  file             RepositoryFile   @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  symbolId         String?          @map("symbol_id")
+  symbol           CodeSymbol?      @relation(fields: [symbolId], references: [id], onDelete: SetNull)
+  qdrantPointId    String           @map("qdrant_point_id")
+  relativePath     String           @map("relative_path")
+  language         String
+  symbolName       String?          @map("symbol_name")
+  qualifiedName    String?          @map("qualified_name")
+  symbolKind       SymbolKind?      @map("symbol_kind")
+  parentSymbolName String?          @map("parent_symbol_name")
+  exported         Boolean          @default(false)
+  chunkType        ChunkType        @map("chunk_type")
+  startLine        Int              @map("start_line")
+  endLine          Int              @map("end_line")
+  contentHash      String           @map("content_hash")
+  tokenEstimate    Int              @default(0) @map("token_estimate")
+  indexingStatus   ChunkIndexStatus @default(PENDING) @map("indexing_status")
+  errorMessage     String?          @map("error_message")
+  createdAt        DateTime         @default(now()) @map("created_at")
+  updatedAt        DateTime         @updatedAt @map("updated_at")
+
+  @@unique([repositoryId, qdrantPointId])
+  @@index([repositoryId])
+  @@index([repositoryId, fileId])
+  @@index([repositoryId, contentHash])
+  @@index([repositoryId, relativePath])
+  @@index([repositoryId, symbolName])
+  @@index([repositoryId, indexingStatus])
+  @@map("code_chunks")
+}
+
+model EmbeddingIndex {
+  id                String            @id @default(cuid())
+  repositoryId      String            @unique @map("repository_id")
+  repository        Repository        @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+  provider          String
+  modelName         String            @map("model_name")
+  dimensions        Int
+  collectionName    String            @map("collection_name")
+  status            IndexingRunStatus @default(PENDING)
+  indexedChunkCount Int               @default(0) @map("indexed_chunk_count")
+  failedChunkCount  Int               @default(0) @map("failed_chunk_count")
+  lastIndexedAt     DateTime?         @map("last_indexed_at")
+  lastError         String?           @map("last_error")
+  createdAt         DateTime          @default(now()) @map("created_at")
+  updatedAt         DateTime          @updatedAt @map("updated_at")
+
+  @@index([status])
+  @@map("embedding_indexes")
+}
+
+model IndexingRun {
+  id                     String            @id @default(cuid())
+  repositoryId           String            @map("repository_id")
+  repository             Repository        @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+  bullJobId              String?           @map("bull_job_id")
+  status                 IndexingRunStatus @default(PENDING)
+  progress               Int               @default(0)
+  currentStage           String?           @map("current_stage")
+  totalFiles             Int               @default(0) @map("total_files")
+  processedFiles         Int               @default(0) @map("processed_files")
+  totalChunks            Int               @default(0) @map("total_chunks")
+  embeddedChunks         Int               @default(0) @map("embedded_chunks")
+  skippedUnchangedChunks Int               @default(0) @map("skipped_unchanged_chunks")
+  removedStaleChunks     Int               @default(0) @map("removed_stale_chunks")
+  failedChunks           Int               @default(0) @map("failed_chunks")
+  durationMs             Int?              @map("duration_ms")
+  errorMessage           String?           @map("error_message")
+  errorDetails           Json?             @map("error_details")
+  startedAt              DateTime?         @map("started_at")
+  completedAt            DateTime?         @map("completed_at")
+  createdAt              DateTime          @default(now()) @map("created_at")
+  updatedAt              DateTime          @updatedAt @map("updated_at")
+
+  @@index([repositoryId, createdAt])
+  @@index([status])
+  @@map("indexing_runs")
+}
