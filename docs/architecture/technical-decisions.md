@@ -156,3 +156,8 @@
 
 - **Decision:** Implement LLM generation behind a provider-neutral `AiProvider` interface (`generate`, `generateStructured`, `healthCheck`) using `@google/genai` (`gemini-3.5-flash-lite` default) as primary and optional local Ollama (`OLLAMA_ENABLED=false` default) as fallback, with Zod-validated JSON schemas (`z.toJSONSchema`), bounded jittered retries, and strict non-fallback on auth/invalid-request/malformed-output errors.
 - **Rationale:** Keeps AI credentials server-side, avoids pulling large local models onto an 8 GB RAM laptop automatically, prevents retry storms or silent fallbacks on invalid credentials/requests, and keeps Part 6's local MiniLM embedding pipeline completely independent.
+
+### 28. LangGraph.js Bounded StateGraph with Server-Side Evidence & Citation Grounding
+
+- **Decision:** Orchestrate the Part 8 repository assistant using `@langchain/langgraph` (`StateGraph` + `Annotation.Root`) with bounded loops (`ASSISTANT_MAX_RETRIEVAL_ATTEMPTS=2`, max 1 citation repair pass), deterministic evidence-sufficiency gates, untrusted-data tag escaping, and server-side resolution of `evidenceId` tags into persisted `MessageCitation` rows.
+- **Rationale:** `@langchain/langgraph` `1.8.0` integrates cleanly with Node 22 ESM and Zod v4, gives explicit state transitions and SSE progress hooks, prevents infinite agent loops or hallucinated file/line citations, and strictly isolates repository contents as untrusted data.

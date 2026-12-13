@@ -63,3 +63,23 @@
 - Verified `pnpm format && pnpm format:check`, `pnpm db:validate`, `prisma migrate status`, `pnpm typecheck`, `pnpm lint`, `pnpm build`, and `pnpm test` (`14` files, `62` tests passed).
 - Updated `README.md`, `docs/architecture/ai-providers.md`, `docs/architecture/system-overview.md`, `docs/architecture/technical-decisions.md`, `docs/api/README.md`, `docs/development/local-setup.md`, `docs/PROJECT_STATUS.md`, and `docs/DEVELOPMENT_LOG.md`.
 - Part 8 has not been started and awaits explicit user approval.
+
+## 2026-12-13 — Part 8: AI Repository Assistant & Agentic RAG Workflow
+
+### Implementation
+
+- Installed `@langchain/langgraph` (`1.8.0`) and `@langchain/core` in `@reposentinel/server` after verifying Node v22 ESM, TypeScript `NodeNext`, and Zod v4 compatibility.
+- Added Prisma migration `20261213130737_add_assistant_conversations` (`Conversation`, `ConversationMessage`, `MessageCitation`, `ConversationMessageRole`, `QuestionCategory`) with cascade deletion on repository/user removal.
+- Added shared assistant contracts (`packages/shared/src/types/assistant.ts`, `packages/shared/src/schemas/assistant.schema.ts`) and bounded env defaults (`ASSISTANT_MAX_CONTEXT_CHARS`, `ASSISTANT_MAX_HISTORY_TURNS`, `ASSISTANT_MAX_RETRIEVAL_ATTEMPTS`, `ASSISTANT_MAX_EVIDENCE_ITEMS`).
+- Implemented the LangGraph.js workflow in `server/src/services/assistant/`:
+  - 11-category question classifier (`question-classifier.ts`), multi-query/AST/dependency/security planner (`query-planner.ts`), Part 6 + AST + dependency + masked-finding retriever (`repository-retriever.ts`).
+  - Deterministic evidence evaluator (`evidence-evaluator.ts`) + bounded query rewriter (`query-rewriter.ts`) preventing out-of-scope hallucinations via keyword grounding and file/symbol existence checks.
+  - Prompt-injection-hardened context builder (`context-builder.ts`) with `scrubSensitiveSecrets` (untruncated secret scrubbing) and XML tag escaping.
+  - Structured answer generator (`answer-generator.ts`) via Part 7 `AiGenerationService` and deterministic citation validator (`citation-validator.ts`) with 1 bounded repair pass and abstention fallback (`finalize-response.ts`).
+- Implemented owner-scoped `/api/v1/repositories/:id/assistant/conversations` CRUD + SSE/JSON message generation (`server/src/modules/assistant/`) and `/repositories/[id]/assistant` UI (`client/src/features/assistant/repository-assistant-workspace.tsx`) with entry points on repository detail and `/ai-assistant`.
+
+### Verification
+
+- Added `server/tests/assistant-workflow.test.ts` (unit/workflow tests) and `server/tests/assistant-api-qdrant.test.ts` (live local Qdrant + MiniLM + PostgreSQL + BullMQ + SSE + bounded history + IDOR + cascade delete integration test).
+- Executed live end-to-end Gemini (`gemini-3.5-flash-lite`) + Qdrant + MiniLM 4-question demonstration covering authentication flow, JWT generation/verification, module relationship (`src/auth/login.ts` -> `src/auth/jwt.ts`), prompt-injection resistance, and Kubernetes/Stripe out-of-scope abstention.
+- Part 9 has not been started and awaits explicit user approval.

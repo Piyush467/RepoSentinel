@@ -85,6 +85,10 @@ node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
 - `OLLAMA_BASE_URL`: `http://localhost:11434`
 - `OLLAMA_MODEL`: `qwen2.5-coder:7b`
 - `OLLAMA_TIMEOUT_MS`: `45000`
+- `ASSISTANT_MAX_CONTEXT_CHARS`: `14000` (bounded LLM prompt budget for evidence & metadata)
+- `ASSISTANT_MAX_HISTORY_TURNS`: `6` (bounded recent conversation turns included per turn)
+- `ASSISTANT_MAX_RETRIEVAL_ATTEMPTS`: `2` (initial retrieval + at most 1 bounded query rewrite)
+- `ASSISTANT_MAX_EVIDENCE_ITEMS`: `14` (maximum evidence blocks per assistant turn)
 
 No paid API keys or GitHub tokens are required (`GEMINI_API_KEY` may remain empty for local development and automated tests).
 

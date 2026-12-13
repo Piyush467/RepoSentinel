@@ -1,19 +1,20 @@
 # RepoSentinel Project Status
 
-> Last verified: 2026-12-13 (Part 7 verified; Part 8 not started)
+> Last verified: 2026-12-13 (Part 8 verified; Part 9 not started)
 
 ## Phase Summary
 
-| Phase  | Scope                                                                                                                                                                                                                                                                 | Status                          |
-| ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
-| Part 1 | Monorepo (`client`, `server`, `packages/shared`), Express 5, Next.js 16, Docker Compose (PostgreSQL 16, Redis 7, Qdrant)                                                                                                                                              | Complete                        |
-| Part 2 | Cookie-based JWT + rotating refresh token authentication, RBAC, rate limiting                                                                                                                                                                                         | Complete                        |
-| Part 3 | Asynchronous repository ingestion (ZIP upload + public GitHub import), archive safety, file discovery                                                                                                                                                                 | Complete                        |
-| Part 4 | Tree-sitter AST parsing (`web-tree-sitter` WASM), symbol extraction, dependency resolution, Tarjan SCC cycle detection, dependency graph & impact UI                                                                                                                  | Complete                        |
-| Part 5 | Static security & quality intelligence (Semgrep CLI wrapper, masked secret scanner, OSV.dev lockfile CVEs, AST complexity/duplicate metrics, triage API & dashboards)                                                                                                 | Complete                        |
-| Part 6 | Repository-aware RAG foundation (AST-aware chunking, sensitive-content filtering, local CPU `Xenova/all-MiniLM-L6-v2` 384-d embeddings, Qdrant vector storage, incremental indexing, RRF hybrid search, `/ai-assistant` & repository detail UI)                       | Complete & Verified             |
-| Part 7 | AI provider abstraction & LLM integration (`@google/genai` Gemini primary + optional Ollama fallback, bounded jittered retries, Zod structured output validation, normalized errors/tokens/telemetry, authenticated `/api/v1/ai/health`, Settings provider status UI) | Complete & Verified             |
-| Part 8 | Repository conversational assistant / RAG synthesis & advanced AI workflows                                                                                                                                                                                           | Not Started (awaiting approval) |
+| Phase  | Scope                                                                                                                                                                                                                                                                                                                                              | Status                          |
+| ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| Part 1 | Monorepo (`client`, `server`, `packages/shared`), Express 5, Next.js 16, Docker Compose (PostgreSQL 16, Redis 7, Qdrant)                                                                                                                                                                                                                           | Complete                        |
+| Part 2 | Cookie-based JWT + rotating refresh token authentication, RBAC, rate limiting                                                                                                                                                                                                                                                                      | Complete                        |
+| Part 3 | Asynchronous repository ingestion (ZIP upload + public GitHub import), archive safety, file discovery                                                                                                                                                                                                                                              | Complete                        |
+| Part 4 | Tree-sitter AST parsing (`web-tree-sitter` WASM), symbol extraction, dependency resolution, Tarjan SCC cycle detection, dependency graph & impact UI                                                                                                                                                                                               | Complete                        |
+| Part 5 | Static security & quality intelligence (Semgrep CLI wrapper, masked secret scanner, OSV.dev lockfile CVEs, AST complexity/duplicate metrics, triage API & dashboards)                                                                                                                                                                              | Complete                        |
+| Part 6 | Repository-aware RAG foundation (AST-aware chunking, sensitive-content filtering, local CPU `Xenova/all-MiniLM-L6-v2` 384-d embeddings, Qdrant vector storage, incremental indexing, RRF hybrid search, `/ai-assistant` & repository detail UI)                                                                                                    | Complete & Verified             |
+| Part 7 | AI provider abstraction & LLM integration (`@google/genai` Gemini primary + optional Ollama fallback, bounded jittered retries, Zod structured output validation, normalized errors/tokens/telemetry, authenticated `/api/v1/ai/health`, Settings provider status UI)                                                                              | Complete & Verified             |
+| Part 8 | AI repository assistant & agentic RAG workflow (`@langchain/langgraph` StateGraph, 11-category classification, AST/dependency/Qdrant hybrid retrieval, deterministic evidence evaluator & abstention, prompt-injection hardening, strict citation validator, SSE streaming, PostgreSQL conversation persistence, `/repositories/:id/assistant` UI) | Complete & Verified             |
+| Part 9 | AI code review, refactoring, and advanced quality workflows                                                                                                                                                                                                                                                                                        | Not Started (awaiting approval) |
 
 ## Verified Part 6 Inventory
 
@@ -87,3 +88,28 @@
 - `pnpm test` passes 14 test files / 62 tests (including `tests/ai-providers.test.ts` and `tests/ai-health-api.test.ts`, with `tests/setup.ts` clearing `GEMINI_API_KEY` and disabling Ollama so external credentials are never required).
 - Optional live Gemini smoke test executed separately against `gemini-3.5-flash-lite`: `healthCheck()` (`healthy`, 443 ms), `generate()` (`GEMINI_SMOKE_OK`, 21 total tokens), and `generateStructured()` (`{ ok: true, status: "ready" }`, 28 total tokens) all succeeded.
 - Real Ollama live inference was not run because Ollama is not running on the host (`OLLAMA_ENABLED=false`).
+
+## Verified Part 8 Inventory
+
+### Database, Shared Contracts & Configuration
+
+- `server/prisma/schema.prisma` & migration `20261213130737_add_assistant_conversations`: `Conversation`, `ConversationMessage`, `MessageCitation`, `ConversationMessageRole`, `QuestionCategory` (`onDelete: Cascade` from `User` and `Repository`).
+- `packages/shared/src/types/assistant.ts` & `packages/shared/src/schemas/assistant.schema.ts`: conversation, message, citation, and workflow Zod schemas/types.
+- `server/src/config/env.ts` & `.env.example`: `ASSISTANT_MAX_CONTEXT_CHARS=14000`, `ASSISTANT_MAX_HISTORY_TURNS=6`, `ASSISTANT_MAX_RETRIEVAL_ATTEMPTS=2`, `ASSISTANT_MAX_EVIDENCE_ITEMS=14`.
+
+### Agentic RAG Workflow (`server/src/services/assistant/`)
+
+- Built on `@langchain/langgraph` (`^1.8.0`) `StateGraph(Annotation.Root)` in `graph/assistant-graph.ts`.
+- Nodes: `classifyQuestion`, `planRetrieval`, `retrieveEvidence`, `evaluateEvidence`, `rewriteQuery`, `buildContext`, `generateAnswer`, `validateCitations`, `finalizeResponse`.
+- Reuses Part 6 `searchRepositoryHybrid` (MiniLM + Qdrant + lexical), PostgreSQL `CodeSymbol`, `CodeDependency`, masked `ScanFinding`, and `sanitizeSourceTextForRag`, plus Part 7 `AiGenerationService` (`generateStructured`).
+- Hardened against prompt injection (`escapeUntrustedDataTags`, `scrubSensitiveSecrets`, untrusted-data system instructions), enforces bounded context/history/retries, validates every `[E#]` and `path:line` citation server-side, and abstains cleanly when evidence is insufficient.
+
+### Backend API & Frontend UI
+
+- `server/src/modules/assistant/`: owner-scoped endpoints under `/api/v1/repositories/:id/assistant/conversations` supporting JSON (`201`) and SSE (`Accept: text/event-stream`, abort-safe, validated citations only).
+- `client/src/app/repositories/[id]/assistant/page.tsx`, `client/src/features/assistant/repository-assistant-workspace.tsx`, `client/src/hooks/use-assistant.ts`, `client/src/lib/api-client.ts`, plus entry links from `repository-detail.tsx` and `rag-search-dashboard.tsx`.
+
+### Part 8 Verification Summary
+
+- `pnpm test`: 16 test files passed (including `tests/assistant-workflow.test.ts` and live Qdrant/MiniLM/PostgreSQL `tests/assistant-api-qdrant.test.ts`).
+- Live Gemini (`gemini-3.5-flash-lite`) + Qdrant + MiniLM 4-question demonstration passed (auth flow, JWT generation/verification, module relationship, and out-of-scope Kubernetes/Stripe abstention).

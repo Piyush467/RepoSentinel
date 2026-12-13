@@ -12,10 +12,7 @@ export type AiErrorCategory =
   | "UNSUPPORTED"
   | "PROVIDER_ERROR";
 
-export function sanitizeSensitiveErrorText(
-  rawMessage: string,
-  secretsToScrub: string[] = [],
-): string {
+export function scrubSensitiveSecrets(rawMessage: string, secretsToScrub: string[] = []): string {
   let sanitized = rawMessage;
 
   for (const secret of secretsToScrub) {
@@ -25,14 +22,19 @@ export function sanitizeSensitiveErrorText(
     }
   }
 
-  sanitized = sanitized
+  return sanitized
     .replace(/AIza[0-9A-Za-z_-]{16,}/g, "[REDACTED_KEY]")
     .replace(/\bAQ\.[0-9A-Za-z_.-]{16,}/g, "[REDACTED_KEY]")
     .replace(/(Bearer\s+)[A-Za-z0-9._-]+/gi, "$1[REDACTED_TOKEN]")
     .replace(/(x-goog-api-key\s*[:=]\s*)[^\s,;]+/gi, "$1[REDACTED_KEY]")
     .replace(/([?&](?:key|api_key|apiKey)=)[^&\s]+/gi, "$1[REDACTED_KEY]");
+}
 
-  return sanitized.slice(0, 500);
+export function sanitizeSensitiveErrorText(
+  rawMessage: string,
+  secretsToScrub: string[] = [],
+): string {
+  return scrubSensitiveSecrets(rawMessage, secretsToScrub).slice(0, 500);
 }
 
 export class AiProviderError extends Error {

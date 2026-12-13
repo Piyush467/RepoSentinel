@@ -55,3 +55,20 @@ Every provider implements the shared `AiProvider` interface:
 
 - **Gemini API Free Tier:** Subject to per-project RPM, TPM, and RPD caps and model lifecycle changes (for example, `gemini-3.5-flash-lite` is the recommended fast baseline; legacy `gemini-2.5-flash` may return `404 NOT_FOUND` for newer API projects). Data on the free tier may be subject to Google AI Studio's free-tier terms.
 - **Ollama on 8 GB RAM / CPU-only:** Ollama models are never pulled automatically. Running local 7B models on 8 GB RAM alongside Docker services and Node workers can compete for memory; keep `OLLAMA_ENABLED=false` unless an Ollama server and model are intentionally running.
+
+---
+
+## 6. Agentic RAG Workflow & Security Model (Part 8)
+
+RepoSentinel Part 8 layers a LangGraph.js (`@langchain/langgraph` `StateGraph` + `Annotation.Root`) repository assistant workflow (`server/src/services/assistant/`) on top of Part 6 hybrid RAG and Part 7 `AiGenerationService`:
+
+- **Framework Choice:** `@langchain/langgraph` (`1.8.0`) verified compatible with Node `22.21.1`, TypeScript `5.8.3` (`NodeNext`), and Zod `4.6.7`.
+- **Bounded State Graph:**
+  1. `classifyQuestion` -> categorizes into `GENERAL_REPOSITORY`, `FILE_EXPLANATION`, `FUNCTION_EXPLANATION`, `SYMBOL_LOOKUP`, `DEPENDENCY_ANALYSIS`, `AUTHENTICATION_FLOW`, `SECURITY_ANALYSIS`, `CODE_FLOW`, `ARCHITECTURE`, `COMPARISON`, or `UNKNOWN`, while extracting file paths, symbols, and non-stopword keywords.
+  2. `planRetrieval` -> builds bounded search queries, AST symbol targets, and dependency/security flags.
+  3. `retrieveEvidence` -> runs Part 6 `searchRepositoryHybrid` (MiniLM + Qdrant + PostgreSQL lexical), targeted AST `CodeSymbol` / `RepositoryFile` verified disk reads, `CodeDependency` multi-file expansion, and masked `ScanFinding` lookups, assigning sequential `E1..En` IDs.
+  4. `evaluateEvidence` -> deterministically checks eligible files, requested file paths/symbols, keyword grounding (preventing low-cosine semantic hits on out-of-scope topics from passing), and multi-file coverage. Insufficient evidence loops through `rewriteQuery -> retrieveEvidence` up to `ASSISTANT_MAX_RETRIEVAL_ATTEMPTS` (default `2`) and abstains cleanly if unresolved.
+  5. `buildContext` -> escapes XML-like boundary tags inside untrusted repo snippets, scrubs secrets, enforces `ASSISTANT_MAX_CONTEXT_CHARS` (`14000`), and bounds history to `ASSISTANT_MAX_HISTORY_TURNS` (`6`).
+  6. `generateAnswer` -> calls `AiGenerationService.generateStructured()` (Gemini primary, Ollama optional fallback) requiring `evidenceId` citations (`[E1]`, `[E2]`, ...).
+  7. `validateCitations` -> verifies every claimed `[E#]` and `path:line` against retrieved `evidenceMap`, allowing at most 1 bounded repair pass (`generateAnswer`) before stripping invalid citations or abstaining in `finalizeResponse`.
+- **Prompt-Injection Defense:** Retrieved code, comments, and docs are placed inside escaped `<repository_evidence>` tags and explicitly marked as untrusted data; repository contents cannot alter system prompts, user permissions, repository scoping, or trigger shell/network execution.

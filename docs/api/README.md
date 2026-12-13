@@ -373,6 +373,43 @@ Returns sanitized readiness metadata for configured LLM generation providers (`g
 
 ---
 
+## Repository Assistant Endpoints (Authenticated, Owner-Scoped, Part 8)
+
+> **Evidence & Security Guarantee:** Every assistant message runs through the bounded LangGraph.js RAG workflow (`classifyQuestion` -> `planRetrieval` -> `retrieveEvidence` -> `evaluateEvidence` -> `buildContext` -> `generateAnswer` -> `validateCitations` -> `finalizeResponse`). Citations are resolved deterministically server-side from verified repository chunks/files; ungrounded citations or out-of-scope questions trigger repair or honest abstention (`abstained: true`).
+
+### `POST /api/v1/repositories/:id/assistant/conversations`
+
+Creates a new owner-scoped assistant conversation for a `COMPLETED` repository (`201 Created`). Accepts optional `{ title }`.
+
+---
+
+### `GET /api/v1/repositories/:id/assistant/conversations`
+
+Lists up to 50 recent conversations owned by the authenticated user for `:id` (`200 OK`).
+
+---
+
+### `GET /api/v1/repositories/:id/assistant/conversations/:conversationId`
+
+Returns conversation metadata, ordered `ConversationMessage` history, and validated `MessageCitation` items (`200 OK`, or `404` for non-owned/wrong-repository IDs).
+
+---
+
+### `DELETE /api/v1/repositories/:id/assistant/conversations/:conversationId`
+
+Deletes the owned conversation and cascades its messages and citations (`200 OK`).
+
+---
+
+### `POST /api/v1/repositories/:id/assistant/conversations/:conversationId/messages`
+
+Submits `{ content }` (`1..2000` chars) against a bounded conversation history window (`ASSISTANT_MAX_HISTORY_TURNS`).
+
+- **JSON mode (`Accept: application/json`):** Returns `201 Created` with `{ conversation, userMessage, assistantMessage, workflow }`.
+- **SSE streaming mode (`Accept: text/event-stream` or `?stream=true`):** Streams `event: status` workflow stage updates, followed by `event: message` (emitted **only after** citation validation and PostgreSQL persistence) and `event: done`, aborting cleanly if the client disconnects.
+
+---
+
 ## Error Envelope
 
 Unmatched routes and server/validation errors return a consistent JSON structure:

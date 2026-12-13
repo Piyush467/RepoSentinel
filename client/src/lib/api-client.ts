@@ -9,6 +9,9 @@ import {
   codeIntelligenceSummaryResponseSchema,
   codeSymbolDetailResponseSchema,
   codeSymbolsResponseSchema,
+  conversationDetailResponseSchema,
+  createConversationResponseSchema,
+  deleteConversationResponseSchema,
   deleteRepositoryResponseSchema,
   dependencyGraphResponseSchema,
   fileCodeIntelligenceResponseSchema,
@@ -17,6 +20,7 @@ import {
   findingsListResponseSchema,
   healthCheckResponseSchema,
   indexingOverviewResponseSchema,
+  listConversationsResponseSchema,
   logoutResponseSchema,
   meResponseSchema,
   qualitySummaryResponseSchema,
@@ -29,6 +33,7 @@ import {
   scanDetailResponseSchema,
   scanListResponseSchema,
   securitySummaryResponseSchema,
+  sendAssistantMessageResponseSchema,
   triggerCodeIntelligenceResponseSchema,
   triggerIndexingResponseSchema,
   triggerScanResponseSchema,
@@ -41,6 +46,9 @@ import {
   type CodeIntelligenceSummary,
   type CodeSymbolItem,
   type CodeSymbolsQuery,
+  type ConversationDetail,
+  type ConversationSummary,
+  type CreateConversationInput,
   type DeleteRepositoryPayload,
   type DependencyGraphData,
   type FileCodeIntelligencePayload,
@@ -63,6 +71,8 @@ import {
   type RegisterInput,
   type RepositoryDetail,
   type RepositoryFilesQuery,
+  type SendAssistantMessageInput,
+  type SendAssistantMessagePayload,
   type RepositoryIndexingOverviewPayload,
   type RepositoryScanSummary,
   type RepositorySearchPayload,
@@ -1356,4 +1366,235 @@ export async function fetchAiHealth(signal?: AbortSignal): Promise<AiHealthSumma
   }
 
   return parsed.data.data;
+}
+
+export async function fetchRepositoryConversations(
+  repositoryId: string,
+  signal?: AbortSignal,
+): Promise<ConversationSummary[]> {
+  const response = await fetchWithAuthRefresh(
+    `${getApiBaseUrl()}/repositories/${encodeURIComponent(repositoryId)}/assistant/conversations`,
+    {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      signal,
+    },
+    true,
+  );
+
+  if (!response.ok) {
+    throw await parseErrorResponse(response, "Failed to fetch assistant conversations");
+  }
+
+  const rawBody: unknown = await response.json().catch(() => null);
+  const parsed = listConversationsResponseSchema.safeParse(rawBody);
+  if (!parsed.success) {
+    throw new ApiClientError(
+      "Unexpected response shape from GET /assistant/conversations",
+      response.status,
+    );
+  }
+
+  return parsed.data.data.items;
+}
+
+export async function createRepositoryConversation(
+  repositoryId: string,
+  input: CreateConversationInput = {},
+): Promise<ConversationSummary> {
+  const response = await fetchWithAuthRefresh(
+    `${getApiBaseUrl()}/repositories/${encodeURIComponent(repositoryId)}/assistant/conversations`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      body: JSON.stringify(input),
+    },
+    true,
+  );
+
+  if (!response.ok) {
+    throw await parseErrorResponse(response, "Failed to create conversation");
+  }
+
+  const rawBody: unknown = await response.json().catch(() => null);
+  const parsed = createConversationResponseSchema.safeParse(rawBody);
+  if (!parsed.success) {
+    throw new ApiClientError(
+      "Unexpected response shape from POST /assistant/conversations",
+      response.status,
+    );
+  }
+
+  return parsed.data.data.conversation;
+}
+
+export async function fetchRepositoryConversationDetail(
+  repositoryId: string,
+  conversationId: string,
+  signal?: AbortSignal,
+): Promise<ConversationDetail> {
+  const response = await fetchWithAuthRefresh(
+    `${getApiBaseUrl()}/repositories/${encodeURIComponent(repositoryId)}/assistant/conversations/${encodeURIComponent(conversationId)}`,
+    {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      signal,
+    },
+    true,
+  );
+
+  if (!response.ok) {
+    throw await parseErrorResponse(response, "Failed to fetch conversation messages");
+  }
+
+  const rawBody: unknown = await response.json().catch(() => null);
+  const parsed = conversationDetailResponseSchema.safeParse(rawBody);
+  if (!parsed.success) {
+    throw new ApiClientError(
+      "Unexpected response shape from GET /assistant/conversations/:conversationId",
+      response.status,
+    );
+  }
+
+  return parsed.data.data.conversation;
+}
+
+export async function deleteRepositoryConversation(
+  repositoryId: string,
+  conversationId: string,
+): Promise<{ deleted: boolean; id: string }> {
+  const response = await fetchWithAuthRefresh(
+    `${getApiBaseUrl()}/repositories/${encodeURIComponent(repositoryId)}/assistant/conversations/${encodeURIComponent(conversationId)}`,
+    {
+      method: "DELETE",
+      headers: { Accept: "application/json" },
+    },
+    true,
+  );
+
+  if (!response.ok) {
+    throw await parseErrorResponse(response, "Failed to delete conversation");
+  }
+
+  const rawBody: unknown = await response.json().catch(() => null);
+  const parsed = deleteConversationResponseSchema.safeParse(rawBody);
+  if (!parsed.success) {
+    throw new ApiClientError(
+      "Unexpected response shape from DELETE /assistant/conversations/:conversationId",
+      response.status,
+    );
+  }
+
+  return parsed.data.data;
+}
+
+export async function sendRepositoryAssistantMessageStream(
+  repositoryId: string,
+  conversationId: string,
+  input: SendAssistantMessageInput,
+  options: {
+    signal?: AbortSignal;
+    onStatus?: (event: { node: string; stage: string }) => void;
+  } = {},
+): Promise<SendAssistantMessagePayload> {
+  const response = await fetchWithAuthRefresh(
+    `${getApiBaseUrl()}/repositories/${encodeURIComponent(repositoryId)}/assistant/conversations/${encodeURIComponent(conversationId)}/messages`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "text/event-stream",
+      },
+      body: JSON.stringify(input),
+      signal: options.signal,
+    },
+    true,
+  );
+
+  if (!response.ok) {
+    throw await parseErrorResponse(response, "Failed to generate assistant response");
+  }
+
+  const contentType = response.headers.get("content-type") ?? "";
+  if (!contentType.includes("text/event-stream") || !response.body) {
+    const rawBody: unknown = await response.json().catch(() => null);
+    const parsed = sendAssistantMessageResponseSchema.safeParse(rawBody);
+    if (!parsed.success) {
+      throw new ApiClientError("Unexpected response shape from POST /messages", response.status);
+    }
+    return parsed.data.data;
+  }
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let finalPayload: SendAssistantMessagePayload | null = null;
+
+  const processBlock = (block: string) => {
+    const lines = block.split("\n");
+    let eventName = "message";
+    const dataLines: string[] = [];
+
+    for (const line of lines) {
+      if (line.startsWith("event:")) {
+        eventName = line.slice(6).trim();
+      } else if (line.startsWith("data:")) {
+        dataLines.push(line.slice(5).trim());
+      }
+    }
+
+    if (dataLines.length === 0) return;
+    const rawJson = dataLines.join("\n");
+    const parsedJson = JSON.parse(rawJson) as Record<string, unknown>;
+
+    if (eventName === "status") {
+      if (typeof parsedJson.stage === "string") {
+        options.onStatus?.({
+          node: typeof parsedJson.node === "string" ? parsedJson.node : "workflow",
+          stage: parsedJson.stage,
+        });
+      }
+    } else if (eventName === "error") {
+      throw new ApiClientError(
+        typeof parsedJson.message === "string" ? parsedJson.message : "Assistant generation failed",
+        502,
+        typeof parsedJson.code === "string" ? parsedJson.code : undefined,
+      );
+    } else if (eventName === "message") {
+      const wrapped = sendAssistantMessageResponseSchema.shape.data.safeParse(parsedJson);
+      if (!wrapped.success) {
+        throw new ApiClientError("Malformed assistant message payload from stream", 502);
+      }
+      finalPayload = wrapped.data;
+    }
+  };
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+
+    let sepIdx = buffer.indexOf("\n\n");
+    while (sepIdx !== -1) {
+      const block = buffer.slice(0, sepIdx).trim();
+      buffer = buffer.slice(sepIdx + 2);
+      if (block) {
+        processBlock(block);
+      }
+      sepIdx = buffer.indexOf("\n\n");
+    }
+  }
+
+  if (buffer.trim()) {
+    processBlock(buffer.trim());
+  }
+
+  if (!finalPayload) {
+    throw new ApiClientError("Assistant stream ended without a validated response", 502);
+  }
+
+  return finalPayload;
 }

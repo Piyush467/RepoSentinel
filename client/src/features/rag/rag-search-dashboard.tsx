@@ -255,8 +255,16 @@ export function RagSearchDashboard() {
 
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant="cyan" className="font-mono text-[10px]">
-              Part 6 · RAG Search Foundation (LLM Chat in Part 7)
+              Part 6–8 · RAG Search &amp; Agentic Assistant
             </Badge>
+            {selectedRepoId && (
+              <Button asChild size="sm" variant="secondary">
+                <Link href={`/repositories/${encodeURIComponent(selectedRepoId)}/assistant`}>
+                  <Sparkles className="h-3.5 w-3.5" />
+                  Open AI Assistant
+                </Link>
+              </Button>
+            )}
             <Button
               type="button"
               size="sm"

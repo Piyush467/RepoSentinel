@@ -97,6 +97,10 @@ const envSchema = z.object({
   OLLAMA_BASE_URL: optionalUrlSchema.default("http://localhost:11434"),
   OLLAMA_MODEL: z.string().trim().min(1).default("qwen2.5-coder:7b"),
   OLLAMA_TIMEOUT_MS: z.coerce.number().int().min(1000).max(180_000).default(45_000),
+  ASSISTANT_MAX_CONTEXT_CHARS: z.coerce.number().int().min(2000).max(40_000).default(14_000),
+  ASSISTANT_MAX_HISTORY_TURNS: z.coerce.number().int().min(0).max(20).default(6),
+  ASSISTANT_MAX_RETRIEVAL_ATTEMPTS: z.coerce.number().int().min(1).max(4).default(2),
+  ASSISTANT_MAX_EVIDENCE_ITEMS: z.coerce.number().int().min(4).max(30).default(14),
 });
 
 function resolveStorageRoot(configuredPath: string): string {

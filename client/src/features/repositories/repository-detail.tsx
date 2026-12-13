@@ -591,6 +591,9 @@ export function RepositoryDetail({ repositoryId }: { repositoryId: string }) {
                 <Button asChild size="sm" variant="secondary">
                   <Link href={`/ai-assistant?repoId=${repo.id}`}>Search Code</Link>
                 </Button>
+                <Button asChild size="sm">
+                  <Link href={`/repositories/${repo.id}/assistant`}>AI Assistant</Link>
+                </Button>
               </div>
             </div>
           </CardHeader>

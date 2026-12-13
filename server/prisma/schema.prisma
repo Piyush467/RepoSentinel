@@ -147,6 +147,25 @@ enum IndexingRunStatus {
   FAILED
 }
 
+enum ConversationMessageRole {
+  USER
+  ASSISTANT
+}
+
+enum QuestionCategory {
+  GENERAL_REPOSITORY
+  FILE_EXPLANATION
+  FUNCTION_EXPLANATION
+  SYMBOL_LOOKUP
+  DEPENDENCY_ANALYSIS
+  AUTHENTICATION_FLOW
+  SECURITY_ANALYSIS
+  CODE_FLOW
+  ARCHITECTURE
+  COMPARISON
+  UNKNOWN
+}
+
 model User {
   id                String         @id @default(cuid())
   email             String         @unique
@@ -161,6 +180,7 @@ model User {
   updatedAt         DateTime       @updatedAt @map("updated_at")
   repositories      Repository[]
   refreshTokens     RefreshToken[]
+  conversations     Conversation[]
 
   @@index([role])
   @@map("users")
@@ -224,6 +244,7 @@ model Repository {
   codeChunks             CodeChunk[]
   embeddingIndex         EmbeddingIndex?
   indexingRuns           IndexingRun[]
+  conversations          Conversation[]
   createdAt              DateTime                 @default(now()) @map("created_at")
   updatedAt              DateTime                 @updatedAt @map("updated_at")
 
@@ -556,4 +577,68 @@ model IndexingRun {
   @@index([repositoryId, createdAt])
   @@index([status])
   @@map("indexing_runs")
+}
+
+model Conversation {
+  id                   String                @id @default(cuid())
+  repositoryId         String                @map("repository_id")
+  repository           Repository            @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+  userId               String                @map("user_id")
+  user                 User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title                String
+  lastQuestionCategory QuestionCategory?     @map("last_question_category")
+  messages             ConversationMessage[]
+  createdAt            DateTime              @default(now()) @map("created_at")
+  updatedAt            DateTime              @updatedAt @map("updated_at")
+
+  @@index([userId, repositoryId, updatedAt])
+  @@index([repositoryId])
+  @@map("conversations")
+}
+
+model ConversationMessage {
+  id                String                  @id @default(cuid())
+  conversationId    String                  @map("conversation_id")
+  conversation      Conversation            @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  role              ConversationMessageRole
+  content           String
+  questionCategory  QuestionCategory?       @map("question_category")
+  abstained         Boolean                 @default(false)
+  confidence        Float?
+  provider          String?
+  model             String?
+  fallbackUsed      Boolean                 @default(false) @map("fallback_used")
+  inputTokens       Int?                    @map("input_tokens")
+  outputTokens      Int?                    @map("output_tokens")
+  totalTokens       Int?                    @map("total_tokens")
+  durationMs        Int?                    @map("duration_ms")
+  retrievalAttempts Int                     @default(0) @map("retrieval_attempts")
+  citations         MessageCitation[]
+  createdAt         DateTime                @default(now()) @map("created_at")
+
+  @@index([conversationId, createdAt])
+  @@map("conversation_messages")
+}
+
+model MessageCitation {
+  id              String              @id @default(cuid())
+  messageId       String              @map("message_id")
+  message         ConversationMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  repositoryId    String              @map("repository_id")
+  fileId          String?             @map("file_id")
+  chunkId         String?             @map("chunk_id")
+  evidenceId      String              @map("evidence_id")
+  relativePath    String              @map("relative_path")
+  startLine       Int                 @map("start_line")
+  endLine         Int                 @map("end_line")
+  symbolName      String?             @map("symbol_name")
+  qualifiedName   String?             @map("qualified_name")
+  language        String?
+  retrievalMethod String?             @map("retrieval_method")
+  score           Float?
+  createdAt       DateTime            @default(now()) @map("created_at")
+
+  @@index([messageId])
+  @@index([repositoryId])
+  @@map("message_citations")
 }
