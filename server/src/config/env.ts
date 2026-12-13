@@ -105,6 +105,21 @@ const envSchema = z.object({
   CODE_REVIEW_WORKER_CONCURRENCY: z.coerce.number().int().min(1).max(4).default(1),
   CODE_REVIEW_MAX_FILES: z.coerce.number().int().min(1).max(30).default(12),
   CODE_REVIEW_BATCH_SIZE: z.coerce.number().int().min(1).max(6).default(3),
+  GITHUB_APP_ID: optionalTrimmedStringSchema,
+  GITHUB_APP_SLUG: optionalTrimmedStringSchema,
+  GITHUB_APP_PRIVATE_KEY: optionalTrimmedStringSchema,
+  GITHUB_CLIENT_ID: optionalTrimmedStringSchema,
+  GITHUB_CLIENT_SECRET: optionalTrimmedStringSchema,
+  GITHUB_OAUTH_REDIRECT_URI: optionalUrlSchema,
+  GITHUB_WEBHOOK_SECRET: optionalTrimmedStringSchema,
+  GITHUB_TOKEN_ENCRYPTION_KEY: optionalTrimmedStringSchema,
+  GITHUB_TOKEN_ENCRYPTION_PREVIOUS_KEYS: optionalTrimmedStringSchema,
+  GITHUB_TOKEN_KEY_VERSION: z.coerce.number().int().min(1).default(1),
+  GITHUB_PR_QUEUE_NAME: z.string().min(1).default("github-pr-review"),
+  GITHUB_PR_WORKER_CONCURRENCY: z.coerce.number().int().min(1).max(2).default(1),
+  GITHUB_PR_MAX_FILES: z.coerce.number().int().min(1).max(50).default(25),
+  GITHUB_PR_MAX_PATCH_CHARS: z.coerce.number().int().min(1000).max(40000).default(12000),
+  GITHUB_MAX_RESPONSE_BYTES: z.coerce.number().int().min(65536).max(10485760).default(2097152),
 });
 
 function resolveStorageRoot(configuredPath: string): string {

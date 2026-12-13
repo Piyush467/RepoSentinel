@@ -117,4 +117,25 @@
 
 - Added `server/tests/analytics-reports-unit.test.ts` (7 tests) and `server/tests/analytics-reports-api.test.ts` (live PostgreSQL multi-repo, empty-user, IDOR 404, PDF magic-header, formula injection, and secret scrubbing integration suite).
 - Verified `pnpm format && pnpm format:check`, `pnpm db:validate`, `node scripts/prisma-cli.mjs migrate status` (`10` migrations, up to date), `pnpm typecheck`, `pnpm lint`, `pnpm build`, and `pnpm test` (`20` test files, `82` tests passed).
-- Part 11 has not been started and awaits explicit user approval.
+
+## 2026-12-13 — Part 11: GitHub Integration, Automation & System Integration
+
+### Implementation
+
+- Added Prisma migration `20261213155331_add_github_integration` (`GitHubConnection`, `GitHubOAuthState`, `GitHubInstallation`, `GitHubRepoLink`, `GitHubWebhookDelivery`, `GitHubPullRequest`, `GitHubPullRequestFile`, `GitHubPrAnalysis`, plus 7 enums) preserving all existing Parts 1–10 tables and records.
+- Extended `server/src/config/env.ts`, `.env.example`, and `packages/shared/` (`types/github.ts`, `schemas/github.schema.ts`) with GitHub App/OAuth configuration, encryption key versioning/rotation env vars, bounded PR limits (`GITHUB_PR_MAX_FILES=25`, `GITHUB_PR_MAX_PATCH_CHARS=12000`), and Zod request/response contracts.
+- Implemented `server/src/services/github/`:
+  - `token-crypto.service.ts` (AES-256-GCM with AAD context binding, key version rotation, SHA-256 OAuth state hashing, `S256` PKCE, token redaction) + secret sanitization in `server/src/utils/logger.ts`.
+  - `github-app-jwt.ts` & `github-http.client.ts` (RS256 JWT signing, SSRF allowlist `api.github.com`/`github.com`, `redirect: "error"`, timeout + byte-cap guards, transient/429 `Retry-After` handling).
+  - `github-oauth.service.ts` & `github-sync.service.ts` (OAuth start/callback replay/cross-user protection, installation token caching, repo linking, branch metadata sync, automation policy).
+  - `github-pr.service.ts`, `github-pr-review.service.ts`, `github-publish.service.ts`, and PR override hook inside Part 9 `code-review-processor.service.ts` (reusing Part 9 review engine + Part 7 AI providers + Part 4 AST + Part 6 RAG without building a parallel engine, parsing unified diff hunks to map inline comments strictly onto changed right-side lines, enforcing live head SHA revalidation, dry-run preview, and duplicate comment avoidance).
+  - `webhook-verifier.service.ts` & `webhook-processor.service.ts`, raw HTTP body capture in `server/src/app.ts`, BullMQ queue/worker (`github-pr-review.queue.ts`, `github-pr-review.worker.ts`, `concurrency=1`), and cleanup in `deleteOwnedRepository`.
+- Mounted `/api/v1/github/*` (signed webhooks + authenticated OAuth/installations/repos) and `/api/v1/repositories/:id/github/*`, plus frontend UI in `client/src/features/github/` (`/settings` GitHub card and `/repositories/[id]/pull-requests`).
+
+### Verification & Recovery Fixes
+
+- Fixed a duplicate-comment title normalization bug discovered by `github-api-publish.test.ts` where markdown bold suffixes (`**[SEVERITY] Title**`) on existing GitHub PR comments kept the same-line fingerprint from matching plain finding titles.
+- Refactored `repository-pull-requests-view.tsx` derived automation/selection state out of `useEffect` hooks to satisfy React Compiler ESLint rules (`react-hooks/set-state-in-effect`).
+- Ran `pnpm format && pnpm format:check`, `pnpm db:validate`, `prisma migrate status` (`11` migrations, up to date), `pnpm typecheck`, `pnpm lint`, `pnpm build`, and `pnpm test` (`23` test files, `93` tests passed).
+- Live GitHub API/webhook end-to-end execution remains blocked without live GitHub OAuth/App/webhook credentials in `.env`; documented setup requirements in `docs/development/github-integration.md`, `README.md`, and `docs/api/README.md`.
+- Part 12 has not been started and awaits explicit user approval.

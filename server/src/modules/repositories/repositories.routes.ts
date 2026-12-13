@@ -4,6 +4,7 @@ import { createRepositoryAnalyticsRouter } from "../analytics/analytics.routes.j
 import { createAssistantRouter } from "../assistant/assistant.routes.js";
 import { createCodeIntelligenceRouter } from "../code-intelligence/code-intelligence.routes.js";
 import { createCodeReviewRouter } from "../code-review/code-review.routes.js";
+import { createRepositoryGitHubRouter } from "../github/github.routes.js";
 import { createRagRouter } from "../rag/rag.routes.js";
 import { createSecurityAnalysisRouter } from "../security-analysis/security-analysis.routes.js";
 import {
@@ -38,6 +39,7 @@ export function createRepositoriesRouter(): Router {
   router.use("/:id", createCodeReviewRouter());
   router.use("/:id", createRepositoryAnalyticsRouter());
   router.use("/:id/assistant", createAssistantRouter());
+  router.use("/:id/github", createRepositoryGitHubRouter());
 
   return router;
 }

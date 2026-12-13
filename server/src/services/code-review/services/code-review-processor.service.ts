@@ -28,10 +28,19 @@ export interface CodeReviewJobPayload {
   reviewId: string;
 }
 
+export interface PrReviewFileOverride {
+  relativePath: string;
+  language: string;
+  lines: string[];
+  patchExcerpt?: string;
+}
+
 export interface CodeReviewProcessorDeps {
   aiService?: AiGenerationService;
   maxFiles?: number;
   batchSize?: number;
+  overrideFiles?: PrReviewFileOverride[];
+  extraContextHeader?: string;
 }
 
 // Keep LLM response schema free of regex/length/numeric-range facets so Gemini's structured
@@ -130,12 +139,13 @@ const REVIEW_SYSTEM_PROMPT = [
 ].join("\n");
 
 interface LoadedBatchFile {
-  id: string;
+  id: string | null;
   relativePath: string;
   language: string;
   lines: string[];
   focusStartLine?: number;
   focusEndLine?: number;
+  patchExcerpt?: string;
 }
 
 async function resolveScopeFiles(params: {
@@ -327,7 +337,10 @@ export async function processCodeReviewJob(
     select: { id: true, name: true, fullName: true, status: true },
   });
 
-  if (!repository || repository.status !== "COMPLETED") {
+  if (
+    !repository ||
+    (repository.status !== "COMPLETED" && !(deps.overrideFiles && deps.overrideFiles.length > 0))
+  ) {
     await prisma.codeReview.update({
       where: { id: reviewId },
       data: {
@@ -356,14 +369,35 @@ export async function processCodeReviewJob(
       },
     });
 
-    const { files: scopedFiles, focusSymbolName } = await resolveScopeFiles({
-      repositoryId,
-      scope: review.scope,
-      targetFileId: review.targetFileId,
-      targetPath: review.targetPath,
-      targetSymbolId: review.targetSymbolId,
-      maxFiles,
-    });
+    let scopedFiles: LoadedBatchFile[];
+    let focusSymbolName: string | null = null;
+
+    if (deps.overrideFiles && deps.overrideFiles.length > 0) {
+      const candidatePaths = deps.overrideFiles.slice(0, maxFiles).map((f) => f.relativePath);
+      const existingDbFiles = await prisma.repositoryFile.findMany({
+        where: { repositoryId, relativePath: { in: candidatePaths } },
+        select: { id: true, relativePath: true },
+      });
+      const dbFileIdByPath = new Map(existingDbFiles.map((f) => [f.relativePath, f.id]));
+      scopedFiles = deps.overrideFiles.slice(0, maxFiles).map((f) => ({
+        id: dbFileIdByPath.get(f.relativePath) ?? null,
+        relativePath: f.relativePath,
+        language: f.language,
+        lines: f.lines,
+        patchExcerpt: f.patchExcerpt,
+      }));
+    } else {
+      const resolved = await resolveScopeFiles({
+        repositoryId,
+        scope: review.scope,
+        targetFileId: review.targetFileId,
+        targetPath: review.targetPath,
+        targetSymbolId: review.targetSymbolId,
+        maxFiles,
+      });
+      scopedFiles = resolved.files;
+      focusSymbolName = resolved.focusSymbolName;
+    }
 
     if (scopedFiles.length === 0) {
       await prisma.codeReview.update({
@@ -381,7 +415,9 @@ export async function processCodeReviewJob(
       return;
     }
 
-    const scopedFileIds = scopedFiles.map((f) => f.id);
+    const scopedFileIds = scopedFiles
+      .map((f) => f.id)
+      .filter((id): id is string => typeof id === "string");
     const scopedPaths = scopedFiles.map((f) => f.relativePath);
 
     const [symbols, dependencies, staticFindings, qualityMetrics] = await Promise.all([
@@ -462,7 +498,7 @@ export async function processCodeReviewJob(
     const qualityByFileId = new Map(qualityMetrics.map((q) => [q.fileId, q]));
 
     const validatedFindings: Array<{
-      fileId: string;
+      fileId: string | null;
       symbolId: string | null;
       category: ReviewFindingCategory;
       severity: FindingSeverity;
@@ -481,7 +517,7 @@ export async function processCodeReviewJob(
     }> = [];
 
     const validatedRecommendations: Array<{
-      fileId: string;
+      fileId: string | null;
       symbolId: string | null;
       title: string;
       problemDescription: string;
@@ -530,6 +566,7 @@ export async function processCodeReviewJob(
       const contextSections: string[] = [
         `Repository: ${repository.name} (${repository.fullName})`,
         `Review Scope: ${review.scope}${focusSymbolName ? ` (Symbol: ${focusSymbolName})` : ""}`,
+        ...(deps.extraContextHeader ? [deps.extraContextHeader] : []),
       ];
 
       let charBudget = env.ASSISTANT_MAX_CONTEXT_CHARS - 1200;
@@ -551,9 +588,9 @@ export async function processCodeReviewJob(
         );
         charBudget -= safeCode.length;
 
-        const fileSymbols = (symbolsByFileId.get(file.id) ?? []).slice(0, 20);
+        const fileSymbols = file.id ? (symbolsByFileId.get(file.id) ?? []).slice(0, 20) : [];
         const fileStatic = (staticFindingsByPath.get(file.relativePath) ?? []).slice(0, 10);
-        const fileQuality = qualityByFileId.get(file.id);
+        const fileQuality = file.id ? qualityByFileId.get(file.id) : undefined;
         const fileDeps = dependencies
           .filter((d) => d.sourcePath === file.relativePath || d.targetPath === file.relativePath)
           .slice(0, 12);
@@ -563,6 +600,9 @@ export async function processCodeReviewJob(
             `<file_content path="${file.relativePath}" language="${file.language}" totalLines="${file.lines.length}">`,
             safeCode,
             `</file_content>`,
+            file.patchExcerpt
+              ? `<pr_diff path="${file.relativePath}">\n${escapeReviewTags(scrubSensitiveSecrets(file.patchExcerpt)).slice(0, 3500)}\n</pr_diff>`
+              : "",
             fileSymbols.length > 0
               ? `<ast_symbols path="${file.relativePath}">\n${fileSymbols
                   .map((s) => `${s.kind} ${s.qualifiedName} (L${s.startLine}-L${s.endLine})`)
@@ -639,7 +679,7 @@ export async function processCodeReviewJob(
         });
         if (!verifiedExcerpt) continue;
 
-        const matchingSymbol = (symbolsByFileId.get(batchFile.id) ?? []).find(
+        const matchingSymbol = (batchFile.id ? (symbolsByFileId.get(batchFile.id) ?? []) : []).find(
           (s) =>
             (f.symbolName &&
               (s.name.toLowerCase() === f.symbolName.toLowerCase() ||
@@ -694,7 +734,7 @@ export async function processCodeReviewJob(
         });
         if (!verifiedExcerpt) continue;
 
-        const matchingSymbol = (symbolsByFileId.get(batchFile.id) ?? []).find(
+        const matchingSymbol = (batchFile.id ? (symbolsByFileId.get(batchFile.id) ?? []) : []).find(
           (s) => s.startLine <= rec.startLine && s.endLine >= rec.endLine,
         );
 

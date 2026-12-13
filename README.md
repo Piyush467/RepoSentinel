@@ -139,6 +139,7 @@ RepoSentinel/
 ## Documentation Index
 
 - [Local Setup Guide](docs/development/local-setup.md)
+- [GitHub Integration & PR Automation Setup](docs/development/github-integration.md)
 - [System Architecture Overview](docs/architecture/system-overview.md)
 - [AI Provider Architecture](docs/architecture/ai-providers.md)
 - [Technical Decisions](docs/architecture/technical-decisions.md)

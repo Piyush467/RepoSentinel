@@ -12,6 +12,7 @@ import {
   ExternalLink,
   FileCode2,
   FolderTree,
+  GitPullRequest,
   Network,
   Play,
   RefreshCw,
@@ -201,6 +202,13 @@ export function RepositoryDetail({ repositoryId }: { repositoryId: string }) {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <Button asChild variant="outline" size="sm">
+            <Link href={`/repositories/${repo.id}/pull-requests`}>
+              <GitPullRequest className="h-3.5 w-3.5 text-cyan-400" />
+              Pull Requests
+            </Link>
+          </Button>
+
           {repo.githubUrl && (
             <Button asChild variant="outline" size="sm">
               <a href={repo.githubUrl} target="_blank" rel="noreferrer">

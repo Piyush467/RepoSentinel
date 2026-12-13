@@ -501,6 +501,29 @@ Generates and streams owner-scoped **PDF** (`pdfkit`, `application/pdf`) or form
 
 ---
 
+## GitHub Integration, Webhooks & Automated PR Review (Part 11)
+
+> **Security & Automation Guarantees:** OAuth uses single-use DB-backed `state` + `S256` PKCE, and GitHub tokens are stored strictly with AES-256-GCM encryption (`GITHUB_TOKEN_ENCRYPTION_KEY`) and never exposed in API responses or logs. Webhooks verify `X-Hub-Signature-256` via timing-safe HMAC SHA-256 over raw HTTP bytes and track `X-GitHub-Delivery` idempotently. Automated PR reviews reuse the Part 9 review engine, map inline comments strictly onto valid right-side diff hunk lines, revalidate live PR `head.sha` before publishing, and never execute repo code or merge PRs.
+
+### GitHub Account & Webhooks (`/api/v1/github`)
+
+- `POST /api/v1/github/webhooks` — Signed GitHub webhook receiver (no user JWT required; strictly validates `X-Hub-Signature-256`, `X-GitHub-Event`, `X-GitHub-Delivery`). Handles `ping`, `pull_request`, `installation`, and `installation_repositories`.
+- `GET /api/v1/github/overview` — Authenticated GitHub config readiness, active connected account metadata (no secrets), and installations.
+- `POST /api/v1/github/oauth/start` & `POST /api/v1/github/oauth/callback` — PKCE + state-protected GitHub OAuth flow.
+- `DELETE /api/v1/github/connection` — Disconnects GitHub account, wipes encrypted tokens, and disables repo automation.
+- `GET /api/v1/github/accessible-repositories` — Lists paginated repositories from the user's installation or OAuth connection.
+
+### Repository GitHub Links & PR Reviews (`/api/v1/repositories/:id/github`)
+
+- `GET /api/v1/repositories/:id/github`, `POST .../connect`, `POST .../sync`, `PATCH .../automation`, `DELETE /` — Connect, synchronize metadata/branches, configure `autoReviewEnabled`/`dryRunOnly`/`autoPublishEnabled`/`reviewOnEvents`, or unlink.
+- `GET /api/v1/repositories/:id/github/pull-requests` & `GET .../pull-requests/:prNumber` — List cached/live PRs and bounded changed files (`added`, `modified`, `removed`, `renamed`) with parsed diff hunk line numbers.
+- `POST /api/v1/repositories/:id/github/pull-requests/:prNumber/analyze` — Queues a bounded BullMQ `github-pr-review` job (deduplicated per active `headSha`).
+- `POST .../analyses/:analysisId/cancel` — Cancels an active queued/running PR analysis.
+- `GET .../analyses/:analysisId/preview` — Generates dry-run publish preview after revalidating live PR `head.sha` and deduplicating existing PR comments.
+- `POST .../analyses/:analysisId/publish` — Explicitly publishes validated summary + diff-mapped inline comments (`confirmPublish: true` required; returns `409 GITHUB_PR_STALE_HEAD` if commit moved).
+
+---
+
 ## Error Envelope
 
 Unmatched routes and server/validation errors return a consistent JSON structure:

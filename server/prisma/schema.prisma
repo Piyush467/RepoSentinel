@@ -212,6 +212,54 @@ enum PatchValidationStatus {
   REJECTED
 }
 
+enum GitHubConnectionType {
+  OAUTH
+  GITHUB_APP_INSTALLATION
+}
+
+enum GitHubConnectionStatus {
+  ACTIVE
+  DISCONNECTED
+  ERROR
+}
+
+enum GitHubPrState {
+  OPEN
+  CLOSED
+  MERGED
+}
+
+enum GitHubPrFileStatus {
+  ADDED
+  MODIFIED
+  REMOVED
+  RENAMED
+  COPIED
+  CHANGED
+}
+
+enum GitHubPrAnalysisStatus {
+  QUEUED
+  RUNNING
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+enum GitHubWebhookDeliveryStatus {
+  RECEIVED
+  PROCESSED
+  IGNORED
+  FAILED
+}
+
+enum GitHubPrPublishStatus {
+  NOT_PUBLISHED
+  DRY_RUN_READY
+  PUBLISHED
+  FAILED
+}
+
 model User {
   id                String         @id @default(cuid())
   email             String         @unique
@@ -226,8 +274,13 @@ model User {
   updatedAt         DateTime       @updatedAt @map("updated_at")
   repositories      Repository[]
   refreshTokens     RefreshToken[]
-  conversations     Conversation[]
-  codeReviews       CodeReview[]
+  conversations       Conversation[]
+  codeReviews         CodeReview[]
+  githubConnections   GitHubConnection[]
+  githubOAuthStates   GitHubOAuthState[]
+  githubInstallations GitHubInstallation[]
+  githubRepoLinks     GitHubRepoLink[]
+  githubPrAnalyses    GitHubPrAnalysis[]
 
   @@index([role])
   @@map("users")
@@ -296,6 +349,9 @@ model Repository {
   reviewFindings             ReviewFinding[]
   refactoringRecommendations RefactoringRecommendation[]
   proposedPatches            ProposedPatch[]
+  githubRepoLink             GitHubRepoLink?
+  githubPullRequests         GitHubPullRequest[]
+  githubPrAnalyses           GitHubPrAnalysis[]
   createdAt                  DateTime                    @default(now()) @map("created_at")
   updatedAt                  DateTime                    @updatedAt @map("updated_at")
 
@@ -734,6 +790,7 @@ model CodeReview {
   findings             ReviewFinding[]
   recommendations      RefactoringRecommendation[]
   patches              ProposedPatch[]
+  prAnalyses           GitHubPrAnalysis[]
   createdAt            DateTime                    @default(now()) @map("created_at")
   updatedAt            DateTime                    @updatedAt @map("updated_at")
 
@@ -837,4 +894,231 @@ model ProposedPatch {
   @@index([findingId])
   @@index([recommendationId])
   @@map("proposed_patches")
+}
+
+model GitHubConnection {
+  id                     String                 @id @default(cuid())
+  userId                 String                 @map("user_id")
+  user                   User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  connectionType         GitHubConnectionType   @default(OAUTH) @map("connection_type")
+  status                 GitHubConnectionStatus @default(ACTIVE)
+  githubUserId           String                 @map("github_user_id")
+  githubLogin            String                 @map("github_login")
+  githubName             String?                @map("github_name")
+  githubAvatarUrl        String?                @map("github_avatar_url")
+  scopes                 Json                   @default("[]")
+  accessTokenCiphertext  String?                @map("access_token_ciphertext")
+  accessTokenIv          String?                @map("access_token_iv")
+  accessTokenAuthTag     String?                @map("access_token_auth_tag")
+  refreshTokenCiphertext String?                @map("refresh_token_ciphertext")
+  refreshTokenIv         String?                @map("refresh_token_iv")
+  refreshTokenAuthTag    String?                @map("refresh_token_auth_tag")
+  tokenKeyVersion        Int                    @default(1) @map("token_key_version")
+  tokenExpiresAt         DateTime?              @map("token_expires_at")
+  refreshTokenExpiresAt  DateTime?              @map("refresh_token_expires_at")
+  lastValidatedAt        DateTime?              @map("last_validated_at")
+  errorMessage           String?                @map("error_message")
+  installations          GitHubInstallation[]
+  repoLinks              GitHubRepoLink[]
+  createdAt              DateTime               @default(now()) @map("created_at")
+  updatedAt              DateTime               @updatedAt @map("updated_at")
+
+  @@unique([userId, githubUserId])
+  @@index([userId, status])
+  @@map("github_connections")
+}
+
+model GitHubOAuthState {
+  id                     String    @id @default(cuid())
+  userId                 String    @map("user_id")
+  user                   User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  stateHash              String    @unique @map("state_hash")
+  codeVerifierCiphertext String    @map("code_verifier_ciphertext")
+  codeVerifierIv         String    @map("code_verifier_iv")
+  codeVerifierAuthTag    String    @map("code_verifier_auth_tag")
+  tokenKeyVersion        Int       @default(1) @map("token_key_version")
+  redirectPath           String?   @map("redirect_path")
+  expiresAt              DateTime  @map("expires_at")
+  consumedAt             DateTime? @map("consumed_at")
+  createdAt              DateTime  @default(now()) @map("created_at")
+
+  @@index([userId, createdAt])
+  @@index([expiresAt])
+  @@map("github_oauth_states")
+}
+
+model GitHubInstallation {
+  id                  String            @id @default(cuid())
+  connectionId        String?           @map("connection_id")
+  connection          GitHubConnection? @relation(fields: [connectionId], references: [id], onDelete: SetNull)
+  userId              String?           @map("user_id")
+  user                User?             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  installationId      Int               @unique @map("installation_id")
+  accountId           String            @map("account_id")
+  accountLogin        String            @map("account_login")
+  accountType         String            @map("account_type")
+  targetType          String            @map("target_type")
+  repositorySelection String            @map("repository_selection")
+  permissions         Json              @default("{}")
+  events              Json              @default("[]")
+  suspendedAt         DateTime?         @map("suspended_at")
+  deletedAt           DateTime?         @map("deleted_at")
+  repoLinks           GitHubRepoLink[]
+  createdAt           DateTime          @default(now()) @map("created_at")
+  updatedAt           DateTime          @updatedAt @map("updated_at")
+
+  @@index([userId])
+  @@index([accountLogin])
+  @@map("github_installations")
+}
+
+model GitHubRepoLink {
+  id                  String              @id @default(cuid())
+  repositoryId        String              @unique @map("repository_id")
+  repository          Repository          @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+  ownerId             String              @map("owner_id")
+  owner               User                @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  connectionId        String?             @map("connection_id")
+  connection          GitHubConnection?   @relation(fields: [connectionId], references: [id], onDelete: SetNull)
+  installationId      String?             @map("installation_id")
+  installation        GitHubInstallation? @relation(fields: [installationId], references: [id], onDelete: SetNull)
+  githubRepoId        String              @map("github_repo_id")
+  githubOwner         String              @map("github_owner")
+  githubRepo          String              @map("github_repo")
+  fullName            String              @map("full_name")
+  htmlUrl             String              @map("html_url")
+  defaultBranch       String              @map("default_branch")
+  isPrivate           Boolean             @default(false) @map("is_private")
+  branches            Json                @default("[]")
+  lastSyncedAt        DateTime?           @map("last_synced_at")
+  lastSyncedCommitSha String?             @map("last_synced_commit_sha")
+  syncStatus          String              @default("CONNECTED") @map("sync_status")
+  syncError           String?             @map("sync_error")
+  autoReviewEnabled   Boolean             @default(false) @map("auto_review_enabled")
+  autoPublishEnabled  Boolean             @default(false) @map("auto_publish_enabled")
+  dryRunOnly          Boolean             @default(true) @map("dry_run_only")
+  reviewOnEvents      Json                @default("[\"opened\",\"synchronize\",\"reopened\"]") @map("review_on_events")
+  maxFilesPerPr       Int                 @default(25) @map("max_files_per_pr")
+  pullRequests        GitHubPullRequest[]
+  analyses            GitHubPrAnalysis[]
+  createdAt           DateTime            @default(now()) @map("created_at")
+  updatedAt           DateTime            @updatedAt @map("updated_at")
+
+  @@index([ownerId])
+  @@index([githubOwner, githubRepo])
+  @@index([installationId])
+  @@map("github_repo_links")
+}
+
+model GitHubWebhookDelivery {
+  id                 String                      @id @default(cuid())
+  deliveryId         String                      @unique @map("delivery_id")
+  event              String
+  action             String?
+  installationId     Int?                        @map("installation_id")
+  repositoryFullName String?                     @map("repository_full_name")
+  signatureValid     Boolean                     @default(false) @map("signature_valid")
+  status             GitHubWebhookDeliveryStatus @default(RECEIVED)
+  payloadSummary     Json                        @default("{}") @map("payload_summary")
+  errorMessage       String?                     @map("error_message")
+  processedAt        DateTime?                   @map("processed_at")
+  createdAt          DateTime                    @default(now()) @map("created_at")
+
+  @@index([event, createdAt])
+  @@index([installationId])
+  @@map("github_webhook_deliveries")
+}
+
+model GitHubPullRequest {
+  id                String                  @id @default(cuid())
+  repoLinkId        String                  @map("repo_link_id")
+  repoLink          GitHubRepoLink          @relation(fields: [repoLinkId], references: [id], onDelete: Cascade)
+  repositoryId      String                  @map("repository_id")
+  repository        Repository              @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+  prNumber          Int                     @map("pr_number")
+  githubPrId        String                  @map("github_pr_id")
+  title             String
+  state             GitHubPrState           @default(OPEN)
+  isDraft           Boolean                 @default(false) @map("is_draft")
+  authorLogin       String                  @map("author_login")
+  baseBranch        String                  @map("base_branch")
+  baseSha           String                  @map("base_sha")
+  headBranch        String                  @map("head_branch")
+  headSha           String                  @map("head_sha")
+  htmlUrl           String                  @map("html_url")
+  changedFilesCount Int                     @default(0) @map("changed_files_count")
+  additions         Int                     @default(0)
+  deletions         Int                     @default(0)
+  lastFetchedAt     DateTime?               @map("last_fetched_at")
+  files             GitHubPullRequestFile[]
+  analyses          GitHubPrAnalysis[]
+  createdAt         DateTime                @default(now()) @map("created_at")
+  updatedAt         DateTime                @updatedAt @map("updated_at")
+
+  @@unique([repoLinkId, prNumber])
+  @@index([repositoryId, state])
+  @@map("github_pull_requests")
+}
+
+model GitHubPullRequestFile {
+  id               String             @id @default(cuid())
+  pullRequestId    String             @map("pull_request_id")
+  pullRequest      GitHubPullRequest  @relation(fields: [pullRequestId], references: [id], onDelete: Cascade)
+  headSha          String             @map("head_sha")
+  filename         String
+  previousFilename String?            @map("previous_filename")
+  status           GitHubPrFileStatus
+  additions        Int                @default(0)
+  deletions        Int                @default(0)
+  changes          Int                @default(0)
+  patchTruncated   Boolean            @default(false) @map("patch_truncated")
+  patchText        String?            @map("patch_text")
+  validRightLines  Json               @default("[]") @map("valid_right_lines")
+  createdAt        DateTime           @default(now()) @map("created_at")
+
+  @@unique([pullRequestId, headSha, filename])
+  @@index([pullRequestId, headSha])
+  @@map("github_pull_request_files")
+}
+
+model GitHubPrAnalysis {
+  id                    String                 @id @default(cuid())
+  repoLinkId            String                 @map("repo_link_id")
+  repoLink              GitHubRepoLink         @relation(fields: [repoLinkId], references: [id], onDelete: Cascade)
+  pullRequestId         String                 @map("pull_request_id")
+  pullRequest           GitHubPullRequest      @relation(fields: [pullRequestId], references: [id], onDelete: Cascade)
+  repositoryId          String                 @map("repository_id")
+  repository            Repository             @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+  ownerId               String                 @map("owner_id")
+  owner                 User                   @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  codeReviewId          String?                @map("code_review_id")
+  codeReview            CodeReview?            @relation(fields: [codeReviewId], references: [id], onDelete: SetNull)
+  headSha               String                 @map("head_sha")
+  activeRevisionKey     String?                @unique @map("active_revision_key")
+  triggerSource         String                 @default("MANUAL") @map("trigger_source")
+  webhookDeliveryId     String?                @map("webhook_delivery_id")
+  status                GitHubPrAnalysisStatus @default(QUEUED)
+  publishStatus         GitHubPrPublishStatus  @default(NOT_PUBLISHED) @map("publish_status")
+  bullJobId             String?                @map("bull_job_id")
+  totalChangedFiles     Int                    @default(0) @map("total_changed_files")
+  analyzedFilesCount    Int                    @default(0) @map("analyzed_files_count")
+  mappedFindingsCount   Int                    @default(0) @map("mapped_findings_count")
+  rejectedFindingsCount Int                    @default(0) @map("rejected_findings_count")
+  summaryMarkdown       String?                @map("summary_markdown")
+  mappedComments        Json                   @default("[]") @map("mapped_comments")
+  rejectedFindings      Json                   @default("[]") @map("rejected_findings")
+  publishPreview        Json?                  @map("publish_preview")
+  publishedReviewId     String?                @map("published_review_id")
+  publishedHeadSha      String?                @map("published_head_sha")
+  publishedAt           DateTime?              @map("published_at")
+  errorMessage          String?                @map("error_message")
+  startedAt             DateTime?              @map("started_at")
+  completedAt           DateTime?              @map("completed_at")
+  createdAt             DateTime               @default(now()) @map("created_at")
+  updatedAt             DateTime               @updatedAt @map("updated_at")
+
+  @@index([repositoryId, createdAt])
+  @@index([pullRequestId, headSha])
+  @@index([ownerId, createdAt])
+  @@map("github_pr_analyses")
 }

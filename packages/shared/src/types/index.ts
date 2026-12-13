@@ -5,6 +5,7 @@ export * from "./assistant.js";
 export * from "./auth.js";
 export * from "./code-intelligence.js";
 export * from "./code-review.js";
+export * from "./github.js";
 export * from "./health.js";
 export * from "./navigation.js";
 export * from "./rag.js";

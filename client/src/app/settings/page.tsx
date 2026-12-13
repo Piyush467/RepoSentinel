@@ -1,11 +1,13 @@
 "use client";
 
+import * as React from "react";
 import { Bot, RefreshCw, ShieldCheck, User as UserIcon } from "lucide-react";
 import { useAuth } from "@/components/providers/auth-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ChangePasswordForm } from "@/features/auth/change-password-form";
+import { GitHubConnectionSettings } from "@/features/github/github-connection-settings";
 import { useAiHealth } from "@/hooks/use-ai-health";
 
 function providerStatusBadgeVariant(
@@ -156,6 +158,16 @@ export default function SettingsPage() {
           ) : null}
         </CardContent>
       </Card>
+
+      <React.Suspense
+        fallback={
+          <div className="font-mono text-xs text-muted-foreground">
+            Loading GitHub integration panel...
+          </div>
+        }
+      >
+        <GitHubConnectionSettings />
+      </React.Suspense>
 
       <ChangePasswordForm />
     </div>

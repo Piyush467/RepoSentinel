@@ -17,6 +17,7 @@ import { env } from "../../config/env.js";
 import { prisma } from "../../config/prisma.js";
 import { removeQueuedCodeIntelligenceJobs } from "../../queues/code-intelligence.queue.js";
 import { removeQueuedCodeReviewJobs } from "../../queues/code-review.queue.js";
+import { removeQueuedGitHubPrJobs } from "../../queues/github-pr-review.queue.js";
 import { removeQueuedRagIndexingJobs } from "../../queues/rag-indexing.queue.js";
 import { enqueueRepositoryIngestionJob } from "../../queues/repository-ingestion.queue.js";
 import { removeQueuedSecurityScanJobs } from "../../queues/security-analysis.queue.js";
@@ -574,6 +575,7 @@ export async function deleteOwnedRepository(
   await removeQueuedSecurityScanJobs(repositoryId).catch(() => undefined);
   await removeQueuedRagIndexingJobs(repositoryId).catch(() => undefined);
   await removeQueuedCodeReviewJobs(repositoryId).catch(() => undefined);
+  await removeQueuedGitHubPrJobs(repositoryId).catch(() => undefined);
   await getSharedVectorStore()
     .deleteRepositoryPoints(env.QDRANT_COLLECTION_NAME, repositoryId)
     .catch(() => undefined);

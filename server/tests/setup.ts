@@ -28,6 +28,16 @@ process.env.CODE_INTELLIGENCE_QUEUE_NAME = "code-intelligence-test";
 process.env.SECURITY_ANALYSIS_QUEUE_NAME = "security-analysis-test";
 process.env.RAG_QUEUE_NAME = "rag-indexing-test";
 process.env.CODE_REVIEW_QUEUE_NAME = "code-review-test";
+process.env.GITHUB_PR_QUEUE_NAME = "github-pr-review-test";
+process.env.GITHUB_TOKEN_KEY_VERSION = "2";
+process.env.GITHUB_TOKEN_ENCRYPTION_KEY =
+  "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+process.env.GITHUB_TOKEN_ENCRYPTION_PREVIOUS_KEYS =
+  "v1:abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789";
+process.env.GITHUB_WEBHOOK_SECRET = "test-webhook-secret-minimum-32-chars-ok";
+process.env.GITHUB_CLIENT_ID = "test-github-client-id";
+process.env.GITHUB_CLIENT_SECRET = "test-github-client-secret";
+process.env.GITHUB_OAUTH_REDIRECT_URI = "http://localhost:3000/settings?github_callback=1";
 process.env.QDRANT_COLLECTION_NAME = "reposentinel_chunks_test";
 process.env.REPOSITORY_STORAGE_PATH = "/tmp/reposentinel-test-storage";
 process.env.GEMINI_API_KEY = "";

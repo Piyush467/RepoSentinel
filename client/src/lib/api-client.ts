@@ -25,6 +25,15 @@ import {
   fileImpactResponseSchema,
   findingDetailResponseSchema,
   findingsListResponseSchema,
+  githubAccessibleReposResponseSchema,
+  githubOAuthCallbackResponseSchema,
+  githubOAuthStartResponseSchema,
+  githubOverviewResponseSchema,
+  githubPrAnalysisResponseSchema,
+  githubPublishPreviewResponseSchema,
+  githubPullRequestDetailResponseSchema,
+  githubPullRequestsListResponseSchema,
+  githubRepoLinkResponseSchema,
   globalAnalyticsOverviewResponseSchema,
   healthCheckResponseSchema,
   indexingOverviewResponseSchema,
@@ -85,6 +94,15 @@ import {
   type FindingStatus,
   type GeneratePatchInput,
   type GenerateReportInput,
+  type GitHubAccessibleRepoItem,
+  type GitHubAutomationPolicy,
+  type GitHubConnectionSummary,
+  type GitHubOverviewPayload,
+  type GitHubPrAnalysisSummary,
+  type GitHubPublishPreviewPayload,
+  type GitHubPullRequestDetailPayload,
+  type GitHubPullRequestSummary,
+  type GitHubRepoLinkSummary,
   type GithubImportInput,
   type GlobalAnalyticsOverviewPayload,
   type HealthCheckData,
@@ -2244,4 +2262,337 @@ export async function downloadGeneratedReport(
     `reposentinel-${input.reportType.toLowerCase()}-${new Date().toISOString().slice(0, 10)}.${fallbackExt}`;
 
   return { blob, filename };
+}
+
+export async function fetchGitHubOverview(signal?: AbortSignal): Promise<GitHubOverviewPayload> {
+  const response = await fetchWithAuthRefresh(
+    `${getApiBaseUrl()}/github/overview`,
+    { method: "GET", headers: { Accept: "application/json" }, signal },
+    true,
+  );
+  if (!response.ok) throw await parseErrorResponse(response, "Failed to load GitHub overview");
+  const raw: unknown = await response.json().catch(() => null);
+  const parsed = githubOverviewResponseSchema.safeParse(raw);
+  if (!parsed.success)
+    throw new ApiClientError("Invalid GET /github/overview response", response.status);
+  return parsed.data.data;
+}
+
+export async function startGitHubOAuth(
+  redirectPath = "/settings",
+): Promise<{ authorizeUrl: string }> {
+  const response = await fetchWithAuthRefresh(
+    `${getApiBaseUrl()}/github/oauth/start`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ redirectPath }),
+    },
+    true,
+  );
+  if (!response.ok) throw await parseErrorResponse(response, "Failed to initiate GitHub OAuth");
+  const raw: unknown = await response.json().catch(() => null);
+  const parsed = githubOAuthStartResponseSchema.safeParse(raw);
+  if (!parsed.success)
+    throw new ApiClientError("Invalid POST /github/oauth/start response", response.status);
+  return parsed.data.data;
+}
+
+export async function completeGitHubOAuthCallback(input: {
+  code: string;
+  state: string;
+}): Promise<{ connection: GitHubConnectionSummary; redirectPath: string }> {
+  const response = await fetchWithAuthRefresh(
+    `${getApiBaseUrl()}/github/oauth/callback`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify(input),
+    },
+    true,
+  );
+  if (!response.ok)
+    throw await parseErrorResponse(response, "Failed to complete GitHub OAuth callback");
+  const raw: unknown = await response.json().catch(() => null);
+  const parsed = githubOAuthCallbackResponseSchema.safeParse(raw);
+  if (!parsed.success)
+    throw new ApiClientError("Invalid POST /github/oauth/callback response", response.status);
+  return parsed.data.data;
+}
+
+export async function disconnectGitHubAccount(): Promise<{ disconnected: boolean }> {
+  const response = await fetchWithAuthRefresh(
+    `${getApiBaseUrl()}/github/connection`,
+    { method: "DELETE", headers: { Accept: "application/json" } },
+    true,
+  );
+  if (!response.ok) throw await parseErrorResponse(response, "Failed to disconnect GitHub account");
+  const raw = (await response.json().catch(() => null)) as {
+    data?: { disconnected?: boolean };
+  } | null;
+  return { disconnected: Boolean(raw?.data?.disconnected) };
+}
+
+export async function fetchAccessibleGitHubRepositories(
+  page = 1,
+  limit = 20,
+  signal?: AbortSignal,
+): Promise<{ items: GitHubAccessibleRepoItem[]; page: number; limit: number; hasMore: boolean }> {
+  const response = await fetchWithAuthRefresh(
+    `${getApiBaseUrl()}/github/accessible-repositories?page=${page}&limit=${limit}`,
+    { method: "GET", headers: { Accept: "application/json" }, signal },
+    true,
+  );
+  if (!response.ok)
+    throw await parseErrorResponse(response, "Failed to load accessible GitHub repositories");
+  const raw: unknown = await response.json().catch(() => null);
+  const parsed = githubAccessibleReposResponseSchema.safeParse(raw);
+  if (!parsed.success)
+    throw new ApiClientError(
+      "Invalid GET /github/accessible-repositories response",
+      response.status,
+    );
+  return parsed.data.data;
+}
+
+export async function fetchRepositoryGitHubLink(
+  repositoryId: string,
+  signal?: AbortSignal,
+): Promise<GitHubRepoLinkSummary | null> {
+  const response = await fetchWithAuthRefresh(
+    `${getApiBaseUrl()}/repositories/${encodeURIComponent(repositoryId)}/github`,
+    { method: "GET", headers: { Accept: "application/json" }, signal },
+    true,
+  );
+  if (!response.ok)
+    throw await parseErrorResponse(response, "Failed to load repository GitHub integration");
+  const raw: unknown = await response.json().catch(() => null);
+  const parsed = githubRepoLinkResponseSchema.safeParse(raw);
+  if (!parsed.success)
+    throw new ApiClientError("Invalid GET /repositories/:id/github response", response.status);
+  return parsed.data.data.link;
+}
+
+export async function connectRepositoryToGitHub(
+  repositoryId: string,
+  input: { githubOwner: string; githubRepo: string; installationId?: number },
+): Promise<GitHubRepoLinkSummary> {
+  const response = await fetchWithAuthRefresh(
+    `${getApiBaseUrl()}/repositories/${encodeURIComponent(repositoryId)}/github/connect`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify(input),
+    },
+    true,
+  );
+  if (!response.ok) throw await parseErrorResponse(response, "Failed to connect GitHub repository");
+  const raw: unknown = await response.json().catch(() => null);
+  const parsed = githubRepoLinkResponseSchema.safeParse(raw);
+  if (!parsed.success || !parsed.data.data.link)
+    throw new ApiClientError(
+      "Invalid POST /repositories/:id/github/connect response",
+      response.status,
+    );
+  return parsed.data.data.link;
+}
+
+export async function syncRepositoryGitHubMetadata(
+  repositoryId: string,
+  reingest = false,
+): Promise<GitHubRepoLinkSummary> {
+  const response = await fetchWithAuthRefresh(
+    `${getApiBaseUrl()}/repositories/${encodeURIComponent(repositoryId)}/github/sync`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ reingest }),
+    },
+    true,
+  );
+  if (!response.ok) throw await parseErrorResponse(response, "Failed to sync GitHub repository");
+  const raw: unknown = await response.json().catch(() => null);
+  const parsed = githubRepoLinkResponseSchema.safeParse(raw);
+  if (!parsed.success || !parsed.data.data.link)
+    throw new ApiClientError(
+      "Invalid POST /repositories/:id/github/sync response",
+      response.status,
+    );
+  return parsed.data.data.link;
+}
+
+export async function updateRepositoryGitHubAutomation(
+  repositoryId: string,
+  input: Partial<GitHubAutomationPolicy>,
+): Promise<GitHubRepoLinkSummary> {
+  const response = await fetchWithAuthRefresh(
+    `${getApiBaseUrl()}/repositories/${encodeURIComponent(repositoryId)}/github/automation`,
+    {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify(input),
+    },
+    true,
+  );
+  if (!response.ok)
+    throw await parseErrorResponse(response, "Failed to update GitHub automation policy");
+  const raw: unknown = await response.json().catch(() => null);
+  const parsed = githubRepoLinkResponseSchema.safeParse(raw);
+  if (!parsed.success || !parsed.data.data.link)
+    throw new ApiClientError(
+      "Invalid PATCH /repositories/:id/github/automation response",
+      response.status,
+    );
+  return parsed.data.data.link;
+}
+
+export async function disconnectRepositoryGitHub(
+  repositoryId: string,
+): Promise<{ disconnected: boolean }> {
+  const response = await fetchWithAuthRefresh(
+    `${getApiBaseUrl()}/repositories/${encodeURIComponent(repositoryId)}/github`,
+    { method: "DELETE", headers: { Accept: "application/json" } },
+    true,
+  );
+  if (!response.ok) throw await parseErrorResponse(response, "Failed to disconnect GitHub link");
+  const raw = (await response.json().catch(() => null)) as {
+    data?: { disconnected?: boolean };
+  } | null;
+  return { disconnected: Boolean(raw?.data?.disconnected) };
+}
+
+export async function fetchRepositoryPullRequests(
+  repositoryId: string,
+  options: {
+    state?: "open" | "closed" | "all";
+    page?: number;
+    limit?: number;
+    refresh?: boolean;
+  } = {},
+  signal?: AbortSignal,
+): Promise<{
+  link: GitHubRepoLinkSummary;
+  items: GitHubPullRequestSummary[];
+  page: number;
+  limit: number;
+}> {
+  const params = new URLSearchParams();
+  if (options.state) params.set("state", options.state);
+  if (options.page) params.set("page", String(options.page));
+  if (options.limit) params.set("limit", String(options.limit));
+  if (options.refresh) params.set("refresh", "true");
+  const qs = params.toString();
+
+  const response = await fetchWithAuthRefresh(
+    `${getApiBaseUrl()}/repositories/${encodeURIComponent(repositoryId)}/github/pull-requests${qs ? `?${qs}` : ""}`,
+    { method: "GET", headers: { Accept: "application/json" }, signal },
+    true,
+  );
+  if (!response.ok) throw await parseErrorResponse(response, "Failed to load pull requests");
+  const raw: unknown = await response.json().catch(() => null);
+  const parsed = githubPullRequestsListResponseSchema.safeParse(raw);
+  if (!parsed.success)
+    throw new ApiClientError("Invalid GET /pull-requests response", response.status);
+  return parsed.data.data;
+}
+
+export async function fetchRepositoryPullRequestDetail(
+  repositoryId: string,
+  prNumber: number,
+  refresh = false,
+  signal?: AbortSignal,
+): Promise<GitHubPullRequestDetailPayload> {
+  const response = await fetchWithAuthRefresh(
+    `${getApiBaseUrl()}/repositories/${encodeURIComponent(repositoryId)}/github/pull-requests/${prNumber}${refresh ? "?refresh=true" : ""}`,
+    { method: "GET", headers: { Accept: "application/json" }, signal },
+    true,
+  );
+  if (!response.ok) throw await parseErrorResponse(response, "Failed to load pull request detail");
+  const raw: unknown = await response.json().catch(() => null);
+  const parsed = githubPullRequestDetailResponseSchema.safeParse(raw);
+  if (!parsed.success)
+    throw new ApiClientError("Invalid GET /pull-requests/:prNumber response", response.status);
+  return parsed.data.data;
+}
+
+export async function triggerRepositoryPullRequestAnalysis(
+  repositoryId: string,
+  prNumber: number,
+): Promise<GitHubPrAnalysisSummary> {
+  const response = await fetchWithAuthRefresh(
+    `${getApiBaseUrl()}/repositories/${encodeURIComponent(repositoryId)}/github/pull-requests/${prNumber}/analyze`,
+    { method: "POST", headers: { Accept: "application/json" } },
+    true,
+  );
+  if (!response.ok) throw await parseErrorResponse(response, "Failed to trigger PR review");
+  const raw: unknown = await response.json().catch(() => null);
+  const parsed = githubPrAnalysisResponseSchema.safeParse(raw);
+  if (!parsed.success)
+    throw new ApiClientError(
+      "Invalid POST /pull-requests/:prNumber/analyze response",
+      response.status,
+    );
+  return parsed.data.data.analysis;
+}
+
+export async function cancelRepositoryPrAnalysis(
+  repositoryId: string,
+  prNumber: number,
+  analysisId: string,
+): Promise<GitHubPrAnalysisSummary> {
+  const response = await fetchWithAuthRefresh(
+    `${getApiBaseUrl()}/repositories/${encodeURIComponent(repositoryId)}/github/pull-requests/${prNumber}/analyses/${encodeURIComponent(analysisId)}/cancel`,
+    { method: "POST", headers: { Accept: "application/json" } },
+    true,
+  );
+  if (!response.ok) throw await parseErrorResponse(response, "Failed to cancel PR analysis");
+  const raw: unknown = await response.json().catch(() => null);
+  const parsed = githubPrAnalysisResponseSchema.safeParse(raw);
+  if (!parsed.success)
+    throw new ApiClientError("Invalid POST /analyses/:analysisId/cancel response", response.status);
+  return parsed.data.data.analysis;
+}
+
+export async function fetchRepositoryPrPublishPreview(
+  repositoryId: string,
+  prNumber: number,
+  analysisId: string,
+): Promise<GitHubPublishPreviewPayload> {
+  const response = await fetchWithAuthRefresh(
+    `${getApiBaseUrl()}/repositories/${encodeURIComponent(repositoryId)}/github/pull-requests/${prNumber}/analyses/${encodeURIComponent(analysisId)}/preview`,
+    { method: "GET", headers: { Accept: "application/json" } },
+    true,
+  );
+  if (!response.ok)
+    throw await parseErrorResponse(response, "Failed to generate PR publish preview");
+  const raw: unknown = await response.json().catch(() => null);
+  const parsed = githubPublishPreviewResponseSchema.safeParse(raw);
+  if (!parsed.success) throw new ApiClientError("Invalid GET /preview response", response.status);
+  return parsed.data.data.preview;
+}
+
+export async function publishRepositoryPrAnalysis(
+  repositoryId: string,
+  prNumber: number,
+  analysisId: string,
+  selectedFindingIds?: string[],
+): Promise<GitHubPrAnalysisSummary> {
+  const response = await fetchWithAuthRefresh(
+    `${getApiBaseUrl()}/repositories/${encodeURIComponent(repositoryId)}/github/pull-requests/${prNumber}/analyses/${encodeURIComponent(analysisId)}/publish`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({
+        confirmPublish: true,
+        selectedFindingIds,
+      }),
+    },
+    true,
+  );
+  if (!response.ok)
+    throw await parseErrorResponse(response, "Failed to publish PR review to GitHub");
+  const raw: unknown = await response.json().catch(() => null);
+  const parsed = githubPrAnalysisResponseSchema.safeParse(raw);
+  if (!parsed.success) throw new ApiClientError("Invalid POST /publish response", response.status);
+  return parsed.data.data.analysis;
 }

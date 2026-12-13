@@ -2,6 +2,7 @@ import { createApp } from "./app.js";
 import { connectDatabase, disconnectDatabase, env } from "./config/index.js";
 import { closeCodeIntelligenceQueue } from "./queues/code-intelligence.queue.js";
 import { closeCodeReviewQueue } from "./queues/code-review.queue.js";
+import { closeGitHubPrReviewQueue } from "./queues/github-pr-review.queue.js";
 import { closeRagIndexingQueue } from "./queues/rag-indexing.queue.js";
 import { closeRepositoryIngestionQueue } from "./queues/repository-ingestion.queue.js";
 import { closeSecurityAnalysisQueue } from "./queues/security-analysis.queue.js";
@@ -15,6 +16,10 @@ import {
   createCodeReviewWorker,
   type CodeReviewWorkerHandle,
 } from "./workers/code-review.worker.js";
+import {
+  createGitHubPrReviewWorker,
+  type GitHubPrReviewWorkerHandle,
+} from "./workers/github-pr-review.worker.js";
 import {
   createRagIndexingWorker,
   type RagIndexingWorkerHandle,
@@ -47,6 +52,7 @@ async function startServer(): Promise<void> {
   let securityWorker: SecurityAnalysisWorkerHandle | null = null;
   let ragWorker: RagIndexingWorkerHandle | null = null;
   let codeReviewWorker: CodeReviewWorkerHandle | null = null;
+  let githubPrWorker: GitHubPrReviewWorkerHandle | null = null;
 
   if (env.START_EMBEDDED_WORKER) {
     ingestionWorker = createRepositoryIngestionWorker();
@@ -54,12 +60,14 @@ async function startServer(): Promise<void> {
     securityWorker = createSecurityAnalysisWorker();
     ragWorker = createRagIndexingWorker();
     codeReviewWorker = createCodeReviewWorker();
+    githubPrWorker = createGitHubPrReviewWorker();
     logger.info("Embedded BullMQ workers started", {
       ingestionConcurrency: env.INGESTION_WORKER_CONCURRENCY,
       codeIntelligenceConcurrency: env.CODE_INTELLIGENCE_WORKER_CONCURRENCY,
       securityAnalysisConcurrency: env.SECURITY_ANALYSIS_WORKER_CONCURRENCY,
       ragConcurrency: env.RAG_WORKER_CONCURRENCY,
       codeReviewConcurrency: env.CODE_REVIEW_WORKER_CONCURRENCY,
+      githubPrConcurrency: env.GITHUB_PR_WORKER_CONCURRENCY,
     });
   }
 
@@ -92,11 +100,15 @@ async function startServer(): Promise<void> {
         if (codeReviewWorker) {
           await codeReviewWorker.close();
         }
+        if (githubPrWorker) {
+          await githubPrWorker.close();
+        }
         await closeRepositoryIngestionQueue();
         await closeCodeIntelligenceQueue();
         await closeSecurityAnalysisQueue();
         await closeRagIndexingQueue();
         await closeCodeReviewQueue();
+        await closeGitHubPrReviewQueue();
         await disconnectDatabase();
         logger.info("Server, workers, queues, and database connections closed");
       } catch (cleanupError) {

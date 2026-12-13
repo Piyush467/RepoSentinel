@@ -1,12 +1,53 @@
 type LogLevel = "info" | "warn" | "error" | "debug";
 
+const SENSITIVE_META_KEYS = new Set([
+  "password",
+  "token",
+  "accesstoken",
+  "refreshtoken",
+  "authorization",
+  "secret",
+  "webhooksecret",
+  "privatekey",
+  "clientsecret",
+  "codeverifier",
+  "apikey",
+]);
+
+function sanitizeMetaValue(value: unknown, depth = 0): unknown {
+  if (depth > 4) return "[Truncated]";
+  if (typeof value === "string") {
+    return value
+      .replace(
+        /\b(gh[pousr]_[A-Za-z0-9_]{10,}|github_pat_[A-Za-z0-9_]{10,})\b/g,
+        "[REDACTED_GITHUB_TOKEN]",
+      )
+      .replace(/Authorization:\s*Bearer\s+[^\s]+/gi, "Authorization: Bearer [REDACTED]");
+  }
+  if (Array.isArray(value)) {
+    return value.map((item) => sanitizeMetaValue(item, depth + 1));
+  }
+  if (value && typeof value === "object") {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value)) {
+      if (SENSITIVE_META_KEYS.has(k.toLowerCase().replace(/[_-]/g, ""))) {
+        out[k] = "[REDACTED]";
+      } else {
+        out[k] = sanitizeMetaValue(v, depth + 1);
+      }
+    }
+    return out;
+  }
+  return value;
+}
+
 function formatLog(level: LogLevel, message: string, meta?: Record<string, unknown>): string {
   const timestamp = new Date().toISOString();
   const base = `[${timestamp}] [${level.toUpperCase()}] ${message}`;
   if (!meta || Object.keys(meta).length === 0) {
     return base;
   }
-  return `${base} ${JSON.stringify(meta)}`;
+  return `${base} ${JSON.stringify(sanitizeMetaValue(meta))}`;
 }
 
 export const logger = {
