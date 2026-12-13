@@ -101,6 +101,10 @@ const envSchema = z.object({
   ASSISTANT_MAX_HISTORY_TURNS: z.coerce.number().int().min(0).max(20).default(6),
   ASSISTANT_MAX_RETRIEVAL_ATTEMPTS: z.coerce.number().int().min(1).max(4).default(2),
   ASSISTANT_MAX_EVIDENCE_ITEMS: z.coerce.number().int().min(4).max(30).default(14),
+  CODE_REVIEW_QUEUE_NAME: z.string().min(1).default("code-review"),
+  CODE_REVIEW_WORKER_CONCURRENCY: z.coerce.number().int().min(1).max(4).default(1),
+  CODE_REVIEW_MAX_FILES: z.coerce.number().int().min(1).max(30).default(12),
+  CODE_REVIEW_BATCH_SIZE: z.coerce.number().int().min(1).max(6).default(3),
 });
 
 function resolveStorageRoot(configuredPath: string): string {

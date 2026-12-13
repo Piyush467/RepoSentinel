@@ -72,3 +72,12 @@ RepoSentinel Part 8 layers a LangGraph.js (`@langchain/langgraph` `StateGraph` +
   6. `generateAnswer` -> calls `AiGenerationService.generateStructured()` (Gemini primary, Ollama optional fallback) requiring `evidenceId` citations (`[E1]`, `[E2]`, ...).
   7. `validateCitations` -> verifies every claimed `[E#]` and `path:line` against retrieved `evidenceMap`, allowing at most 1 bounded repair pass (`generateAnswer`) before stripping invalid citations or abstaining in `finalizeResponse`.
 - **Prompt-Injection Defense:** Retrieved code, comments, and docs are placed inside escaped `<repository_evidence>` tags and explicitly marked as untrusted data; repository contents cannot alter system prompts, user permissions, repository scoping, or trigger shell/network execution.
+
+---
+
+## 7. AI Code Review & Proposal-Only Patches (Part 9)
+
+Part 9 (`server/src/services/code-review/`) consumes Part 7 `AiGenerationService.generateStructured()` inside bounded worker batches (`CODE_REVIEW_QUEUE_NAME`, concurrency `1`) and an on-demand patch proposal generator:
+
+- **Evidence Grounding:** `processCodeReviewJob` pairs AST symbols, dependency edges, quality metrics, and masked `ScanFinding` context with secret-scrubbed `<file_content>` slices (`escapeReviewTags`), dropping any finding/recommendation whose file path, line span, or excerpt cannot be verified on disk.
+- **Safe Patch Guardrails:** `generateSafeProposedPatch` and `validateProposedPatchSafely` forbid sensitive targets (`.env`, keys), enforce path containment and size bounds (`12,000` chars / `300` lines), compute unified diffs without altering disk files, check syntax via in-memory `web-tree-sitter` WASM (`SYNTAX_INVALID` vs `VALID`), and auto-transition to `STALE` if `originalContentHash` diverges on disk.

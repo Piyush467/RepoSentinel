@@ -1,6 +1,7 @@
 import { createApp } from "./app.js";
 import { connectDatabase, disconnectDatabase, env } from "./config/index.js";
 import { closeCodeIntelligenceQueue } from "./queues/code-intelligence.queue.js";
+import { closeCodeReviewQueue } from "./queues/code-review.queue.js";
 import { closeRagIndexingQueue } from "./queues/rag-indexing.queue.js";
 import { closeRepositoryIngestionQueue } from "./queues/repository-ingestion.queue.js";
 import { closeSecurityAnalysisQueue } from "./queues/security-analysis.queue.js";
@@ -10,6 +11,10 @@ import {
   createCodeIntelligenceWorker,
   type CodeIntelligenceWorkerHandle,
 } from "./workers/code-intelligence.worker.js";
+import {
+  createCodeReviewWorker,
+  type CodeReviewWorkerHandle,
+} from "./workers/code-review.worker.js";
 import {
   createRagIndexingWorker,
   type RagIndexingWorkerHandle,
@@ -41,17 +46,20 @@ async function startServer(): Promise<void> {
   let codeIntelWorker: CodeIntelligenceWorkerHandle | null = null;
   let securityWorker: SecurityAnalysisWorkerHandle | null = null;
   let ragWorker: RagIndexingWorkerHandle | null = null;
+  let codeReviewWorker: CodeReviewWorkerHandle | null = null;
 
   if (env.START_EMBEDDED_WORKER) {
     ingestionWorker = createRepositoryIngestionWorker();
     codeIntelWorker = createCodeIntelligenceWorker();
     securityWorker = createSecurityAnalysisWorker();
     ragWorker = createRagIndexingWorker();
+    codeReviewWorker = createCodeReviewWorker();
     logger.info("Embedded BullMQ workers started", {
       ingestionConcurrency: env.INGESTION_WORKER_CONCURRENCY,
       codeIntelligenceConcurrency: env.CODE_INTELLIGENCE_WORKER_CONCURRENCY,
       securityAnalysisConcurrency: env.SECURITY_ANALYSIS_WORKER_CONCURRENCY,
       ragConcurrency: env.RAG_WORKER_CONCURRENCY,
+      codeReviewConcurrency: env.CODE_REVIEW_WORKER_CONCURRENCY,
     });
   }
 
@@ -81,10 +89,14 @@ async function startServer(): Promise<void> {
         if (ragWorker) {
           await ragWorker.close();
         }
+        if (codeReviewWorker) {
+          await codeReviewWorker.close();
+        }
         await closeRepositoryIngestionQueue();
         await closeCodeIntelligenceQueue();
         await closeSecurityAnalysisQueue();
         await closeRagIndexingQueue();
+        await closeCodeReviewQueue();
         await disconnectDatabase();
         logger.info("Server, workers, queues, and database connections closed");
       } catch (cleanupError) {

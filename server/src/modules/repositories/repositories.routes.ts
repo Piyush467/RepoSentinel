@@ -2,6 +2,7 @@ import { Router } from "express";
 import { authenticate, validateBody } from "../../middleware/index.js";
 import { createAssistantRouter } from "../assistant/assistant.routes.js";
 import { createCodeIntelligenceRouter } from "../code-intelligence/code-intelligence.routes.js";
+import { createCodeReviewRouter } from "../code-review/code-review.routes.js";
 import { createRagRouter } from "../rag/rag.routes.js";
 import { createSecurityAnalysisRouter } from "../security-analysis/security-analysis.routes.js";
 import {
@@ -33,6 +34,7 @@ export function createRepositoriesRouter(): Router {
   router.use("/:id", createCodeIntelligenceRouter());
   router.use("/:id", createSecurityAnalysisRouter());
   router.use("/:id", createRagRouter());
+  router.use("/:id", createCodeReviewRouter());
   router.use("/:id/assistant", createAssistantRouter());
 
   return router;

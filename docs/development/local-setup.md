@@ -182,6 +182,7 @@ If Semgrep is not installed, scans continue cleanly with `semgrepStatus = SKIPPE
 - **Fallback behavior:** Transient failures, rate limits, quota exhaustion, timeouts, and missing models on the primary provider fall back to the configured secondary provider when `AI_FALLBACK_ENABLED=true` and the fallback provider is enabled/configured. Authentication errors (`AUTH_ERROR`), invalid requests (`INVALID_REQUEST`), and malformed outputs never trigger fallback.
 - **Verify provider health:** Sign in to the web UI and open `/settings` ("AI Generation Providers"), or query `GET /api/v1/ai/health` with an authenticated session cookie.
 - **Free-tier & quota notes:** Gemini AI Studio free-tier keys enforce per-project RPM/TPM/RPD caps, and older model aliases (such as `gemini-2.5-flash`) may return `404 NOT_FOUND` on newer projects. Automated `pnpm test` mocks all external LLM calls and clears `GEMINI_API_KEY` / disables Ollama in `server/tests/setup.ts` so credentials are never required to run tests.
+- **AI Code Review & Safe Patches (Part 9):** Configured via `CODE_REVIEW_QUEUE_NAME=code-review`, `CODE_REVIEW_WORKER_CONCURRENCY=1`, `CODE_REVIEW_MAX_FILES=12`, and `CODE_REVIEW_BATCH_SIZE=3`. Reviews run asynchronously on Redis/BullMQ (or embedded worker), never modify imported files on disk (`applied: false`), and never execute generated code or repository scripts.
 
 ## 8. Archive Safety & Known Limitations (Parts 3–6)
 

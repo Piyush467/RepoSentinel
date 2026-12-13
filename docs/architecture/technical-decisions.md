@@ -161,3 +161,8 @@
 
 - **Decision:** Orchestrate the Part 8 repository assistant using `@langchain/langgraph` (`StateGraph` + `Annotation.Root`) with bounded loops (`ASSISTANT_MAX_RETRIEVAL_ATTEMPTS=2`, max 1 citation repair pass), deterministic evidence-sufficiency gates, untrusted-data tag escaping, and server-side resolution of `evidenceId` tags into persisted `MessageCitation` rows.
 - **Rationale:** `@langchain/langgraph` `1.8.0` integrates cleanly with Node 22 ESM and Zod v4, gives explicit state transitions and SSE progress hooks, prevents infinite agent loops or hallucinated file/line citations, and strictly isolates repository contents as untrusted data.
+
+### 29. Proposal-Only Safe Patches & Transparent Deterministic Change Impact Risk (Part 9)
+
+- **Decision:** Execute Part 9 code reviews asynchronously via BullMQ (`CODE_REVIEW_QUEUE_NAME`, concurrency `1`) in bounded batches (`CODE_REVIEW_MAX_FILES=12`, `CODE_REVIEW_BATCH_SIZE=3`), verify every finding's line range and excerpt against disk sources, validate `ProposedPatch` records purely in memory using SHA-256 hashes + Tree-sitter WASM `parseSourceCode` (with `applied` fixed to `false` and automatic `STALE` invalidation on disk drift), and score Change Impact Risk deterministically (`0..100`) from Part 4 dependents, cycles, AST complexity/symbol counts, and open Critical/High security findings.
+- **Rationale:** Ensures imported repositories remain strictly read-only and non-executable on disk, gives engineers auditable risk breakdowns instead of opaque LLM numbers, and reuses Parts 4–8 graph, security, sanitization, and AI provider infrastructure without duplication.

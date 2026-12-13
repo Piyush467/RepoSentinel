@@ -2,7 +2,7 @@
 
 RepoSentinel is an AI-powered repository intelligence and software quality analysis platform. It is designed to parse source-code repositories with AST/Tree-sitter, build dependency graphs, detect bugs and security risks, support repository-aware RAG conversations with file and line citations, perform code reviews, analyze change impact, and generate technical reports.
 
-> **Current Phase:** Part 8 — AI Repository Assistant & Agentic RAG Workflow (LangGraph.js).
+> **Current Phase:** Part 9 — AI Code Review, Refactoring & Change Impact Analysis.
 
 ## Technology Stack
 
@@ -30,11 +30,11 @@ RepoSentinel/
 │   └── src/
 │       ├── config/          # Env validation & Prisma client
 │       ├── middleware/      # Auth, validation, rate-limit, error handlers
-│       ├── modules/         # /api/v1 modules (health, auth, repositories, code-intelligence, security-analysis, rag, ai, assistant)
-│       ├── queues/          # BullMQ Redis queue producers (ingestion, code intel, security scan, rag indexing)
-│       ├── services/        # Ingestion, ZIP safety, Code Intelligence, Security & Quality, RAG, AI providers, LangGraph assistant
+│       ├── modules/         # /api/v1 modules (health, auth, repositories, code-intelligence, security-analysis, rag, ai, assistant, code-review)
+│       ├── queues/          # BullMQ Redis queue producers (ingestion, code intel, security scan, rag indexing, code review)
+│       ├── services/        # Ingestion, ZIP safety, Code Intelligence, Security & Quality, RAG, AI providers, LangGraph assistant, Code Review & Impact
 │       ├── utils/           # Logger, AppError, passwords, JWTs, cookies
-│       ├── workers/         # BullMQ workers for ingestion, code intel, security scans, and RAG indexing
+│       ├── workers/         # BullMQ workers for ingestion, code intel, security scans, RAG indexing, and code review
 │       ├── app.ts           # Express app factory (testable independently)
 │       ├── server.ts        # HTTP server + optional embedded worker
 │       └── worker.ts        # Standalone BullMQ worker entrypoint

@@ -166,6 +166,52 @@ enum QuestionCategory {
   UNKNOWN
 }
 
+enum CodeReviewScope {
+  REPOSITORY
+  FILE
+  DIRECTORY
+  SYMBOL
+}
+
+enum CodeReviewStatus {
+  QUEUED
+  RUNNING
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+enum ReviewFindingCategory {
+  BUG
+  SECURITY
+  PERFORMANCE
+  ERROR_HANDLING
+  MAINTAINABILITY
+  DUPLICATION
+  ARCHITECTURE
+  TYPE_SAFETY
+}
+
+enum ReviewFindingStatus {
+  OPEN
+  ACCEPTED
+  DISMISSED
+  RESOLVED
+}
+
+enum RefactorComplexityRisk {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum PatchValidationStatus {
+  VALID
+  SYNTAX_INVALID
+  STALE
+  REJECTED
+}
+
 model User {
   id                String         @id @default(cuid())
   email             String         @unique
@@ -181,6 +227,7 @@ model User {
   repositories      Repository[]
   refreshTokens     RefreshToken[]
   conversations     Conversation[]
+  codeReviews       CodeReview[]
 
   @@index([role])
   @@map("users")
@@ -241,11 +288,15 @@ model Repository {
   securityScans          RepositoryScan[]
   findings               ScanFinding[]
   fileQualityMetrics     FileQualityMetric[]
-  codeChunks             CodeChunk[]
-  embeddingIndex         EmbeddingIndex?
-  indexingRuns           IndexingRun[]
-  conversations          Conversation[]
-  createdAt              DateTime                 @default(now()) @map("created_at")
+  codeChunks                CodeChunk[]
+  embeddingIndex            EmbeddingIndex?
+  indexingRuns              IndexingRun[]
+  conversations             Conversation[]
+  codeReviews               CodeReview[]
+  reviewFindings            ReviewFinding[]
+  refactoringRecommendations RefactoringRecommendation[]
+  proposedPatches           ProposedPatch[]
+  createdAt                 DateTime                    @default(now()) @map("created_at")
   updatedAt              DateTime                 @updatedAt @map("updated_at")
 
   @@index([ownerId])
@@ -641,4 +692,147 @@ model MessageCitation {
   @@index([messageId])
   @@index([repositoryId])
   @@map("message_citations")
+}
+
+model CodeReview {
+  id                   String                      @id @default(cuid())
+  repositoryId         String                      @map("repository_id")
+  repository           Repository                  @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+  ownerId              String                      @map("owner_id")
+  owner                User                        @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  bullJobId            String?                     @map("bull_job_id")
+  scope                CodeReviewScope
+  targetFileId         String?                     @map("target_file_id")
+  targetPath           String?                     @map("target_path")
+  targetSymbolId       String?                     @map("target_symbol_id")
+  targetSymbolName     String?                     @map("target_symbol_name")
+  status               CodeReviewStatus            @default(QUEUED)
+  progress             Int                         @default(0)
+  currentStage         String?                     @map("current_stage")
+  summary              String?
+  filesReviewed        Int                         @default(0) @map("files_reviewed")
+  findingsCount        Int                         @default(0) @map("findings_count")
+  recommendationsCount Int                         @default(0) @map("recommendations_count")
+  criticalCount        Int                         @default(0) @map("critical_count")
+  highCount            Int                         @default(0) @map("high_count")
+  mediumCount          Int                         @default(0) @map("medium_count")
+  lowCount             Int                         @default(0) @map("low_count")
+  infoCount            Int                         @default(0) @map("info_count")
+  categoryCounts       Json                        @default("{}") @map("category_counts")
+  provider             String?
+  model                String?
+  fallbackUsed         Boolean                     @default(false) @map("fallback_used")
+  inputTokens          Int?                        @map("input_tokens")
+  outputTokens         Int?                        @map("output_tokens")
+  totalTokens          Int?                        @map("total_tokens")
+  durationMs           Int?                        @map("duration_ms")
+  errorMessage         String?                     @map("error_message")
+  startedAt            DateTime?                   @map("started_at")
+  completedAt          DateTime?                   @map("completed_at")
+  cancelledAt          DateTime?                   @map("cancelled_at")
+  findings             ReviewFinding[]
+  recommendations      RefactoringRecommendation[]
+  patches              ProposedPatch[]
+  createdAt            DateTime                    @default(now()) @map("created_at")
+  updatedAt            DateTime                    @updatedAt @map("updated_at")
+
+  @@index([repositoryId, ownerId, createdAt])
+  @@index([status])
+  @@map("code_reviews")
+}
+
+model ReviewFinding {
+  id                     String                @id @default(cuid())
+  reviewId               String                @map("review_id")
+  review                 CodeReview            @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  repositoryId           String                @map("repository_id")
+  repository             Repository            @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+  fileId                 String?               @map("file_id")
+  symbolId               String?               @map("symbol_id")
+  category               ReviewFindingCategory
+  severity               FindingSeverity
+  confidence             Float
+  title                  String
+  explanation            String
+  whyItMatters           String                @map("why_it_matters")
+  recommendedFix         String                @map("recommended_fix")
+  relativePath           String                @map("relative_path")
+  startLine              Int                   @map("start_line")
+  endLine                Int                   @map("end_line")
+  symbolName             String?               @map("symbol_name")
+  qualifiedName          String?               @map("qualified_name")
+  evidenceRefs           Json                  @default("[]") @map("evidence_refs")
+  relatedScanFindingIds  Json                  @default("[]") @map("related_scan_finding_ids")
+  status                 ReviewFindingStatus   @default(OPEN)
+  patches                ProposedPatch[]
+  createdAt              DateTime              @default(now()) @map("created_at")
+  updatedAt              DateTime              @updatedAt @map("updated_at")
+
+  @@index([reviewId])
+  @@index([repositoryId, severity])
+  @@index([repositoryId, category])
+  @@index([repositoryId, status])
+  @@map("review_findings")
+}
+
+model RefactoringRecommendation {
+  id                  String                 @id @default(cuid())
+  reviewId            String                 @map("review_id")
+  review              CodeReview             @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  repositoryId        String                 @map("repository_id")
+  repository          Repository             @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+  fileId              String?                @map("file_id")
+  symbolId            String?                @map("symbol_id")
+  title               String
+  problemDescription  String                 @map("problem_description")
+  expectedBenefit     String                 @map("expected_benefit")
+  proposedSolution    String                 @map("proposed_solution")
+  affectedFiles       Json                   @default("[]") @map("affected_files")
+  affectedSymbols     Json                   @default("[]") @map("affected_symbols")
+  evidenceRefs        Json                   @default("[]") @map("evidence_refs")
+  estimatedComplexity RefactorComplexityRisk @map("estimated_complexity")
+  riskLevel           RefactorComplexityRisk @map("risk_level")
+  relativePath        String                 @map("relative_path")
+  startLine           Int                    @map("start_line")
+  endLine             Int                    @map("end_line")
+  patches             ProposedPatch[]
+  createdAt           DateTime               @default(now()) @map("created_at")
+
+  @@index([reviewId])
+  @@index([repositoryId])
+  @@map("refactoring_recommendations")
+}
+
+model ProposedPatch {
+  id                  String                     @id @default(cuid())
+  repositoryId        String                     @map("repository_id")
+  repository          Repository                 @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+  reviewId            String                     @map("review_id")
+  review              CodeReview                 @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  findingId           String?                    @map("finding_id")
+  finding             ReviewFinding?             @relation(fields: [findingId], references: [id], onDelete: SetNull)
+  recommendationId    String?                    @map("recommendation_id")
+  recommendation      RefactoringRecommendation? @relation(fields: [recommendationId], references: [id], onDelete: SetNull)
+  fileId              String?                    @map("file_id")
+  relativePath        String                     @map("relative_path")
+  originalContentHash String                     @map("original_content_hash")
+  originalSnippet     String                     @map("original_snippet")
+  proposedReplacement String                     @map("proposed_replacement")
+  startLine           Int                        @map("start_line")
+  endLine             Int                        @map("end_line")
+  unifiedDiff         String                     @map("unified_diff")
+  explanation         String
+  validationStatus    PatchValidationStatus      @map("validation_status")
+  validationMessage   String                     @map("validation_message")
+  syntaxChecked       Boolean                    @default(false) @map("syntax_checked")
+  syntaxValid         Boolean?                   @map("syntax_valid")
+  applied             Boolean                    @default(false)
+  createdAt           DateTime                   @default(now()) @map("created_at")
+  updatedAt           DateTime                   @updatedAt @map("updated_at")
+
+  @@index([repositoryId, createdAt])
+  @@index([reviewId])
+  @@index([findingId])
+  @@index([recommendationId])
+  @@map("proposed_patches")
 }

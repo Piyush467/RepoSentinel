@@ -12,6 +12,7 @@ RepoSentinel is a repository intelligence and software quality platform designed
 - **Part 6:** Repository-aware RAG retrieval foundation (AST-aware code chunking, local CPU `Xenova/all-MiniLM-L6-v2` 384-d embeddings, shared Qdrant collection with repository filtering, incremental content-hash indexing, and RRF hybrid search).
 - **Part 7:** Provider-independent AI generation abstraction (`@google/genai` Gemini primary + optional Ollama fallback, bounded jittered retries, Zod structured output validation, normalized error/token telemetry, and authenticated `GET /api/v1/ai/health`).
 - **Part 8:** AI repository assistant & agentic RAG workflow (`@langchain/langgraph` bounded state graph, 11-category question classifier, AST + dependency + Qdrant hybrid retrieval, deterministic evidence evaluator with bounded query rewrite & abstention, prompt-injection-hardened context builder, strict server-side citation validator, SSE streaming, PostgreSQL `Conversation`/`ConversationMessage`/`MessageCitation` persistence, and `/repositories/:id/assistant` UI).
+- **Part 9:** Evidence-grounded AI code review, refactoring recommendations, non-applying safe proposed patches (`ProposedPatch` with SHA-256 hash staleness & Tree-sitter WASM syntax validation), BullMQ `code-review` worker, transparent deterministic Change Impact Analysis risk scoring over Part 4 dependency graphs, and `/repositories/[id]/code-review` + `/impact-analysis` UI.
 
 ## 2. High-Level Component Diagram
 

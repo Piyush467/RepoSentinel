@@ -410,6 +410,56 @@ Submits `{ content }` (`1..2000` chars) against a bounded conversation history w
 
 ---
 
+## AI Code Review, Safe Patches & Change Impact Endpoints (Authenticated, Owner-Scoped, Part 9)
+
+> **Safety & Evidence Guarantee:** Code reviews are queued onto BullMQ (`CODE_REVIEW_QUEUE_NAME`, concurrency `1`), review bounded file batches, verify every finding/recommendation line range against disk files, and allow zero findings cleanly. Proposed patches are **proposal-only (`applied: false`)**, never modify imported files on disk, never execute code/scripts, run Tree-sitter WASM syntax verification in memory, and automatically mark themselves `STALE` if source file hashes change.
+
+### `POST /api/v1/repositories/:id/code-reviews`
+
+Queues an AI code review (`202 Accepted`) for a `COMPLETED` repository. Supports `scope`: `REPOSITORY`, `FILE` (`targetFileId`), `DIRECTORY` (`targetPath`), or `SYMBOL` (`targetSymbolId`).
+
+### `GET /api/v1/repositories/:id/code-reviews`
+
+Returns paginated review history for `:id` (`200 OK`, preserving past reviews when re-running).
+
+### `GET /api/v1/repositories/:id/code-reviews/:reviewId`
+
+Returns full review summary, grounded `findings`, `recommendations`, and `patches` (`200 OK`, `404` across non-owned repos/users).
+
+### `POST /api/v1/repositories/:id/code-reviews/:reviewId/cancel`
+
+Cancels an active `QUEUED` or `RUNNING` review (`200 OK` with `CANCELLED` status).
+
+### `GET /api/v1/repositories/:id/code-reviews/:reviewId/findings`
+
+Lists paginated findings filtered by `severity`, `category`, `status`, and `search`.
+
+### `PATCH /api/v1/repositories/:id/code-reviews/:reviewId/findings/:findingId/status`
+
+Updates finding triage status (`OPEN`, `ACCEPTED`, `DISMISSED`, `RESOLVED`).
+
+### `GET /api/v1/repositories/:id/code-reviews/:reviewId/recommendations`
+
+Lists paginated refactoring recommendations (`estimatedComplexity`, `riskLevel`, affected files/symbols).
+
+### `POST /api/v1/repositories/:id/code-reviews/:reviewId/patches`
+
+Generates a proposal-only patch (`201 Created`) for `{ findingId }` or `{ recommendationId }`, generating unified diff and Tree-sitter syntax validation (`applied: false`).
+
+### `GET /api/v1/repositories/:id/patches/:patchId`
+
+Fetches patch details (`200 OK`), dynamically re-verifying file hash on disk and marking `STALE` if modified or deleted.
+
+### `POST /api/v1/repositories/:id/patches/:patchId/validate`
+
+Re-runs safe hash, path containment, secret, diff structure, and Tree-sitter WASM syntax validation (`200 OK`).
+
+### `POST /api/v1/repositories/:id/impact-analysis`
+
+Computes Part 4 dependency-graph blast radius (`directDependents`, `transitiveDependents`, `cyclesInvolvingTarget`, `affectedSecurityFindings`, evidence-linked `relevantTestFiles`) and transparent deterministic `impactRisk` (`0..100` score + itemized factor breakdown + disclaimer) for `{ fileId, symbolId? }`.
+
+---
+
 ## Error Envelope
 
 Unmatched routes and server/validation errors return a consistent JSON structure:

@@ -196,7 +196,7 @@ async function assertOwnedRepository(ownerId: string, repositoryId: string) {
   return repository;
 }
 
-async function loadGraphInputs(repositoryId: string): Promise<{
+export async function loadGraphInputs(repositoryId: string): Promise<{
   modules: GraphModuleInput[];
   internalEdges: GraphEdgeInput[];
   moduleMap: Map<string, GraphModuleInput>;

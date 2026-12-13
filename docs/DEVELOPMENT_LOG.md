@@ -83,3 +83,22 @@
 - Added `server/tests/assistant-workflow.test.ts` (unit/workflow tests) and `server/tests/assistant-api-qdrant.test.ts` (live local Qdrant + MiniLM + PostgreSQL + BullMQ + SSE + bounded history + IDOR + cascade delete integration test).
 - Executed live end-to-end Gemini (`gemini-3.5-flash-lite`) + Qdrant + MiniLM 4-question demonstration covering authentication flow, JWT generation/verification, module relationship (`src/auth/login.ts` -> `src/auth/jwt.ts`), prompt-injection resistance, and Kubernetes/Stripe out-of-scope abstention.
 - Part 9 has not been started and awaits explicit user approval.
+
+## 2026-12-13 — Part 9: AI Code Review, Refactoring & Change Impact Analysis
+
+### Implementation
+
+- Added Prisma migration `20261213140034_add_code_review_and_patches` (`CodeReview`, `ReviewFinding`, `RefactoringRecommendation`, `ProposedPatch`, plus enums `CodeReviewScope`, `CodeReviewStatus`, `ReviewFindingCategory`, `ReviewFindingStatus`, `RefactorComplexityRisk`, `PatchValidationStatus`) with cascade deletion on `User` and `Repository`.
+- Created shared Zod contracts and types (`packages/shared/src/types/code-review.ts`, `packages/shared/src/schemas/code-review.schema.ts`) and bounded env vars (`CODE_REVIEW_QUEUE_NAME`, `CODE_REVIEW_WORKER_CONCURRENCY`, `CODE_REVIEW_MAX_FILES`, `CODE_REVIEW_BATCH_SIZE`).
+- Implemented Part 9 backend engine (`server/src/services/code-review/`), BullMQ queue/worker (`server/src/queues/code-review.queue.ts`, `server/src/workers/code-review.worker.ts`), and `deleteOwnedRepository` queue cleanup:
+  - Bounded scoped reviews (`REPOSITORY`, `FILE`, `DIRECTORY`, `SYMBOL`) grounded against disk line spans, AST symbols, dependencies, quality metrics, and masked static findings, with prompt-injection tag escaping and compact Gemini JSON schemas (post-parse TypeScript bounds enforcement avoiding Gemini structured-output FSM state limits).
+  - Proposal-only safe patches (`applied: false`) with unified diffs, sensitive-file rejection, path-containment/size caps, SHA-256 disk-change `STALE` detection, and in-memory Tree-sitter WASM syntax verification without touching disk or executing code.
+  - Transparent deterministic Change Impact Analysis over Part 4 dependency graphs (`directDependents`, `transitiveDependents`, cycles, affected security findings, linked tests, and `0..100` estimated risk score with breakdown and disclaimer).
+- Implemented owner-scoped API routes (`server/src/modules/code-review/`) and Next.js App Router UI (`/repositories/[id]/code-review`, `/code-review`, `/impact-analysis`, plus links in `repository-detail.tsx`) with Review Overview/History, Findings Explorer, Refactoring Panel, Side-by-Side/Unified Patch Viewer (`NOT APPLIED`), and Change Impact Analysis.
+
+### Verification
+
+- Added `server/tests/code-review-engine.test.ts` (3 unit/engine tests covering impact risk math, `VALID`/`SYNTAX_INVALID`/`STALE`/`REJECTED` patch safety, hallucination rejection, prompt injection resistance, and zero-findings completion) and `server/tests/code-review-api.test.ts` (full BullMQ/PostgreSQL/Redis API lifecycle, triage, disk-drift `STALE` check, IDOR 404s, cancel, and cascade delete).
+- Executed optional live Gemini (`gemini-3.5-flash-lite`) Part 9 smoke test covering real code review (`917` tokens, `1` finding, `1` recommendation), safe patch (`VALID`, `syntaxValid: true`, `applied: false`), and change impact (`score: 9`, `LOW`).
+- Verified `pnpm format && pnpm format:check`, `pnpm db:validate`, `prisma migrate status`, `pnpm typecheck`, `pnpm lint`, `pnpm build`, and `pnpm test` (`18` test files, `74` tests passed).
+- Part 10 has not been started and awaits explicit user approval.

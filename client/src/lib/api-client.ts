@@ -1,12 +1,16 @@
 import {
   aiHealthResponseSchema,
   authResponseSchema,
+  changeImpactAnalysisResponseSchema,
   changePasswordResponseSchema,
   chunksListResponseSchema,
   circularDependenciesResponseSchema,
   codeDependenciesResponseSchema,
   codeIntelligenceStatusResponseSchema,
   codeIntelligenceSummaryResponseSchema,
+  codeReviewDetailResponseSchema,
+  codeReviewListResponseSchema,
+  codeReviewResponseSchema,
   codeSymbolDetailResponseSchema,
   codeSymbolsResponseSchema,
   conversationDetailResponseSchema,
@@ -23,13 +27,17 @@ import {
   listConversationsResponseSchema,
   logoutResponseSchema,
   meResponseSchema,
+  proposedPatchResponseSchema,
   qualitySummaryResponseSchema,
   ragHealthResponseSchema,
+  refactoringRecommendationsListResponseSchema,
   repositoryDetailResponseSchema,
   repositoryFilesResponseSchema,
   repositoryListResponseSchema,
   repositorySearchResponseSchema,
   repositoryStatusResponseSchema,
+  reviewFindingsListResponseSchema,
+  reviewFindingUpdateResponseSchema,
   scanDetailResponseSchema,
   scanListResponseSchema,
   securitySummaryResponseSchema,
@@ -38,16 +46,21 @@ import {
   triggerIndexingResponseSchema,
   triggerScanResponseSchema,
   type AiHealthSummaryPayload,
+  type ChangeImpactAnalysisPayload,
+  type ChangeImpactInput,
   type ChangePasswordInput,
   type ChunksQuery,
   type CircularDependenciesPayload,
   type CodeDependenciesQuery,
   type CodeIntelligenceRunSummary,
   type CodeIntelligenceSummary,
+  type CodeReviewDetailPayload,
+  type CodeReviewSummary,
   type CodeSymbolItem,
   type CodeSymbolsQuery,
   type ConversationDetail,
   type ConversationSummary,
+  type CreateCodeReviewInput,
   type CreateConversationInput,
   type DeleteRepositoryPayload,
   type DependencyGraphData,
@@ -55,22 +68,31 @@ import {
   type FileImpactPayload,
   type FindingsQuery,
   type FindingStatus,
+  type GeneratePatchInput,
   type GithubImportInput,
   type HealthCheckData,
   type IndexingRunSummary,
+  type ListCodeReviewsQuery,
   type LoginInput,
   type PaginatedCodeChunks,
   type PaginatedCodeDependencies,
   type PaginatedCodeSymbols,
   type PaginatedRepositoryFiles,
   type PaginatedScanFindings,
+  type PaginationMeta,
+  type ProposedPatchItem,
   type PublicUser,
   type QualitySummaryPayload,
   type RagIndexingHealthPayload,
   type RagSearchRequestInput,
+  type RefactoringRecommendationItem,
   type RegisterInput,
   type RepositoryDetail,
   type RepositoryFilesQuery,
+  type ReviewFindingItem,
+  type ReviewFindingsQuery,
+  type ReviewFindingStatus,
+  type ReviewRecommendationsQuery,
   type SendAssistantMessageInput,
   type SendAssistantMessagePayload,
   type RepositoryIndexingOverviewPayload,
@@ -1597,4 +1619,369 @@ export async function sendRepositoryAssistantMessageStream(
   }
 
   return finalPayload;
+}
+
+export async function createRepositoryCodeReview(
+  repositoryId: string,
+  input: Partial<CreateCodeReviewInput> = {},
+): Promise<CodeReviewSummary> {
+  const response = await fetchWithAuthRefresh(
+    `${getApiBaseUrl()}/repositories/${encodeURIComponent(repositoryId)}/code-reviews`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      body: JSON.stringify(input),
+    },
+    true,
+  );
+
+  if (!response.ok) {
+    throw await parseErrorResponse(response, "Failed to start AI code review");
+  }
+
+  const rawBody: unknown = await response.json().catch(() => null);
+  const parsed = codeReviewResponseSchema.safeParse(rawBody);
+  if (!parsed.success) {
+    throw new ApiClientError("Unexpected response shape from POST /code-reviews", response.status);
+  }
+
+  return parsed.data.data.review;
+}
+
+export async function fetchRepositoryCodeReviews(
+  repositoryId: string,
+  query: Partial<ListCodeReviewsQuery> = {},
+  signal?: AbortSignal,
+): Promise<{ items: CodeReviewSummary[]; pagination: PaginationMeta }> {
+  const params = new URLSearchParams();
+  if (query.page !== undefined) params.set("page", String(query.page));
+  if (query.limit !== undefined) params.set("limit", String(query.limit));
+  const qs = params.toString();
+
+  const response = await fetchWithAuthRefresh(
+    `${getApiBaseUrl()}/repositories/${encodeURIComponent(repositoryId)}/code-reviews${qs ? `?${qs}` : ""}`,
+    {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      signal,
+    },
+    true,
+  );
+
+  if (!response.ok) {
+    throw await parseErrorResponse(response, "Failed to fetch code reviews");
+  }
+
+  const rawBody: unknown = await response.json().catch(() => null);
+  const parsed = codeReviewListResponseSchema.safeParse(rawBody);
+  if (!parsed.success) {
+    throw new ApiClientError("Unexpected response shape from GET /code-reviews", response.status);
+  }
+
+  return parsed.data.data;
+}
+
+export async function fetchCodeReviewDetail(
+  repositoryId: string,
+  reviewId: string,
+  signal?: AbortSignal,
+): Promise<CodeReviewDetailPayload> {
+  const response = await fetchWithAuthRefresh(
+    `${getApiBaseUrl()}/repositories/${encodeURIComponent(repositoryId)}/code-reviews/${encodeURIComponent(reviewId)}`,
+    {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      signal,
+    },
+    true,
+  );
+
+  if (!response.ok) {
+    throw await parseErrorResponse(response, "Failed to fetch code review detail");
+  }
+
+  const rawBody: unknown = await response.json().catch(() => null);
+  const parsed = codeReviewDetailResponseSchema.safeParse(rawBody);
+  if (!parsed.success) {
+    throw new ApiClientError(
+      "Unexpected response shape from GET /code-reviews/:reviewId",
+      response.status,
+    );
+  }
+
+  return parsed.data.data;
+}
+
+export async function cancelCodeReview(
+  repositoryId: string,
+  reviewId: string,
+): Promise<CodeReviewSummary> {
+  const response = await fetchWithAuthRefresh(
+    `${getApiBaseUrl()}/repositories/${encodeURIComponent(repositoryId)}/code-reviews/${encodeURIComponent(reviewId)}/cancel`,
+    {
+      method: "POST",
+      headers: { Accept: "application/json" },
+    },
+    true,
+  );
+
+  if (!response.ok) {
+    throw await parseErrorResponse(response, "Failed to cancel code review");
+  }
+
+  const rawBody: unknown = await response.json().catch(() => null);
+  const parsed = codeReviewResponseSchema.safeParse(rawBody);
+  if (!parsed.success) {
+    throw new ApiClientError(
+      "Unexpected response shape from POST /code-reviews/:reviewId/cancel",
+      response.status,
+    );
+  }
+
+  return parsed.data.data.review;
+}
+
+export async function fetchReviewFindings(
+  repositoryId: string,
+  reviewId: string,
+  query: Partial<ReviewFindingsQuery> = {},
+  signal?: AbortSignal,
+): Promise<{ items: ReviewFindingItem[]; pagination: PaginationMeta }> {
+  const params = new URLSearchParams();
+  if (query.page !== undefined) params.set("page", String(query.page));
+  if (query.limit !== undefined) params.set("limit", String(query.limit));
+  if (query.severity) params.set("severity", query.severity);
+  if (query.category) params.set("category", query.category);
+  if (query.status) params.set("status", query.status);
+  if (query.search) params.set("search", query.search);
+  const qs = params.toString();
+
+  const response = await fetchWithAuthRefresh(
+    `${getApiBaseUrl()}/repositories/${encodeURIComponent(repositoryId)}/code-reviews/${encodeURIComponent(reviewId)}/findings${qs ? `?${qs}` : ""}`,
+    {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      signal,
+    },
+    true,
+  );
+
+  if (!response.ok) {
+    throw await parseErrorResponse(response, "Failed to fetch review findings");
+  }
+
+  const rawBody: unknown = await response.json().catch(() => null);
+  const parsed = reviewFindingsListResponseSchema.safeParse(rawBody);
+  if (!parsed.success) {
+    throw new ApiClientError(
+      "Unexpected response shape from GET /code-reviews/:reviewId/findings",
+      response.status,
+    );
+  }
+
+  return parsed.data.data;
+}
+
+export async function updateReviewFindingStatus(
+  repositoryId: string,
+  reviewId: string,
+  findingId: string,
+  status: ReviewFindingStatus,
+): Promise<ReviewFindingItem> {
+  const response = await fetchWithAuthRefresh(
+    `${getApiBaseUrl()}/repositories/${encodeURIComponent(repositoryId)}/code-reviews/${encodeURIComponent(reviewId)}/findings/${encodeURIComponent(findingId)}/status`,
+    {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      body: JSON.stringify({ status }),
+    },
+    true,
+  );
+
+  if (!response.ok) {
+    throw await parseErrorResponse(response, "Failed to update review finding status");
+  }
+
+  const rawBody: unknown = await response.json().catch(() => null);
+  const parsed = reviewFindingUpdateResponseSchema.safeParse(rawBody);
+  if (!parsed.success) {
+    throw new ApiClientError(
+      "Unexpected response shape from PATCH /code-reviews/:reviewId/findings/:findingId/status",
+      response.status,
+    );
+  }
+
+  return parsed.data.data.finding;
+}
+
+export async function fetchReviewRecommendations(
+  repositoryId: string,
+  reviewId: string,
+  query: Partial<ReviewRecommendationsQuery> = {},
+  signal?: AbortSignal,
+): Promise<{ items: RefactoringRecommendationItem[]; pagination: PaginationMeta }> {
+  const params = new URLSearchParams();
+  if (query.page !== undefined) params.set("page", String(query.page));
+  if (query.limit !== undefined) params.set("limit", String(query.limit));
+  const qs = params.toString();
+
+  const response = await fetchWithAuthRefresh(
+    `${getApiBaseUrl()}/repositories/${encodeURIComponent(repositoryId)}/code-reviews/${encodeURIComponent(reviewId)}/recommendations${qs ? `?${qs}` : ""}`,
+    {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      signal,
+    },
+    true,
+  );
+
+  if (!response.ok) {
+    throw await parseErrorResponse(response, "Failed to fetch refactoring recommendations");
+  }
+
+  const rawBody: unknown = await response.json().catch(() => null);
+  const parsed = refactoringRecommendationsListResponseSchema.safeParse(rawBody);
+  if (!parsed.success) {
+    throw new ApiClientError(
+      "Unexpected response shape from GET /code-reviews/:reviewId/recommendations",
+      response.status,
+    );
+  }
+
+  return parsed.data.data;
+}
+
+export async function generateReviewPatch(
+  repositoryId: string,
+  reviewId: string,
+  input: GeneratePatchInput,
+): Promise<ProposedPatchItem> {
+  const response = await fetchWithAuthRefresh(
+    `${getApiBaseUrl()}/repositories/${encodeURIComponent(repositoryId)}/code-reviews/${encodeURIComponent(reviewId)}/patches`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      body: JSON.stringify(input),
+    },
+    true,
+  );
+
+  if (!response.ok) {
+    throw await parseErrorResponse(response, "Failed to generate proposed patch");
+  }
+
+  const rawBody: unknown = await response.json().catch(() => null);
+  const parsed = proposedPatchResponseSchema.safeParse(rawBody);
+  if (!parsed.success) {
+    throw new ApiClientError(
+      "Unexpected response shape from POST /code-reviews/:reviewId/patches",
+      response.status,
+    );
+  }
+
+  return parsed.data.data.patch;
+}
+
+export async function fetchProposedPatchDetail(
+  repositoryId: string,
+  patchId: string,
+  signal?: AbortSignal,
+): Promise<ProposedPatchItem> {
+  const response = await fetchWithAuthRefresh(
+    `${getApiBaseUrl()}/repositories/${encodeURIComponent(repositoryId)}/patches/${encodeURIComponent(patchId)}`,
+    {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      signal,
+    },
+    true,
+  );
+
+  if (!response.ok) {
+    throw await parseErrorResponse(response, "Failed to fetch proposed patch");
+  }
+
+  const rawBody: unknown = await response.json().catch(() => null);
+  const parsed = proposedPatchResponseSchema.safeParse(rawBody);
+  if (!parsed.success) {
+    throw new ApiClientError(
+      "Unexpected response shape from GET /patches/:patchId",
+      response.status,
+    );
+  }
+
+  return parsed.data.data.patch;
+}
+
+export async function validateProposedPatch(
+  repositoryId: string,
+  patchId: string,
+): Promise<ProposedPatchItem> {
+  const response = await fetchWithAuthRefresh(
+    `${getApiBaseUrl()}/repositories/${encodeURIComponent(repositoryId)}/patches/${encodeURIComponent(patchId)}/validate`,
+    {
+      method: "POST",
+      headers: { Accept: "application/json" },
+    },
+    true,
+  );
+
+  if (!response.ok) {
+    throw await parseErrorResponse(response, "Failed to validate proposed patch");
+  }
+
+  const rawBody: unknown = await response.json().catch(() => null);
+  const parsed = proposedPatchResponseSchema.safeParse(rawBody);
+  if (!parsed.success) {
+    throw new ApiClientError(
+      "Unexpected response shape from POST /patches/:patchId/validate",
+      response.status,
+    );
+  }
+
+  return parsed.data.data.patch;
+}
+
+export async function runRepositoryChangeImpactAnalysis(
+  repositoryId: string,
+  input: ChangeImpactInput,
+  signal?: AbortSignal,
+): Promise<ChangeImpactAnalysisPayload> {
+  const response = await fetchWithAuthRefresh(
+    `${getApiBaseUrl()}/repositories/${encodeURIComponent(repositoryId)}/impact-analysis`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      body: JSON.stringify(input),
+      signal,
+    },
+    true,
+  );
+
+  if (!response.ok) {
+    throw await parseErrorResponse(response, "Failed to run change impact analysis");
+  }
+
+  const rawBody: unknown = await response.json().catch(() => null);
+  const parsed = changeImpactAnalysisResponseSchema.safeParse(rawBody);
+  if (!parsed.success) {
+    throw new ApiClientError(
+      "Unexpected response shape from POST /impact-analysis",
+      response.status,
+    );
+  }
+
+  return parsed.data.data;
 }
