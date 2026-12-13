@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { authenticate, validateBody } from "../../middleware/index.js";
+import { createRepositoryAnalyticsRouter } from "../analytics/analytics.routes.js";
 import { createAssistantRouter } from "../assistant/assistant.routes.js";
 import { createCodeIntelligenceRouter } from "../code-intelligence/code-intelligence.routes.js";
 import { createCodeReviewRouter } from "../code-review/code-review.routes.js";
@@ -35,6 +36,7 @@ export function createRepositoriesRouter(): Router {
   router.use("/:id", createSecurityAnalysisRouter());
   router.use("/:id", createRagRouter());
   router.use("/:id", createCodeReviewRouter());
+  router.use("/:id", createRepositoryAnalyticsRouter());
   router.use("/:id/assistant", createAssistantRouter());
 
   return router;

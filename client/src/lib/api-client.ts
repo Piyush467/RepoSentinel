@@ -1,5 +1,6 @@
 import {
   aiHealthResponseSchema,
+  analyticsActivityResponseSchema,
   authResponseSchema,
   changeImpactAnalysisResponseSchema,
   changePasswordResponseSchema,
@@ -8,6 +9,8 @@ import {
   codeDependenciesResponseSchema,
   codeIntelligenceStatusResponseSchema,
   codeIntelligenceSummaryResponseSchema,
+  codeReviewAnalyticsSummaryResponseSchema,
+  codeReviewAnalyticsTrendsResponseSchema,
   codeReviewDetailResponseSchema,
   codeReviewListResponseSchema,
   codeReviewResponseSchema,
@@ -22,6 +25,7 @@ import {
   fileImpactResponseSchema,
   findingDetailResponseSchema,
   findingsListResponseSchema,
+  globalAnalyticsOverviewResponseSchema,
   healthCheckResponseSchema,
   indexingOverviewResponseSchema,
   listConversationsResponseSchema,
@@ -31,8 +35,11 @@ import {
   qualitySummaryResponseSchema,
   ragHealthResponseSchema,
   refactoringRecommendationsListResponseSchema,
+  repositoryAnalyticsHistoryResponseSchema,
+  repositoryAnalyticsResponseSchema,
   repositoryDetailResponseSchema,
   repositoryFilesResponseSchema,
+  repositoryHealthListResponseSchema,
   repositoryListResponseSchema,
   repositorySearchResponseSchema,
   repositoryStatusResponseSchema,
@@ -40,12 +47,17 @@ import {
   reviewFindingUpdateResponseSchema,
   scanDetailResponseSchema,
   scanListResponseSchema,
+  securityAnalyticsFindingsResponseSchema,
+  securityAnalyticsSummaryResponseSchema,
+  securityAnalyticsTrendsResponseSchema,
   securitySummaryResponseSchema,
   sendAssistantMessageResponseSchema,
   triggerCodeIntelligenceResponseSchema,
   triggerIndexingResponseSchema,
   triggerScanResponseSchema,
   type AiHealthSummaryPayload,
+  type AnalyticsActivityItem,
+  type AnalyticsFilterQuery,
   type ChangeImpactAnalysisPayload,
   type ChangeImpactInput,
   type ChangePasswordInput,
@@ -54,6 +66,8 @@ import {
   type CodeDependenciesQuery,
   type CodeIntelligenceRunSummary,
   type CodeIntelligenceSummary,
+  type CodeReviewAnalyticsSummaryPayload,
+  type CodeReviewAnalyticsTrendsPayload,
   type CodeReviewDetailPayload,
   type CodeReviewSummary,
   type CodeSymbolItem,
@@ -62,6 +76,7 @@ import {
   type ConversationSummary,
   type CreateCodeReviewInput,
   type CreateConversationInput,
+  type CrossRepoSecurityFindingRow,
   type DeleteRepositoryPayload,
   type DependencyGraphData,
   type FileCodeIntelligencePayload,
@@ -69,7 +84,9 @@ import {
   type FindingsQuery,
   type FindingStatus,
   type GeneratePatchInput,
+  type GenerateReportInput,
   type GithubImportInput,
+  type GlobalAnalyticsOverviewPayload,
   type HealthCheckData,
   type IndexingRunSummary,
   type ListCodeReviewsQuery,
@@ -87,12 +104,18 @@ import {
   type RagSearchRequestInput,
   type RefactoringRecommendationItem,
   type RegisterInput,
+  type RepositoryAnalyticsHistoryPayload,
+  type RepositoryAnalyticsPayload,
   type RepositoryDetail,
   type RepositoryFilesQuery,
+  type RepositoryHealthScore,
   type ReviewFindingItem,
   type ReviewFindingsQuery,
   type ReviewFindingStatus,
   type ReviewRecommendationsQuery,
+  type SecurityAnalyticsFindingsQuery,
+  type SecurityAnalyticsSummaryPayload,
+  type SecurityAnalyticsTrendsPayload,
   type SendAssistantMessageInput,
   type SendAssistantMessagePayload,
   type RepositoryIndexingOverviewPayload,
@@ -1984,4 +2007,241 @@ export async function runRepositoryChangeImpactAnalysis(
   }
 
   return parsed.data.data;
+}
+
+function buildAnalyticsQueryString(query: Partial<AnalyticsFilterQuery> = {}): string {
+  const params = new URLSearchParams();
+  if (query.repositoryId) params.set("repositoryId", query.repositoryId);
+  if (query.from) params.set("from", query.from);
+  if (query.to) params.set("to", query.to);
+  if (query.interval) params.set("interval", query.interval);
+  const qs = params.toString();
+  return qs ? `?${qs}` : "";
+}
+
+export async function fetchGlobalAnalyticsOverview(
+  signal?: AbortSignal,
+): Promise<GlobalAnalyticsOverviewPayload> {
+  const response = await fetchWithAuthRefresh(
+    `${getApiBaseUrl()}/analytics/overview`,
+    { method: "GET", headers: { Accept: "application/json" }, signal },
+    true,
+  );
+  if (!response.ok) throw await parseErrorResponse(response, "Failed to load global overview");
+  const raw: unknown = await response.json().catch(() => null);
+  const parsed = globalAnalyticsOverviewResponseSchema.safeParse(raw);
+  if (!parsed.success)
+    throw new ApiClientError("Invalid GET /analytics/overview response", response.status);
+  return parsed.data.data;
+}
+
+export async function fetchRepositoryHealthList(
+  signal?: AbortSignal,
+): Promise<RepositoryHealthScore[]> {
+  const response = await fetchWithAuthRefresh(
+    `${getApiBaseUrl()}/analytics/repository-health`,
+    { method: "GET", headers: { Accept: "application/json" }, signal },
+    true,
+  );
+  if (!response.ok)
+    throw await parseErrorResponse(response, "Failed to load repository health scores");
+  const raw: unknown = await response.json().catch(() => null);
+  const parsed = repositoryHealthListResponseSchema.safeParse(raw);
+  if (!parsed.success)
+    throw new ApiClientError("Invalid GET /analytics/repository-health response", response.status);
+  return parsed.data.data.items;
+}
+
+export async function fetchGlobalAnalyticsActivity(
+  limit = 20,
+  signal?: AbortSignal,
+): Promise<AnalyticsActivityItem[]> {
+  const response = await fetchWithAuthRefresh(
+    `${getApiBaseUrl()}/analytics/activity?limit=${limit}`,
+    { method: "GET", headers: { Accept: "application/json" }, signal },
+    true,
+  );
+  if (!response.ok) throw await parseErrorResponse(response, "Failed to load analytics activity");
+  const raw: unknown = await response.json().catch(() => null);
+  const parsed = analyticsActivityResponseSchema.safeParse(raw);
+  if (!parsed.success)
+    throw new ApiClientError("Invalid GET /analytics/activity response", response.status);
+  return parsed.data.data.items;
+}
+
+export async function fetchRepositoryAnalytics(
+  repositoryId: string,
+  signal?: AbortSignal,
+): Promise<RepositoryAnalyticsPayload> {
+  const response = await fetchWithAuthRefresh(
+    `${getApiBaseUrl()}/repositories/${encodeURIComponent(repositoryId)}/analytics`,
+    { method: "GET", headers: { Accept: "application/json" }, signal },
+    true,
+  );
+  if (!response.ok) throw await parseErrorResponse(response, "Failed to load repository analytics");
+  const raw: unknown = await response.json().catch(() => null);
+  const parsed = repositoryAnalyticsResponseSchema.safeParse(raw);
+  if (!parsed.success)
+    throw new ApiClientError("Invalid GET /repositories/:id/analytics response", response.status);
+  return parsed.data.data;
+}
+
+export async function fetchRepositoryAnalyticsHistory(
+  repositoryId: string,
+  signal?: AbortSignal,
+): Promise<RepositoryAnalyticsHistoryPayload> {
+  const response = await fetchWithAuthRefresh(
+    `${getApiBaseUrl()}/repositories/${encodeURIComponent(repositoryId)}/analytics/history`,
+    { method: "GET", headers: { Accept: "application/json" }, signal },
+    true,
+  );
+  if (!response.ok)
+    throw await parseErrorResponse(response, "Failed to load repository run history");
+  const raw: unknown = await response.json().catch(() => null);
+  const parsed = repositoryAnalyticsHistoryResponseSchema.safeParse(raw);
+  if (!parsed.success)
+    throw new ApiClientError(
+      "Invalid GET /repositories/:id/analytics/history response",
+      response.status,
+    );
+  return parsed.data.data;
+}
+
+export async function fetchSecurityAnalyticsSummary(
+  query: Partial<AnalyticsFilterQuery> = {},
+  signal?: AbortSignal,
+): Promise<SecurityAnalyticsSummaryPayload> {
+  const response = await fetchWithAuthRefresh(
+    `${getApiBaseUrl()}/analytics/security/summary${buildAnalyticsQueryString(query)}`,
+    { method: "GET", headers: { Accept: "application/json" }, signal },
+    true,
+  );
+  if (!response.ok)
+    throw await parseErrorResponse(response, "Failed to load security analytics summary");
+  const raw: unknown = await response.json().catch(() => null);
+  const parsed = securityAnalyticsSummaryResponseSchema.safeParse(raw);
+  if (!parsed.success)
+    throw new ApiClientError("Invalid GET /analytics/security/summary response", response.status);
+  return parsed.data.data;
+}
+
+export async function fetchSecurityAnalyticsTrends(
+  query: Partial<AnalyticsFilterQuery> = {},
+  signal?: AbortSignal,
+): Promise<SecurityAnalyticsTrendsPayload> {
+  const response = await fetchWithAuthRefresh(
+    `${getApiBaseUrl()}/analytics/security/trends${buildAnalyticsQueryString(query)}`,
+    { method: "GET", headers: { Accept: "application/json" }, signal },
+    true,
+  );
+  if (!response.ok)
+    throw await parseErrorResponse(response, "Failed to load security analytics trends");
+  const raw: unknown = await response.json().catch(() => null);
+  const parsed = securityAnalyticsTrendsResponseSchema.safeParse(raw);
+  if (!parsed.success)
+    throw new ApiClientError("Invalid GET /analytics/security/trends response", response.status);
+  return parsed.data.data;
+}
+
+export async function fetchSecurityAnalyticsFindings(
+  query: Partial<SecurityAnalyticsFindingsQuery> = {},
+  signal?: AbortSignal,
+): Promise<{ items: CrossRepoSecurityFindingRow[]; pagination: PaginationMeta }> {
+  const params = new URLSearchParams();
+  if (query.repositoryId) params.set("repositoryId", query.repositoryId);
+  if (query.from) params.set("from", query.from);
+  if (query.to) params.set("to", query.to);
+  if (query.severity) params.set("severity", query.severity);
+  if (query.category) params.set("category", query.category);
+  if (query.status) params.set("status", query.status);
+  if (query.search) params.set("search", query.search);
+  if (query.sortBy) params.set("sortBy", query.sortBy);
+  if (query.sortOrder) params.set("sortOrder", query.sortOrder);
+  if (query.page !== undefined) params.set("page", String(query.page));
+  if (query.limit !== undefined) params.set("limit", String(query.limit));
+  const qs = params.toString();
+
+  const response = await fetchWithAuthRefresh(
+    `${getApiBaseUrl()}/analytics/security/findings${qs ? `?${qs}` : ""}`,
+    { method: "GET", headers: { Accept: "application/json" }, signal },
+    true,
+  );
+  if (!response.ok)
+    throw await parseErrorResponse(response, "Failed to load cross-repo security findings");
+  const raw: unknown = await response.json().catch(() => null);
+  const parsed = securityAnalyticsFindingsResponseSchema.safeParse(raw);
+  if (!parsed.success)
+    throw new ApiClientError("Invalid GET /analytics/security/findings response", response.status);
+  return parsed.data.data;
+}
+
+export async function fetchCodeReviewAnalyticsSummary(
+  query: Partial<AnalyticsFilterQuery> = {},
+  signal?: AbortSignal,
+): Promise<CodeReviewAnalyticsSummaryPayload> {
+  const response = await fetchWithAuthRefresh(
+    `${getApiBaseUrl()}/analytics/code-reviews/summary${buildAnalyticsQueryString(query)}`,
+    { method: "GET", headers: { Accept: "application/json" }, signal },
+    true,
+  );
+  if (!response.ok)
+    throw await parseErrorResponse(response, "Failed to load code review analytics summary");
+  const raw: unknown = await response.json().catch(() => null);
+  const parsed = codeReviewAnalyticsSummaryResponseSchema.safeParse(raw);
+  if (!parsed.success)
+    throw new ApiClientError(
+      "Invalid GET /analytics/code-reviews/summary response",
+      response.status,
+    );
+  return parsed.data.data;
+}
+
+export async function fetchCodeReviewAnalyticsTrends(
+  query: Partial<AnalyticsFilterQuery> = {},
+  signal?: AbortSignal,
+): Promise<CodeReviewAnalyticsTrendsPayload> {
+  const response = await fetchWithAuthRefresh(
+    `${getApiBaseUrl()}/analytics/code-reviews/trends${buildAnalyticsQueryString(query)}`,
+    { method: "GET", headers: { Accept: "application/json" }, signal },
+    true,
+  );
+  if (!response.ok) throw await parseErrorResponse(response, "Failed to load code review trends");
+  const raw: unknown = await response.json().catch(() => null);
+  const parsed = codeReviewAnalyticsTrendsResponseSchema.safeParse(raw);
+  if (!parsed.success)
+    throw new ApiClientError(
+      "Invalid GET /analytics/code-reviews/trends response",
+      response.status,
+    );
+  return parsed.data.data;
+}
+
+export async function downloadGeneratedReport(
+  input: GenerateReportInput,
+): Promise<{ blob: Blob; filename: string }> {
+  const response = await fetchWithAuthRefresh(
+    `${getApiBaseUrl()}/reports/generate`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(input),
+    },
+    true,
+  );
+
+  if (!response.ok) {
+    throw await parseErrorResponse(response, "Failed to generate report");
+  }
+
+  const blob = await response.blob();
+  const disposition = response.headers.get("content-disposition") ?? "";
+  const match = /filename="([^"]+)"/i.exec(disposition);
+  const fallbackExt = input.format.toLowerCase();
+  const filename =
+    match?.[1] ??
+    `reposentinel-${input.reportType.toLowerCase()}-${new Date().toISOString().slice(0, 10)}.${fallbackExt}`;
+
+  return { blob, filename };
 }

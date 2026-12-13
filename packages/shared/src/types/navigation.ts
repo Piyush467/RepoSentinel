@@ -1,5 +1,6 @@
 export type NavItemId =
   | "overview"
+  | "dashboard"
   | "repositories"
   | "code-intelligence"
   | "ai-assistant"
@@ -25,6 +26,13 @@ export const APP_NAVIGATION_ITEMS: readonly NavItemConfig[] = [
     href: "/",
     description: "Platform foundation, runtime status, and workspace summary.",
     phase: "Phase 1",
+  },
+  {
+    id: "dashboard",
+    label: "Executive Dashboard",
+    href: "/dashboard",
+    description: "Global KPIs, repository health scores, security posture, and recent activity.",
+    phase: "Phase 10",
   },
   {
     id: "repositories",

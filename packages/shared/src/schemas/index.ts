@@ -1,4 +1,5 @@
 export * from "./ai.schema.js";
+export * from "./analytics.schema.js";
 export * from "./assistant.schema.js";
 export * from "./auth.schema.js";
 export * from "./code-intelligence.schema.js";

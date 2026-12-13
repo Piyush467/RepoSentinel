@@ -27,6 +27,7 @@ process.env.INGESTION_QUEUE_NAME = "repository-ingestion-test";
 process.env.CODE_INTELLIGENCE_QUEUE_NAME = "code-intelligence-test";
 process.env.SECURITY_ANALYSIS_QUEUE_NAME = "security-analysis-test";
 process.env.RAG_QUEUE_NAME = "rag-indexing-test";
+process.env.CODE_REVIEW_QUEUE_NAME = "code-review-test";
 process.env.QDRANT_COLLECTION_NAME = "reposentinel_chunks_test";
 process.env.REPOSITORY_STORAGE_PATH = "/tmp/reposentinel-test-storage";
 process.env.GEMINI_API_KEY = "";

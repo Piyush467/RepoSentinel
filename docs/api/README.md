@@ -460,6 +460,47 @@ Computes Part 4 dependency-graph blast radius (`directDependents`, `transitiveDe
 
 ---
 
+## Global, Repository, Security & AI Review Analytics (Authenticated, Owner-Scoped, Part 10)
+
+> **Data Integrity Guarantee:** All analytics are derived strictly from persisted PostgreSQL records scoped to `req.user.id`. Static `ScanFinding` metrics (Part 5) and AI `ReviewFinding` metrics (Part 9) are never merged. Date filters validate ISO dates, reject `from > to`, and bound spans to `<= 365` days.
+
+### `GET /api/v1/analytics/overview`
+
+Returns top-level executive KPIs (distinguishing unique open/resolved `ScanFinding`s, `CodeReview` sessions, historical `ReviewFinding` rows, and latest-completed-review open findings), repository health distribution, repositories requiring attention, recent findings/reviews/activity, and latest pipeline statuses.
+
+### `GET /api/v1/analytics/repository-health`
+
+Returns deterministic `0..100` health scores across owned repositories (`Security Posture 35%`, `Code Quality 25%`, `Architecture Hygiene 20%`, `Latest AI Review Posture 20%`), re-normalized across available domains or returning `"Not enough data"` when ingestion is incomplete or no analysis domain has completed.
+
+### `GET /api/v1/analytics/activity`
+
+Returns real persisted timeline events (`limit` `1..50`, default `20`) across repository ingestion, code intelligence, security scans, RAG indexing, and AI code reviews.
+
+### `GET /api/v1/repositories/:id/analytics` & `GET /api/v1/repositories/:id/analytics/history`
+
+Returns single-repository composition, language/extension breakdown, RAG chunks, AST symbols/dependencies/most-connected files, quality complexity distribution/hotspots, security/review summaries, health breakdown, explicit unavailable metrics disclosure (no fabricated coverage/runtime metrics), and chronological execution run history.
+
+### `GET /api/v1/analytics/security/summary`, `/trends`, `/findings`
+
+Supports `repositoryId?`, `from?`, `to?`, `interval?` (`day | week | month`), plus paginated/sorted finding queries (`severity`, `category`, `status`, `search`, `sortBy`, `sortOrder`, `page`, `limit`). Trends return only real timestamped buckets with zero synthetic interpolation.
+
+### `GET /api/v1/analytics/code-reviews/summary` & `/trends`
+
+Returns review sessions vs historical findings vs unique latest-review findings, refactoring recommendation complexity/risk counts, proposal-only patch validation counts, repository comparison, and timestamped activity trends.
+
+---
+
+## Technical Intelligence Reports (Authenticated, Owner-Scoped, Part 10)
+
+### `POST /api/v1/reports/generate`
+
+Generates and streams owner-scoped **PDF** (`pdfkit`, `application/pdf`) or formula-safe **CSV** (`text/csv; charset=utf-8`) reports directly without persisting report artifacts or exposing raw source code/secrets.
+
+- Supported `reportType`: `COMBINED_INTELLIGENCE`, `REPOSITORY_HEALTH`, `SECURITY`, `AI_CODE_REVIEW`, `REFACTORING_RECOMMENDATIONS` (CSV only).
+- **CSV Protections:** Neutralizes formula injection triggers (`=`, `+`, `-`, `@`, `\t`, `\r`), escapes RFC-4180 quotes/commas/newlines, scrubs secret patterns, caps rows at `500`, and sanitizes `Content-Disposition` filenames.
+
+---
+
 ## Error Envelope
 
 Unmatched routes and server/validation errors return a consistent JSON structure:

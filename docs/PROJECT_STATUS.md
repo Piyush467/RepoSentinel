@@ -1,6 +1,6 @@
 # RepoSentinel Project Status
 
-> Last verified: 2026-12-13 (Part 9 complete & verified; Part 10 not started)
+> Last verified: 2026-12-13 (Part 10 complete & verified; Part 11 not started)
 
 ## Phase Summary
 
@@ -15,7 +15,8 @@
 | Part 7  | AI provider abstraction & LLM integration (`@google/genai` Gemini primary + optional Ollama fallback, bounded jittered retries, Zod structured output validation, normalized errors/tokens/telemetry, authenticated `/api/v1/ai/health`, Settings provider status UI)                                                                                                                                                    | Complete & Verified             |
 | Part 8  | AI repository assistant & agentic RAG workflow (`@langchain/langgraph` StateGraph, 11-category classification, AST/dependency/Qdrant hybrid retrieval, deterministic evidence evaluator & abstention, prompt-injection hardening, strict citation validator, SSE streaming, PostgreSQL conversation persistence, `/repositories/:id/assistant` UI)                                                                       | Complete & Verified             |
 | Part 9  | AI code review, refactoring & change impact analysis (`CodeReview`, `ReviewFinding`, `RefactoringRecommendation`, `ProposedPatch` Prisma models, bounded BullMQ `code-review` worker, strict line/evidence grounding, non-applying safe patches with SHA-256 staleness & Tree-sitter WASM syntax checks, transparent deterministic change impact risk scoring, `/repositories/[id]/code-review` & `/impact-analysis` UI) | Complete & Verified             |
-| Part 10 | Reporting, advanced export & final polish                                                                                                                                                                                                                                                                                                                                                                                | Not Started (awaiting approval) |
+| Part 10 | Advanced dashboard, analytics & reports (`server/src/modules/analytics/`, `server/src/modules/reports/` with `pdfkit` PDF & formula-safe CSV exports, deterministic `0..100` repository health scoring, global `/dashboard`, `/repositories/[id]/analytics`, `/security`, `/code-review/analytics`, and `/reports` UI, migration `20261213145257_add_analytics_query_indexes`)                                           | Complete & Verified             |
+| Part 11 | GitHub integration, automation & system integration                                                                                                                                                                                                                                                                                                                                                                      | Not Started (awaiting approval) |
 
 ## Verified Part 6 Inventory
 
@@ -139,3 +140,27 @@
 - `pnpm db:validate`, `node scripts/prisma-cli.mjs migrate status` (9 migrations, up to date), `pnpm format:check`, `pnpm typecheck`, `pnpm lint`, and `pnpm build` — Passed.
 - `pnpm test` — Passed: `18` test files, `74` tests (includes `tests/code-review-engine.test.ts` and `tests/code-review-api.test.ts`).
 - Live Gemini (`gemini-3.5-flash-lite`) Part 9 smoke test — Passed: code review (`917` tokens, `2,654 ms`, `1` grounded finding, `1` recommendation), safe patch (`VALID`, `syntaxValid: true`, `applied: false`, `407` tokens), and deterministic change impact (`score: 9`, `LOW`).
+
+## Verified Part 10 Inventory
+
+### Database, Shared Contracts & Dependencies
+
+- `server/prisma/schema.prisma` & migration `20261213145257_add_analytics_query_indexes`: added B-tree indexes `scan_findings(repository_id, created_at)` and `code_reviews(owner_id, created_at)` without introducing synthetic snapshot tables.
+- Added `pdfkit` and `@types/pdfkit` to `@reposentinel/server` for pure-Node PDF report rendering.
+- `packages/shared/src/types/analytics.ts`, `packages/shared/src/schemas/analytics.schema.ts`, and `packages/shared/src/types/navigation.ts`: added `Executive Dashboard` (`/dashboard`) nav config and typed Zod schemas for global overview, health breakdown, repository analytics/history, security & AI review analytics/trends, bounded `<= 365`-day date filters, and report requests.
+
+### Backend Analytics & Reports (`server/src/modules/analytics/`, `server/src/modules/reports/`)
+
+- `analytics.metrics.ts` & `analytics.queries.ts` & `analytics.service.ts`: batched `groupBy`/`aggregate` queries enforcing `ownerId`, separating Part 5 `ScanFinding` vs Part 9 `ReviewFinding` vs `CodeReview` session totals, returning `"Not enough data"` when analysis is insufficient, and rendering real timestamped buckets with explicit limitation disclosures.
+- `reports.service.ts`, `report-pdf.service.ts`, `report-sanitizer.ts`: synchronous owner-scoped PDF & CSV exports excluding raw secrets/private source code, neutralizing CSV formula injection (`=`, `+`, `-`, `@`, `\t`, `\r`), escaping RFC-4180 quotes/commas/newlines, capping CSV exports at `500` rows, and sanitizing filenames.
+- Mounted authenticated endpoints under `/api/v1/analytics/*`, `/api/v1/repositories/:id/analytics*`, and `/api/v1/reports/generate`.
+
+### Frontend Experience
+
+- `client/src/components/charts/analytics-charts.tsx`, `client/src/hooks/use-analytics.ts`, `client/src/lib/api-client.ts`.
+- `/dashboard` (`executive-dashboard.tsx`), `/repositories/[id]/analytics` (`repository-analytics-dashboard.tsx`), `/security` (`security-hub-view.tsx` + `security-analytics-dashboard.tsx` + Part 5 `security-dashboard.tsx`), `/code-review/analytics` (`code-review-analytics-dashboard.tsx`), `/reports` (`reports-dashboard.tsx`), plus links from `repository-detail.tsx` and `code-review-dashboard.tsx`.
+
+### Part 10 Verification Summary
+
+- `pnpm db:validate`, `node scripts/prisma-cli.mjs migrate status` (`10` migrations, up to date), `pnpm format:check`, `pnpm typecheck`, `pnpm lint`, and `pnpm build` — Passed.
+- `pnpm test` — Passed: `20` test files, `82` tests (includes `tests/analytics-reports-unit.test.ts` and live PostgreSQL `tests/analytics-reports-api.test.ts` testing empty users, health formulas, date filters, IDOR 404s, PDF headers, formula injection sanitization, and secret scrubbing).

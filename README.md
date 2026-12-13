@@ -2,13 +2,13 @@
 
 RepoSentinel is an AI-powered repository intelligence and software quality analysis platform. It is designed to parse source-code repositories with AST/Tree-sitter, build dependency graphs, detect bugs and security risks, support repository-aware RAG conversations with file and line citations, perform code reviews, analyze change impact, and generate technical reports.
 
-> **Current Phase:** Part 9 — AI Code Review, Refactoring & Change Impact Analysis.
+> **Current Phase:** Part 10 — Advanced Dashboard, Analytics & Reports.
 
 ## Technology Stack
 
 - **Monorepo:** `pnpm` workspaces (`client`, `server`, `packages/shared`)
 - **Frontend:** Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS v4, shadcn/ui, `lucide-react`, React Hook Form, Zod, TanStack Query, `@xyflow/react`
-- **Backend:** Node.js (`>=20.9`), Express.js 5, TypeScript, Prisma ORM, BullMQ, `@google/genai`, `@langchain/langgraph`, `web-tree-sitter`, `tree-sitter-wasms`, `@huggingface/transformers`, `@qdrant/js-client-rest`, Multer, yauzl, Zod
+- **Backend:** Node.js (`>=20.9`), Express.js 5, TypeScript, Prisma ORM, BullMQ, `@google/genai`, `@langchain/langgraph`, `web-tree-sitter`, `tree-sitter-wasms`, `@huggingface/transformers`, `@qdrant/js-client-rest`, `pdfkit`, Multer, yauzl, Zod
 - **Infrastructure (Docker Compose):** PostgreSQL 16, Redis 7 (`noeviction` for BullMQ), Qdrant
 - **AI Providers (Part 7):** Google Gemini API via `@google/genai` (primary) + optional Ollama HTTP inference (fallback); local `Xenova/all-MiniLM-L6-v2` remains dedicated to RAG embeddings
 
@@ -30,7 +30,7 @@ RepoSentinel/
 │   └── src/
 │       ├── config/          # Env validation & Prisma client
 │       ├── middleware/      # Auth, validation, rate-limit, error handlers
-│       ├── modules/         # /api/v1 modules (health, auth, repositories, code-intelligence, security-analysis, rag, ai, assistant, code-review)
+│       ├── modules/         # /api/v1 modules (health, auth, repositories, code-intelligence, security-analysis, rag, ai, assistant, code-review, analytics, reports)
 │       ├── queues/          # BullMQ Redis queue producers (ingestion, code intel, security scan, rag indexing, code review)
 │       ├── services/        # Ingestion, ZIP safety, Code Intelligence, Security & Quality, RAG, AI providers, LangGraph assistant, Code Review & Impact
 │       ├── utils/           # Logger, AppError, passwords, JWTs, cookies

@@ -292,6 +292,9 @@ export function CodeReviewDashboard({
             </select>
           )}
           <Button asChild size="sm" variant="secondary">
+            <Link href="/code-review/analytics">Review Analytics</Link>
+          </Button>
+          <Button asChild size="sm" variant="secondary">
             <Link href={`/repositories/${activeRepoId}/assistant`}>
               <Bot className="h-3.5 w-3.5" />
               Assistant

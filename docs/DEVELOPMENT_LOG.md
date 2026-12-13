@@ -102,3 +102,19 @@
 - Executed optional live Gemini (`gemini-3.5-flash-lite`) Part 9 smoke test covering real code review (`917` tokens, `1` finding, `1` recommendation), safe patch (`VALID`, `syntaxValid: true`, `applied: false`), and change impact (`score: 9`, `LOW`).
 - Verified `pnpm format && pnpm format:check`, `pnpm db:validate`, `prisma migrate status`, `pnpm typecheck`, `pnpm lint`, `pnpm build`, and `pnpm test` (`18` test files, `74` tests passed).
 - Part 10 has not been started and awaits explicit user approval.
+
+## 2026-12-13 — Part 10: Advanced Dashboard, Analytics & Reports
+
+### Implementation
+
+- Added Prisma migration `20261213145257_add_analytics_query_indexes` (`ScanFinding(repositoryId, createdAt)` and `CodeReview(ownerId, createdAt)`), keeping persisted timestamp models honest without synthetic snapshot tables.
+- Added Part 10 shared contracts (`packages/shared/src/types/analytics.ts`, `packages/shared/src/schemas/analytics.schema.ts`, `navigation.ts` `dashboard` entry) with bounded date ranges (`<= 365` days) and strict pagination/filter schemas.
+- Installed `pdfkit` (`@types/pdfkit`) in `@reposentinel/server` and built `server/src/modules/analytics/` (`analytics.metrics.ts`, `analytics.queries.ts`, `analytics.service.ts`, `analytics.controller.ts`, `analytics.routes.ts`, `analytics.validation.ts`) + `server/src/modules/reports/` (`report-sanitizer.ts`, `report-pdf.service.ts`, `reports.service.ts`, `reports.controller.ts`, `reports.routes.ts`).
+- Implemented deterministic `0..100` composite repository health scoring (`Security 35%`, `Code Quality 25%`, `Architecture 20%`, `Latest AI Review 20%`, returning `"Not enough data"` when insufficient), batched Prisma aggregations separating static `ScanFinding` from AI `CodeReview`/`ReviewFinding`, real timestamped trend buckets, formula-injection-guarded & secret-scrubbed CSV exports (capped at `500` rows), and in-memory PDF reports.
+- Built zero-dependency accessible chart primitives (`client/src/components/charts/analytics-charts.tsx`), hooks (`use-analytics.ts`), API client downloaders, `/dashboard`, `/repositories/[id]/analytics`, `/security` Analytics+Scanner hub, `/code-review/analytics`, and `/reports`.
+
+### Verification
+
+- Added `server/tests/analytics-reports-unit.test.ts` (7 tests) and `server/tests/analytics-reports-api.test.ts` (live PostgreSQL multi-repo, empty-user, IDOR 404, PDF magic-header, formula injection, and secret scrubbing integration suite).
+- Verified `pnpm format && pnpm format:check`, `pnpm db:validate`, `node scripts/prisma-cli.mjs migrate status` (`10` migrations, up to date), `pnpm typecheck`, `pnpm lint`, `pnpm build`, and `pnpm test` (`20` test files, `82` tests passed).
+- Part 11 has not been started and awaits explicit user approval.

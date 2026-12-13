@@ -6,6 +6,7 @@ import {
   FolderGit2,
   GitPullRequest,
   Layers,
+  LayoutDashboard,
   Network,
   Settings,
   ShieldAlert,
@@ -21,6 +22,8 @@ export function NavIcon({ id, className }: NavIconProps) {
   switch (id) {
     case "overview":
       return <Activity className={className} />;
+    case "dashboard":
+      return <LayoutDashboard className={className} />;
     case "repositories":
       return <FolderGit2 className={className} />;
     case "code-intelligence":

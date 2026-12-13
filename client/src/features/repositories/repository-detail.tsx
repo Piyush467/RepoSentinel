@@ -602,6 +602,12 @@ export function RepositoryDetail({ repositoryId }: { repositoryId: string }) {
                     Impact Analysis
                   </Link>
                 </Button>
+                <Button asChild size="sm" variant="outline">
+                  <Link href={`/repositories/${repo.id}/analytics`}>Analytics</Link>
+                </Button>
+                <Button asChild size="sm" variant="outline">
+                  <Link href={`/reports?repoId=${repo.id}`}>Export Report</Link>
+                </Button>
               </div>
             </div>
           </CardHeader>
