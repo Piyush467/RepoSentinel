@@ -41,4 +41,25 @@
 ### Documentation Updates
 
 - Added `docs/PROJECT_STATUS.md` and `docs/DEVELOPMENT_LOG.md` documenting the verified Part 6 state.
-- Part 7 has not been started and awaits explicit user approval.
+
+## 2026-12-13 — Part 7: AI Provider Integration & LLM Abstraction
+
+### Implementation
+
+- Installed `@google/genai` (`^3.9.0`) in `@reposentinel/server`.
+- Added shared AI health contracts (`packages/shared/src/types/ai.ts`, `packages/shared/src/schemas/ai.schema.ts`).
+- Extended `server/src/config/env.ts` and `.env.example` with `AI_FALLBACK_ENABLED`, `AI_MAX_RETRIES`, `AI_RETRY_BASE_DELAY_MS`, `GEMINI_TIMEOUT_MS`, `OLLAMA_ENABLED` (`false` default), and `OLLAMA_TIMEOUT_MS`, and updated default `GEMINI_MODEL` to `gemini-3.5-flash-lite` after live API discovery showed `gemini-2.5-flash` returning `404 NOT_FOUND` on `generateContent` for new API keys.
+- Implemented `server/src/services/ai/`:
+  - `GeminiProvider` using `@google/genai` (`generateContent`, `responseJsonSchema`, `models.get`, timeout + abort signals).
+  - `OllamaProvider` using `/api/chat` and `/api/tags` with no automatic model downloads.
+  - `AiGenerationService` & `createAiProviderRegistry` handling bounded jittered retries, eligible fallback, Zod structured validation (`z.toJSONSchema`), normalized `AiProviderError` classification, null-preserving token usage, and secret-scrubbed telemetry.
+- Added authenticated `GET /api/v1/ai/health` (`server/src/modules/ai/`) and the "AI Generation Providers" card in `client/src/app/settings/page.tsx`.
+- Left Part 6 `server/src/services/rag/` embeddings and Qdrant retrieval untouched.
+
+### Verification
+
+- Added `server/tests/ai-providers.test.ts` (mocked Gemini/Ollama unit & orchestration suite) and `server/tests/ai-health-api.test.ts` (authenticated `/api/v1/ai/health` test); isolated `server/tests/setup.ts` (`GEMINI_API_KEY=""`, `OLLAMA_ENABLED="false"`).
+- Executed optional live Gemini smoke test with `gemini-3.5-flash-lite`: `healthCheck` (`443 ms`), `generate` (`GEMINI_SMOKE_OK`, 14 in / 7 out tokens), and `generateStructured` (`{ ok: true, status: "ready" }`, 17 in / 11 out tokens) passed.
+- Verified `pnpm format && pnpm format:check`, `pnpm db:validate`, `prisma migrate status`, `pnpm typecheck`, `pnpm lint`, `pnpm build`, and `pnpm test` (`14` files, `62` tests passed).
+- Updated `README.md`, `docs/architecture/ai-providers.md`, `docs/architecture/system-overview.md`, `docs/architecture/technical-decisions.md`, `docs/api/README.md`, `docs/development/local-setup.md`, `docs/PROJECT_STATUS.md`, and `docs/DEVELOPMENT_LOG.md`.
+- Part 8 has not been started and awaits explicit user approval.

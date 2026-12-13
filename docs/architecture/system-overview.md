@@ -10,6 +10,7 @@ RepoSentinel is a repository intelligence and software quality platform designed
 - **Part 4:** Tree-sitter AST parsing (`web-tree-sitter` WASM), symbol & import/export extraction, deterministic dependency resolution, Tarjan SCC cycle detection, directed dependency graph & impact analysis, and interactive Code Intelligence UI.
 - **Part 5:** Static analysis & security intelligence (local Semgrep CLI wrapper, deterministic masked secret detection, OSV.dev lockfile CVE scanning, AST complexity & duplicate code quality metrics, unified findings model, and Security/Quality dashboards).
 - **Part 6:** Repository-aware RAG retrieval foundation (AST-aware code chunking, local CPU `Xenova/all-MiniLM-L6-v2` 384-d embeddings, shared Qdrant collection with repository filtering, incremental content-hash indexing, and RRF hybrid search).
+- **Part 7:** Provider-independent AI generation abstraction (`@google/genai` Gemini primary + optional Ollama fallback, bounded jittered retries, Zod structured output validation, normalized error/token telemetry, and authenticated `GET /api/v1/ai/health`).
 
 ## 2. High-Level Component Diagram
 

@@ -2,15 +2,15 @@
 
 RepoSentinel is an AI-powered repository intelligence and software quality analysis platform. It is designed to parse source-code repositories with AST/Tree-sitter, build dependency graphs, detect bugs and security risks, support repository-aware RAG conversations with file and line citations, perform code reviews, analyze change impact, and generate technical reports.
 
-> **Current Phase:** Part 6 — Repository-Aware RAG, Local Embeddings & Qdrant Indexing.
+> **Current Phase:** Part 7 — AI Provider Integration & LLM Abstraction (Gemini primary + optional Ollama fallback).
 
 ## Technology Stack
 
 - **Monorepo:** `pnpm` workspaces (`client`, `server`, `packages/shared`)
 - **Frontend:** Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS v4, shadcn/ui, `lucide-react`, React Hook Form, Zod, TanStack Query, `@xyflow/react`
-- **Backend:** Node.js (`>=20.9`), Express.js 5, TypeScript, Prisma ORM, BullMQ, `web-tree-sitter`, `tree-sitter-wasms`, `@huggingface/transformers`, `@qdrant/js-client-rest`, Multer, yauzl, Zod
+- **Backend:** Node.js (`>=20.9`), Express.js 5, TypeScript, Prisma ORM, BullMQ, `@google/genai`, `web-tree-sitter`, `tree-sitter-wasms`, `@huggingface/transformers`, `@qdrant/js-client-rest`, Multer, yauzl, Zod
 - **Infrastructure (Docker Compose):** PostgreSQL 16, Redis 7 (`noeviction` for BullMQ), Qdrant
-- **Local AI (Host, later phases):** Google Gemini API (primary) + Ollama (local fallback)
+- **AI Providers (Part 7):** Google Gemini API via `@google/genai` (primary) + optional Ollama HTTP inference (fallback); local `Xenova/all-MiniLM-L6-v2` remains dedicated to RAG embeddings
 
 ## Directory Structure
 
@@ -30,9 +30,9 @@ RepoSentinel/
 │   └── src/
 │       ├── config/          # Env validation & Prisma client
 │       ├── middleware/      # Auth, validation, rate-limit, error handlers
-│       ├── modules/         # /api/v1 modules (health, auth, repositories, code-intelligence, security-analysis, rag)
+│       ├── modules/         # /api/v1 modules (health, auth, repositories, code-intelligence, security-analysis, rag, ai)
 │       ├── queues/          # BullMQ Redis queue producers (ingestion, code intel, security scan, rag indexing)
-│       ├── services/        # Ingestion, ZIP safety, Code Intelligence, Security & Quality, RAG (chunking/embeddings/Qdrant)
+│       ├── services/        # Ingestion, ZIP safety, Code Intelligence, Security & Quality, RAG, AI providers (Gemini/Ollama)
 │       ├── utils/           # Logger, AppError, passwords, JWTs, cookies
 │       ├── workers/         # BullMQ workers for ingestion, code intel, security scans, and RAG indexing
 │       ├── app.ts           # Express app factory (testable independently)
@@ -140,5 +140,8 @@ RepoSentinel/
 
 - [Local Setup Guide](docs/development/local-setup.md)
 - [System Architecture Overview](docs/architecture/system-overview.md)
+- [AI Provider Architecture](docs/architecture/ai-providers.md)
 - [Technical Decisions](docs/architecture/technical-decisions.md)
 - [API Reference](docs/api/README.md)
+- [Project Status](docs/PROJECT_STATUS.md)
+- [Development Log](docs/DEVELOPMENT_LOG.md)

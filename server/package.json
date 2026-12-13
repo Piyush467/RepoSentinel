@@ -20,6 +20,7 @@
     "db:studio": "node scripts/prisma-cli.mjs studio"
   },
   "dependencies": {
+    "@google/genai": "^3.9.0",
     "@huggingface/transformers": "^4.3.2",
     "@prisma/client": "^6.19.3",
     "@qdrant/js-client-rest": "^1.20.0",

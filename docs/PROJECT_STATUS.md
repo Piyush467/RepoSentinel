@@ -1,18 +1,19 @@
 # RepoSentinel Project Status
 
-> Last verified: 2026-12-13 (Part 6 verified; Part 7 not started)
+> Last verified: 2026-12-13 (Part 7 verified; Part 8 not started)
 
 ## Phase Summary
 
-| Phase  | Scope                                                                                                                                                                                                                                           | Status                          |
-| ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
-| Part 1 | Monorepo (`client`, `server`, `packages/shared`), Express 5, Next.js 16, Docker Compose (PostgreSQL 16, Redis 7, Qdrant)                                                                                                                        | Complete                        |
-| Part 2 | Cookie-based JWT + rotating refresh token authentication, RBAC, rate limiting                                                                                                                                                                   | Complete                        |
-| Part 3 | Asynchronous repository ingestion (ZIP upload + public GitHub import), archive safety, file discovery                                                                                                                                           | Complete                        |
-| Part 4 | Tree-sitter AST parsing (`web-tree-sitter` WASM), symbol extraction, dependency resolution, Tarjan SCC cycle detection, dependency graph & impact UI                                                                                            | Complete                        |
-| Part 5 | Static security & quality intelligence (Semgrep CLI wrapper, masked secret scanner, OSV.dev lockfile CVEs, AST complexity/duplicate metrics, triage API & dashboards)                                                                           | Complete                        |
-| Part 6 | Repository-aware RAG foundation (AST-aware chunking, sensitive-content filtering, local CPU `Xenova/all-MiniLM-L6-v2` 384-d embeddings, Qdrant vector storage, incremental indexing, RRF hybrid search, `/ai-assistant` & repository detail UI) | Complete & Verified             |
-| Part 7 | Hybrid AI assistant / LLM reasoning layer (Gemini primary + Ollama fallback)                                                                                                                                                                    | Not Started (awaiting approval) |
+| Phase  | Scope                                                                                                                                                                                                                                                                 | Status                          |
+| ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| Part 1 | Monorepo (`client`, `server`, `packages/shared`), Express 5, Next.js 16, Docker Compose (PostgreSQL 16, Redis 7, Qdrant)                                                                                                                                              | Complete                        |
+| Part 2 | Cookie-based JWT + rotating refresh token authentication, RBAC, rate limiting                                                                                                                                                                                         | Complete                        |
+| Part 3 | Asynchronous repository ingestion (ZIP upload + public GitHub import), archive safety, file discovery                                                                                                                                                                 | Complete                        |
+| Part 4 | Tree-sitter AST parsing (`web-tree-sitter` WASM), symbol extraction, dependency resolution, Tarjan SCC cycle detection, dependency graph & impact UI                                                                                                                  | Complete                        |
+| Part 5 | Static security & quality intelligence (Semgrep CLI wrapper, masked secret scanner, OSV.dev lockfile CVEs, AST complexity/duplicate metrics, triage API & dashboards)                                                                                                 | Complete                        |
+| Part 6 | Repository-aware RAG foundation (AST-aware chunking, sensitive-content filtering, local CPU `Xenova/all-MiniLM-L6-v2` 384-d embeddings, Qdrant vector storage, incremental indexing, RRF hybrid search, `/ai-assistant` & repository detail UI)                       | Complete & Verified             |
+| Part 7 | AI provider abstraction & LLM integration (`@google/genai` Gemini primary + optional Ollama fallback, bounded jittered retries, Zod structured output validation, normalized errors/tokens/telemetry, authenticated `/api/v1/ai/health`, Settings provider status UI) | Complete & Verified             |
+| Part 8 | Repository conversational assistant / RAG synthesis & advanced AI workflows                                                                                                                                                                                           | Not Started (awaiting approval) |
 
 ## Verified Part 6 Inventory
 
@@ -61,4 +62,28 @@
 
 - Hardware profile defaults target Dell Latitude E7470 (Intel i5 6th gen, 8 GB RAM, CPU-only): `RAG_WORKER_CONCURRENCY=1`, `EMBEDDING_BATCH_SIZE=8`, singleton `q8` MiniLM model.
 - Only known secret/file patterns in `sensitive-filter.service.ts` and `secret-scanner.service.ts` are excluded/redacted; custom credential formats outside those rules are not guaranteed redacted.
-- Hybrid RAG retrieval and chunk search are complete; LLM answer generation (Gemini / Ollama) is intentionally deferred to Part 7.
+- Hybrid RAG retrieval and chunk search are complete in Part 6; conversational RAG synthesis belongs to Part 8.
+
+## Verified Part 7 Inventory
+
+### Shared Contracts, Environment & API
+
+- `packages/shared/src/types/ai.ts` & `packages/shared/src/schemas/ai.schema.ts`: `AiProviderName`, `AiProviderHealthStatus`, `AiHealthSummaryPayload`, `aiHealthResponseSchema`.
+- `server/src/config/env.ts` & `.env.example`: `AI_PRIMARY_PROVIDER`, `AI_FALLBACK_PROVIDER`, `AI_FALLBACK_ENABLED`, `AI_MAX_RETRIES`, `AI_RETRY_BASE_DELAY_MS`, `GEMINI_API_KEY`, `GEMINI_MODEL` (`gemini-3.5-flash-lite`), `GEMINI_TIMEOUT_MS`, `OLLAMA_ENABLED` (`false` default), `OLLAMA_BASE_URL`, `OLLAMA_MODEL`, `OLLAMA_TIMEOUT_MS`.
+- `server/src/modules/ai/`: authenticated `GET /api/v1/ai/health` returning sanitized provider readiness without keys, URLs, prompts, or stack traces.
+- `client/src/hooks/use-ai-health.ts`, `client/src/lib/api-client.ts`, `client/src/app/settings/page.tsx`: "AI Generation Providers" status panel for authenticated users.
+
+### Provider Abstraction (`server/src/services/ai/`)
+
+- `interfaces/ai-provider.interface.ts`: shared `AiProvider` contract (`generate`, `generateStructured`, `healthCheck`), `AiTokenUsage`, and `AiProviderTelemetry`.
+- `providers/gemini.provider.ts`: official `@google/genai` (`GoogleGenAI`) integration supporting `generateContent`, `responseMimeType: "application/json"` + `responseJsonSchema`, `AbortSignal` + `httpOptions.timeout`, and `models.get` health checks.
+- `providers/ollama.provider.ts`: optional Ollama REST (`/api/chat`, `/api/tags`) integration with missing-model detection, zero automatic downloads, and JSON schema `format` support.
+- `factory/provider-factory.ts` & `services/ai-generation.service.ts`: configurable primary/fallback orchestration, bounded exponential backoff with jitter on retryable transient errors, strict non-retry/non-fallback on `AUTH_ERROR`, `INVALID_REQUEST`, `MALFORMED_OUTPUT`, and `UNSUPPORTED`, and secret-scrubbing telemetry.
+- `utils/ai-error.ts`, `utils/retry.ts`, `utils/structured-output.ts`, `utils/token-usage.ts`: normalized `AiProviderError`, Zod-to-JSON-Schema (`z.toJSONSchema`) validation, and null-preserving token normalization.
+- Part 6 `server/src/services/rag/` local MiniLM embeddings and Qdrant retrieval remain completely separate and unmodified.
+
+### Part 7 Verification Summary
+
+- `pnpm test` passes 14 test files / 62 tests (including `tests/ai-providers.test.ts` and `tests/ai-health-api.test.ts`, with `tests/setup.ts` clearing `GEMINI_API_KEY` and disabling Ollama so external credentials are never required).
+- Optional live Gemini smoke test executed separately against `gemini-3.5-flash-lite`: `healthCheck()` (`healthy`, 443 ms), `generate()` (`GEMINI_SMOKE_OK`, 21 total tokens), and `generateStructured()` (`{ ok: true, status: "ready" }`, 28 total tokens) all succeeded.
+- Real Ollama live inference was not run because Ollama is not running on the host (`OLLAMA_ENABLED=false`).

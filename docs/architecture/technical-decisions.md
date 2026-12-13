@@ -151,3 +151,8 @@
 
 - **Decision:** Prioritize functions/methods/classes/interfaces over raw line splits, exclude `.env`/key/private-key files while redacting inline detected credential lines (`[REDACTED_CREDENTIAL_LINE]`), skip unchanged chunks matching `(qdrantPointId, contentHash)`, and fuse Qdrant + PostgreSQL lexical results with Reciprocal Rank Fusion ($k=60$).
 - **Rationale:** Preserves intact semantic units and exact `startLine`–`endLine` citations, ensures raw secrets never enter Qdrant, avoids re-embedding unchanged files, and pairs natural-language recall with exact symbol/filename matching.
+
+### 27. Official `@google/genai` SDK + Optional Ollama Fallback Separated from Embeddings
+
+- **Decision:** Implement LLM generation behind a provider-neutral `AiProvider` interface (`generate`, `generateStructured`, `healthCheck`) using `@google/genai` (`gemini-3.5-flash-lite` default) as primary and optional local Ollama (`OLLAMA_ENABLED=false` default) as fallback, with Zod-validated JSON schemas (`z.toJSONSchema`), bounded jittered retries, and strict non-fallback on auth/invalid-request/malformed-output errors.
+- **Rationale:** Keeps AI credentials server-side, avoids pulling large local models onto an 8 GB RAM laptop automatically, prevents retry storms or silent fallbacks on invalid credentials/requests, and keeps Part 6's local MiniLM embedding pipeline completely independent.

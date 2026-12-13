@@ -363,6 +363,16 @@ Returns local embedding model initialization status (`EMBEDDING_PROVIDER`, `EMBE
 
 ---
 
+## AI Provider Health Endpoint (Authenticated)
+
+### `GET /api/v1/ai/health`
+
+Returns sanitized readiness metadata for configured LLM generation providers (`gemini`, `ollama`), including `primaryProvider`, `fallbackProvider`, `fallbackEnabled`, `overallStatus` (`ready | degraded | unavailable`), per-provider `status` (`healthy | unconfigured | disabled | unavailable | degraded`), `modelName`, `reachable`, `modelAvailable`, and `latencyMs`.
+
+> **Security Guarantee:** Requires a valid authenticated session cookie (`401` otherwise). Never returns API keys, credentials, base URLs, raw prompts, or stack traces.
+
+---
+
 ## Error Envelope
 
 Unmatched routes and server/validation errors return a consistent JSON structure:

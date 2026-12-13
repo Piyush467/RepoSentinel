@@ -29,3 +29,5 @@ process.env.SECURITY_ANALYSIS_QUEUE_NAME = "security-analysis-test";
 process.env.RAG_QUEUE_NAME = "rag-indexing-test";
 process.env.QDRANT_COLLECTION_NAME = "reposentinel_chunks_test";
 process.env.REPOSITORY_STORAGE_PATH = "/tmp/reposentinel-test-storage";
+process.env.GEMINI_API_KEY = "";
+process.env.OLLAMA_ENABLED = "false";

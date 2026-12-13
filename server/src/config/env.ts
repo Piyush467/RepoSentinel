@@ -25,15 +25,22 @@ const optionalUrlSchema = z.preprocess(
   z.string().url().optional(),
 );
 
-const booleanFlagSchema = z.preprocess((value) => {
-  if (typeof value === "boolean") return value;
-  if (typeof value === "string") {
-    const normalized = value.trim().toLowerCase();
-    if (normalized === "false" || normalized === "0" || normalized === "no") return false;
-    if (normalized === "true" || normalized === "1" || normalized === "yes") return true;
-  }
-  return undefined;
-}, z.boolean().default(true));
+function createBooleanFlagSchema(defaultValue: boolean) {
+  return z.preprocess((value) => {
+    if (typeof value === "boolean") return value;
+    if (typeof value === "string") {
+      const normalized = value.trim().toLowerCase();
+      if (normalized === "false" || normalized === "0" || normalized === "no") return false;
+      if (normalized === "true" || normalized === "1" || normalized === "yes") return true;
+    }
+    return undefined;
+  }, z.boolean().default(defaultValue));
+}
+
+const optionalTrimmedStringSchema = z.preprocess(
+  (value) => (typeof value === "string" ? value.trim() : value),
+  z.string().optional().default(""),
+);
 
 const envSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
@@ -77,13 +84,19 @@ const envSchema = z.object({
   RAG_MAX_CHUNK_CHARS: z.coerce.number().int().min(400).max(8000).default(1800),
   RAG_CHUNK_OVERLAP_LINES: z.coerce.number().int().min(0).max(30).default(5),
   RAG_MIN_RELEVANCE_SCORE: z.coerce.number().min(0).max(1).default(0.2),
-  START_EMBEDDED_WORKER: booleanFlagSchema,
+  START_EMBEDDED_WORKER: createBooleanFlagSchema(true),
   AI_PRIMARY_PROVIDER: z.enum(["gemini", "ollama"]).default("gemini"),
   AI_FALLBACK_PROVIDER: z.enum(["gemini", "ollama"]).default("ollama"),
-  GEMINI_API_KEY: z.string().optional().default(""),
-  GEMINI_MODEL: z.string().optional().default("gemini-2.5-flash"),
+  AI_FALLBACK_ENABLED: createBooleanFlagSchema(true),
+  AI_MAX_RETRIES: z.coerce.number().int().min(0).max(5).default(2),
+  AI_RETRY_BASE_DELAY_MS: z.coerce.number().int().min(100).max(10_000).default(500),
+  GEMINI_API_KEY: optionalTrimmedStringSchema,
+  GEMINI_MODEL: z.string().trim().min(1).default("gemini-3.5-flash-lite"),
+  GEMINI_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120_000).default(30_000),
+  OLLAMA_ENABLED: createBooleanFlagSchema(false),
   OLLAMA_BASE_URL: optionalUrlSchema.default("http://localhost:11434"),
-  OLLAMA_MODEL: z.string().optional().default("qwen2.5-coder:7b"),
+  OLLAMA_MODEL: z.string().trim().min(1).default("qwen2.5-coder:7b"),
+  OLLAMA_TIMEOUT_MS: z.coerce.number().int().min(1000).max(180_000).default(45_000),
 });
 
 function resolveStorageRoot(configuredPath: string): string {
@@ -108,8 +121,8 @@ function resolveStorageRoot(configuredPath: string): string {
   return resolved;
 }
 
-function parseEnvironment() {
-  const parsed = envSchema.safeParse(process.env);
+export function parseEnvironment(rawEnv: NodeJS.ProcessEnv = process.env) {
+  const parsed = envSchema.safeParse(rawEnv);
 
   if (!parsed.success) {
     const formattedIssues = parsed.error.issues

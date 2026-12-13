@@ -1,4 +1,5 @@
 import {
+  aiHealthResponseSchema,
   authResponseSchema,
   changePasswordResponseSchema,
   chunksListResponseSchema,
@@ -31,6 +32,7 @@ import {
   triggerCodeIntelligenceResponseSchema,
   triggerIndexingResponseSchema,
   triggerScanResponseSchema,
+  type AiHealthSummaryPayload,
   type ChangePasswordInput,
   type ChunksQuery,
   type CircularDependenciesPayload,
@@ -1327,6 +1329,30 @@ export async function fetchRepositoryChunks(
   const parsed = chunksListResponseSchema.safeParse(rawBody);
   if (!parsed.success) {
     throw new ApiClientError("Unexpected response shape from GET /chunks", response.status);
+  }
+
+  return parsed.data.data;
+}
+
+export async function fetchAiHealth(signal?: AbortSignal): Promise<AiHealthSummaryPayload> {
+  const response = await fetchWithAuthRefresh(
+    `${getApiBaseUrl()}/ai/health`,
+    {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      signal,
+    },
+    true,
+  );
+
+  if (!response.ok) {
+    throw await parseErrorResponse(response, "Failed to fetch AI provider health");
+  }
+
+  const rawBody: unknown = await response.json().catch(() => null);
+  const parsed = aiHealthResponseSchema.safeParse(rawBody);
+  if (!parsed.success) {
+    throw new ApiClientError("Unexpected response shape from GET /ai/health", response.status);
   }
 
   return parsed.data.data;

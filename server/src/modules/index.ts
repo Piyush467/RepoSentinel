@@ -1,5 +1,6 @@
 import { Router } from "express";
 import type { AuthRateLimitOptions } from "../middleware/index.js";
+import { createAiRouter } from "./ai/ai.routes.js";
 import { createAuthRouter } from "./auth/auth.routes.js";
 import { healthRouter } from "./health/health.routes.js";
 import { createRepositoriesRouter } from "./repositories/repositories.routes.js";
@@ -14,6 +15,7 @@ export function createApiV1Router(options?: ApiRouterOptions): Router {
   router.use("/health", healthRouter);
   router.use("/auth", createAuthRouter(options?.authRateLimitOptions));
   router.use("/repositories", createRepositoriesRouter());
+  router.use("/ai", createAiRouter());
 
   return router;
 }

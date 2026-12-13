@@ -73,8 +73,20 @@ node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
 - `RAG_MIN_RELEVANCE_SCORE`: `0.2`
 - `START_EMBEDDED_WORKER`: `true` (set `false` when running `pnpm dev:worker` separately)
 - `TEST_DATABASE_URL`: `postgresql://reposentinel:reposentinel_dev_password@localhost:5432/reposentinel_test?schema=public`
+- `AI_PRIMARY_PROVIDER`: `gemini` (`gemini` or `ollama`)
+- `AI_FALLBACK_PROVIDER`: `ollama` (`gemini` or `ollama`)
+- `AI_FALLBACK_ENABLED`: `true` (set `false` to disable automatic fallback on eligible primary failures)
+- `AI_MAX_RETRIES`: `2` (bounded transient retry count `0..5`)
+- `AI_RETRY_BASE_DELAY_MS`: `500` (exponential backoff base delay with jitter)
+- `GEMINI_API_KEY`: Optional server-side Google AI Studio API key (never expose to frontend or commit)
+- `GEMINI_MODEL`: `gemini-3.5-flash-lite` (configurable Gemini model identifier)
+- `GEMINI_TIMEOUT_MS`: `30000` (request timeout in milliseconds)
+- `OLLAMA_ENABLED`: `false` (keep disabled on 8 GB RAM unless running local Ollama intentionally)
+- `OLLAMA_BASE_URL`: `http://localhost:11434`
+- `OLLAMA_MODEL`: `qwen2.5-coder:7b`
+- `OLLAMA_TIMEOUT_MS`: `45000`
 
-No paid API keys or GitHub tokens are required (`GEMINI_API_KEY` may remain empty).
+No paid API keys or GitHub tokens are required (`GEMINI_API_KEY` may remain empty for local development and automated tests).
 
 ## 4. Start Docker Infrastructure
 
@@ -158,6 +170,14 @@ If Semgrep is not installed, scans continue cleanly with `semgrepStatus = SKIPPE
 
 - The local embedding model `Xenova/all-MiniLM-L6-v2` (`dtype: q8`, `384` dimensions) downloads once (~23 MB ONNX + tokenizer JSON files) into `EMBEDDING_CACHE_DIR` (`./storage/models`) via IPv4-safe HTTPS requests and is reused across runs without a GPU.
 - Once cached inside `./storage/models`, local embedding inference works completely offline. If the model has not yet been downloaded and the machine is offline, indexing/semantic search returns an explicit initialization error without substituting fake vectors.
+
+### AI Providers: Gemini & Optional Ollama Fallback (Part 7)
+
+- **Configure Gemini (primary):** Set `GEMINI_API_KEY` in root `.env` (keep `AI_PRIMARY_PROVIDER=gemini` and `GEMINI_MODEL=gemini-3.5-flash-lite`). Never commit `.env` or place API keys in documentation or client code.
+- **Enable Ollama (optional local fallback):** Ensure Ollama is installed and running on the host (`http://localhost:11434`), manually pull a model suited for your RAM (`ollama pull qwen2.5-coder:7b` or a smaller quantized tag for 8 GB RAM), and set `OLLAMA_ENABLED=true` in `.env`. RepoSentinel never auto-downloads Ollama models.
+- **Fallback behavior:** Transient failures, rate limits, quota exhaustion, timeouts, and missing models on the primary provider fall back to the configured secondary provider when `AI_FALLBACK_ENABLED=true` and the fallback provider is enabled/configured. Authentication errors (`AUTH_ERROR`), invalid requests (`INVALID_REQUEST`), and malformed outputs never trigger fallback.
+- **Verify provider health:** Sign in to the web UI and open `/settings` ("AI Generation Providers"), or query `GET /api/v1/ai/health` with an authenticated session cookie.
+- **Free-tier & quota notes:** Gemini AI Studio free-tier keys enforce per-project RPM/TPM/RPD caps, and older model aliases (such as `gemini-2.5-flash`) may return `404 NOT_FOUND` on newer projects. Automated `pnpm test` mocks all external LLM calls and clears `GEMINI_API_KEY` / disables Ollama in `server/tests/setup.ts` so credentials are never required to run tests.
 
 ## 8. Archive Safety & Known Limitations (Parts 3–6)
 
