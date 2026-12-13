@@ -25,7 +25,7 @@ const OAUTH_STATE_TTL_MS = 10 * 60 * 1000;
 const installationTokenCache = new Map<number, { token: string; expiresAtMs: number }>();
 
 const githubOAuthTokenResponseSchema = z.object({
-  access_token: z.string().min(1),
+  access_token: z.string().min(1).optional(),
   token_type: z.string().optional(),
   scope: z.string().optional(),
   expires_in: z.number().int().positive().optional(),
@@ -322,6 +322,18 @@ export async function completeGitHubOAuthCallback(
   }
 
   const tokenData = parsedToken.data;
+  if (tokenData.error || !tokenData.access_token) {
+    throw new AppError({
+      message:
+        tokenData.error_description ??
+        (tokenData.error
+          ? `GitHub OAuth authorization error: ${tokenData.error}`
+          : "GitHub OAuth token response did not contain an access token."),
+      statusCode: 400,
+      code: "GITHUB_OAUTH_EXCHANGE_FAILED",
+    });
+  }
+
   const userRes = await githubRequestJson<unknown>("https://api.github.com/user", {
     method: "GET",
     token: tokenData.access_token,
@@ -499,7 +511,10 @@ export async function disconnectGitHubAccountForUser(
   return { disconnected: true };
 }
 
-export async function getDecryptedUserAccessToken(userId: string): Promise<{
+export async function getDecryptedUserAccessToken(
+  userId: string,
+  options: { fetchImpl?: FetchLike } = {},
+): Promise<{
   connectionId: string;
   token: string;
 }> {
@@ -521,6 +536,91 @@ export async function getDecryptedUserAccessToken(userId: string): Promise<{
     });
   }
 
+  const aad = `github-token:${userId}`;
+  const isNearExpiry =
+    connection.tokenExpiresAt !== null &&
+    connection.tokenExpiresAt.getTime() - Date.now() <= 120_000;
+
+  if (
+    isNearExpiry &&
+    connection.refreshTokenCiphertext &&
+    connection.refreshTokenIv &&
+    connection.refreshTokenAuthTag &&
+    isGitHubOAuthConfigured()
+  ) {
+    try {
+      const refreshToken = decryptGitHubSecret(
+        {
+          ciphertext: connection.refreshTokenCiphertext,
+          iv: connection.refreshTokenIv,
+          authTag: connection.refreshTokenAuthTag,
+          keyVersion: connection.tokenKeyVersion,
+        },
+        aad,
+      );
+
+      const refreshedRes = await githubRequestJson<unknown>(
+        "https://github.com/login/oauth/access_token",
+        {
+          method: "POST",
+          fetchImpl: options.fetchImpl,
+          headers: { Accept: "application/json" },
+          body: {
+            client_id: env.GITHUB_CLIENT_ID!,
+            client_secret: env.GITHUB_CLIENT_SECRET!,
+            grant_type: "refresh_token",
+            refresh_token: refreshToken,
+          },
+          maxRetries: 0,
+        },
+      );
+
+      const parsedRefreshed = githubOAuthTokenResponseSchema.safeParse(refreshedRes.data);
+      if (
+        parsedRefreshed.success &&
+        parsedRefreshed.data.access_token &&
+        !parsedRefreshed.data.error
+      ) {
+        const nextAccess = encryptGitHubSecret(parsedRefreshed.data.access_token, aad);
+        const nextRefresh = parsedRefreshed.data.refresh_token
+          ? encryptGitHubSecret(parsedRefreshed.data.refresh_token, aad)
+          : null;
+
+        await prisma.gitHubConnection.update({
+          where: { id: connection.id },
+          data: {
+            accessTokenCiphertext: nextAccess.ciphertext,
+            accessTokenIv: nextAccess.iv,
+            accessTokenAuthTag: nextAccess.authTag,
+            ...(nextRefresh
+              ? {
+                  refreshTokenCiphertext: nextRefresh.ciphertext,
+                  refreshTokenIv: nextRefresh.iv,
+                  refreshTokenAuthTag: nextRefresh.authTag,
+                }
+              : {}),
+            tokenKeyVersion: nextAccess.keyVersion,
+            tokenExpiresAt: parsedRefreshed.data.expires_in
+              ? new Date(Date.now() + parsedRefreshed.data.expires_in * 1000)
+              : null,
+            refreshTokenExpiresAt: parsedRefreshed.data.refresh_token_expires_in
+              ? new Date(Date.now() + parsedRefreshed.data.refresh_token_expires_in * 1000)
+              : connection.refreshTokenExpiresAt,
+            lastValidatedAt: new Date(),
+            errorMessage: null,
+          },
+        });
+
+        return { connectionId: connection.id, token: parsedRefreshed.data.access_token };
+      }
+    } catch (refreshError) {
+      logger.warn("GitHub OAuth token refresh failed; falling back to existing token or re-auth", {
+        userId,
+        reason: refreshError instanceof Error ? refreshError.message : String(refreshError),
+      });
+    }
+  }
+
   const token = decryptGitHubSecret(
     {
       ciphertext: connection.accessTokenCiphertext,
@@ -528,7 +628,7 @@ export async function getDecryptedUserAccessToken(userId: string): Promise<{
       authTag: connection.accessTokenAuthTag,
       keyVersion: connection.tokenKeyVersion,
     },
-    `github-token:${userId}`,
+    aad,
   );
 
   return { connectionId: connection.id, token };

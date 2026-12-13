@@ -138,4 +138,20 @@
 - Refactored `repository-pull-requests-view.tsx` derived automation/selection state out of `useEffect` hooks to satisfy React Compiler ESLint rules (`react-hooks/set-state-in-effect`).
 - Ran `pnpm format && pnpm format:check`, `pnpm db:validate`, `prisma migrate status` (`11` migrations, up to date), `pnpm typecheck`, `pnpm lint`, `pnpm build`, and `pnpm test` (`23` test files, `93` tests passed).
 - Live GitHub API/webhook end-to-end execution remains blocked without live GitHub OAuth/App/webhook credentials in `.env`; documented setup requirements in `docs/development/github-integration.md`, `README.md`, and `docs/api/README.md`.
-- Part 12 has not been started and awaits explicit user approval.
+
+## 2026-12-14 — Part 12: Final Testing, Optimization, Security Audit & Finalization
+
+### Audit & Hardening Changes
+
+- Isolated `GITHUB_APP_ID`, `GITHUB_APP_SLUG`, and `GITHUB_APP_PRIVATE_KEY` in `server/tests/setup.ts` so test runs remain deterministic even when live `.env` contains real GitHub App credentials.
+- Fixed GitHub OAuth HTTP 200 error payload surfacing (`error_description`) and added automatic `refresh_token` rotation inside `getDecryptedUserAccessToken` (`server/src/services/github/github-oauth.service.ts`).
+- Updated `connectGitHubRepoToRepository` (`server/src/services/github/github-sync.service.ts`) to automatically match an active owned `GitHubInstallation` by owner login when linking repositories manually.
+- Added a `120 req/min` IP rate limiter onto `POST /api/v1/github/webhooks` (`server/src/modules/github/github.routes.ts`), strengthened `redirectPath` open-redirect guards (`packages/shared/src/schemas/github.schema.ts`), and extended `server/src/utils/logger.ts` redaction for Gemini keys (`AIza...`), Stripe-format keys, and PEM private keys.
+- Wrapped GitHub PR page actions (`Sync`, `Unlink`, `Run AI PR Review`, `Cancel`, `Refresh Live Preview`) in explicit `try/catch` UI error handlers (`client/src/features/github/repository-pull-requests-view.tsx`) and removed unused Part 1 scaffolding (`client/src/features/placeholders/module-placeholder.tsx`).
+- Added regression test coverage in `server/tests/github-crypto-oauth.test.ts` (now `6` tests) verifying OAuth HTTP 200 error handling, expired token refresh, and open-redirect blocking.
+
+### Verification & Documentation Deliverables
+
+- Executed `pnpm audit` (identified `10` transitive advisories in upstream `prisma`/`@qdrant/js-client-rest`, zero critical advisories, zero runtime exploit paths).
+- Verified `docker compose -f infrastructure/docker-compose.yml config --quiet` (3 healthy containers capped at `1.2 GB` combined), `pnpm format && pnpm format:check`, `pnpm db:validate`, `prisma migrate status` (`11` migrations, up to date), `pnpm typecheck`, `pnpm lint`, `pnpm build` (16 Next.js routes), and `pnpm test` (`23` test files, `94` tests passed).
+- Created `docs/FINAL_AUDIT_REPORT.md`, `docs/SECURITY_AUDIT.md`, `docs/TESTING_REPORT.md`, `docs/DEPLOYMENT_GUIDE.md`, and `docs/DEMO_GUIDE.md`, and updated `docs/PROJECT_STATUS.md`, `docs/DEVELOPMENT_LOG.md`, and `README.md`.

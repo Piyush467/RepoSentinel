@@ -203,6 +203,66 @@ export function RepositoryPullRequestsView({ repositoryId }: { repositoryId: str
     }
   }
 
+  async function handleSyncMetadata() {
+    setBannerError(null);
+    setBannerNotice(null);
+    try {
+      const updated = await syncMutation.mutateAsync(false);
+      setBannerNotice(`Synchronized GitHub metadata for ${updated.fullName}.`);
+    } catch (err) {
+      setBannerError(
+        err instanceof ApiClientError ? err.message : "Failed to sync GitHub repository metadata.",
+      );
+    }
+  }
+
+  async function handleDisconnectLink() {
+    setBannerError(null);
+    setBannerNotice(null);
+    try {
+      await disconnectLinkMutation.mutateAsync();
+      setBannerNotice("Unlinked GitHub repository integration.");
+    } catch (err) {
+      setBannerError(
+        err instanceof ApiClientError ? err.message : "Failed to unlink GitHub repository.",
+      );
+    }
+  }
+
+  async function handleTriggerAnalysis(prNumber: number) {
+    setBannerError(null);
+    setBannerNotice(null);
+    try {
+      await triggerAnalysisMutation.mutateAsync(prNumber);
+      setBannerNotice(`Queued AI review for PR #${prNumber}.`);
+    } catch (err) {
+      setBannerError(err instanceof ApiClientError ? err.message : "Failed to trigger PR review.");
+    }
+  }
+
+  async function handleCancelAnalysis(prNumber: number, analysisId: string) {
+    setBannerError(null);
+    setBannerNotice(null);
+    try {
+      await cancelAnalysisMutation.mutateAsync({ prNumber, analysisId });
+      setBannerNotice("Cancelled PR analysis run.");
+    } catch (err) {
+      setBannerError(err instanceof ApiClientError ? err.message : "Failed to cancel PR analysis.");
+    }
+  }
+
+  async function handleRefreshPreview(prNumber: number, analysisId: string) {
+    setBannerError(null);
+    setBannerNotice(null);
+    try {
+      await previewPublishMutation.mutateAsync({ prNumber, analysisId });
+    } catch (err) {
+      setBannerError(
+        err instanceof ApiClientError ? err.message : "Failed to refresh live PR publish preview.",
+      );
+    }
+  }
+
   if (repoQuery.isLoading || linkQuery.isLoading) {
     return <LoadingState label="Loading repository GitHub integration..." />;
   }
@@ -249,7 +309,7 @@ export function RepositoryPullRequestsView({ repositoryId }: { repositoryId: str
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={() => void syncMutation.mutateAsync(false)}
+                onClick={() => void handleSyncMetadata()}
                 disabled={syncMutation.isPending}
               >
                 <RefreshCw
@@ -261,7 +321,7 @@ export function RepositoryPullRequestsView({ repositoryId }: { repositoryId: str
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={() => void disconnectLinkMutation.mutateAsync()}
+                onClick={() => void handleDisconnectLink()}
                 disabled={disconnectLinkMutation.isPending}
               >
                 <Link2Off className="h-3.5 w-3.5 text-red-400" />
@@ -586,9 +646,7 @@ export function RepositoryPullRequestsView({ repositoryId }: { repositoryId: str
                         type="button"
                         size="sm"
                         onClick={() =>
-                          void triggerAnalysisMutation.mutateAsync(
-                            prDetailQuery.data!.pullRequest.prNumber,
-                          )
+                          void handleTriggerAnalysis(prDetailQuery.data!.pullRequest.prNumber)
                         }
                         disabled={triggerAnalysisMutation.isPending}
                       >
@@ -603,10 +661,10 @@ export function RepositoryPullRequestsView({ repositoryId }: { repositoryId: str
                             size="sm"
                             variant="outline"
                             onClick={() =>
-                              void cancelAnalysisMutation.mutateAsync({
-                                prNumber: prDetailQuery.data!.pullRequest.prNumber,
-                                analysisId: latestAnalysis.id,
-                              })
+                              void handleCancelAnalysis(
+                                prDetailQuery.data!.pullRequest.prNumber,
+                                latestAnalysis.id,
+                              )
                             }
                           >
                             <XCircle className="h-3.5 w-3.5 text-red-400" />
@@ -774,10 +832,10 @@ export function RepositoryPullRequestsView({ repositoryId }: { repositoryId: str
                                 size="sm"
                                 variant="outline"
                                 onClick={() =>
-                                  void previewPublishMutation.mutateAsync({
-                                    prNumber: prDetailQuery.data!.pullRequest.prNumber,
-                                    analysisId: latestAnalysis.id,
-                                  })
+                                  void handleRefreshPreview(
+                                    prDetailQuery.data!.pullRequest.prNumber,
+                                    latestAnalysis.id,
+                                  )
                                 }
                                 disabled={previewPublishMutation.isPending}
                               >

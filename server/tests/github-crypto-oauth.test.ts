@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { githubOAuthStartBodySchema } from "@reposentinel/shared";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { disconnectDatabase, prisma } from "../src/config/index.js";
 import {
@@ -8,6 +9,7 @@ import {
   decryptGitHubSecret,
   disconnectGitHubAccountForUser,
   encryptGitHubSecret,
+  getDecryptedUserAccessToken,
   githubRequestJson,
   redactGitHubSecrets,
   startGitHubOAuthForUser,
@@ -236,5 +238,79 @@ describe("Part 11 GitHub Security, Token Crypto, OAuth & HTTP Client", () => {
         retryDelayMs: async () => undefined,
       }),
     ).rejects.toMatchObject({ code: "GITHUB_RATE_LIMIT_EXCEEDED" });
+  });
+
+  it("refreshes expiring OAuth user tokens automatically, surfaces OAuth HTTP 200 errors, and blocks open redirects", async () => {
+    expect(githubOAuthStartBodySchema.safeParse({ redirectPath: "//evil.com" }).success).toBe(
+      false,
+    );
+    expect(githubOAuthStartBodySchema.safeParse({ redirectPath: "/\\evil.com" }).success).toBe(
+      false,
+    );
+    expect(githubOAuthStartBodySchema.safeParse({ redirectPath: "/settings" }).success).toBe(true);
+
+    // HTTP 200 OAuth error payload should surface descriptive message
+    const { authorizeUrl } = await startGitHubOAuthForUser(userBId, "/settings");
+    const badCodeState = new URL(authorizeUrl).searchParams.get("state")!;
+    await expect(
+      completeGitHubOAuthCallback(
+        userBId,
+        { code: "expired-code", state: badCodeState },
+        {
+          fetchImpl: async () =>
+            new Response(
+              JSON.stringify({
+                error: "bad_verification_code",
+                error_description: "The code passed is incorrect or expired.",
+              }),
+              { status: 200, headers: { "Content-Type": "application/json" } },
+            ),
+        },
+      ),
+    ).rejects.toMatchObject({
+      code: "GITHUB_OAUTH_EXCHANGE_FAILED",
+      message: "The code passed is incorrect or expired.",
+    });
+
+    // Near-expiry user token triggers refresh_token grant and rotates encrypted ciphertext
+    const encOld = encryptGitHubSecret(syntheticOAuthToken, `github-token:${userBId}`);
+    const encRefresh = encryptGitHubSecret(syntheticRefreshToken, `github-token:${userBId}`);
+    const refreshedToken = `${["ghu", "refreshedSyntheticToken123456"].join("_")}`;
+
+    await prisma.gitHubConnection.create({
+      data: {
+        userId: userBId,
+        githubUserId: `gh-refresh-${ts}`,
+        githubLogin: "refresh-user",
+        status: "ACTIVE",
+        scopes: ["read:user"],
+        accessTokenCiphertext: encOld.ciphertext,
+        accessTokenIv: encOld.iv,
+        accessTokenAuthTag: encOld.authTag,
+        refreshTokenCiphertext: encRefresh.ciphertext,
+        refreshTokenIv: encRefresh.iv,
+        refreshTokenAuthTag: encRefresh.authTag,
+        tokenKeyVersion: encOld.keyVersion,
+        tokenExpiresAt: new Date(Date.now() - 60_000),
+      },
+    });
+
+    const refreshed = await getDecryptedUserAccessToken(userBId, {
+      fetchImpl: async () =>
+        new Response(
+          JSON.stringify({
+            access_token: refreshedToken,
+            refresh_token: `${["ghr", "rotatedSyntheticRefresh999"].join("_")}`,
+            expires_in: 28800,
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        ),
+    });
+
+    expect(refreshed.token).toBe(refreshedToken);
+    const updatedRow = await prisma.gitHubConnection.findFirstOrThrow({
+      where: { userId: userBId, status: "ACTIVE" },
+    });
+    expect(updatedRow.tokenExpiresAt!.getTime()).toBeGreaterThan(Date.now() + 60_000);
   });
 });

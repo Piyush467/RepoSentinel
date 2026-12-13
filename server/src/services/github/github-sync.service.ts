@@ -279,9 +279,27 @@ export async function connectGitHubRepoToRepository(
     connectionId = foundInst.connectionId;
     token = await getInstallationAccessToken(foundInst.installationId, options);
   } else {
-    const oauth = await getDecryptedUserAccessToken(ownerId);
-    token = oauth.token;
-    connectionId = oauth.connectionId;
+    const autoInst = isGitHubAppConfigured()
+      ? await prisma.gitHubInstallation.findFirst({
+          where: {
+            userId: ownerId,
+            accountLogin: { equals: input.githubOwner, mode: "insensitive" },
+            deletedAt: null,
+            suspendedAt: null,
+          },
+          orderBy: { updatedAt: "desc" },
+        })
+      : null;
+
+    if (autoInst) {
+      installationRecord = { id: autoInst.id, installationId: autoInst.installationId };
+      connectionId = autoInst.connectionId;
+      token = await getInstallationAccessToken(autoInst.installationId, options);
+    } else {
+      const oauth = await getDecryptedUserAccessToken(ownerId, options);
+      token = oauth.token;
+      connectionId = oauth.connectionId;
+    }
   }
 
   const repoUrl = `https://api.github.com/repos/${encodeURIComponent(input.githubOwner)}/${encodeURIComponent(input.githubRepo)}`;

@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { rateLimit } from "express-rate-limit";
 import { authenticate } from "../../middleware/index.js";
 import {
   analyzeRepoPullRequestHandler,
@@ -22,9 +23,15 @@ import {
 
 export function createGitHubRouter(): Router {
   const router = Router();
+  const webhookRateLimiter = rateLimit({
+    windowMs: 60_000,
+    limit: 120,
+    standardHeaders: "draft-8",
+    legacyHeaders: false,
+  });
 
   // Signed GitHub webhook receiver (no user JWT required; strictly verified via HMAC SHA-256)
-  router.post("/webhooks", handleGitHubWebhookPost);
+  router.post("/webhooks", webhookRateLimiter, handleGitHubWebhookPost);
 
   // Authenticated user endpoints
   router.use(authenticate);

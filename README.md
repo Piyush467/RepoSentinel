@@ -146,3 +146,8 @@ RepoSentinel/
 - [API Reference](docs/api/README.md)
 - [Project Status](docs/PROJECT_STATUS.md)
 - [Development Log](docs/DEVELOPMENT_LOG.md)
+- [Final Audit Report](docs/FINAL_AUDIT_REPORT.md)
+- [Security Audit Report](docs/SECURITY_AUDIT.md)
+- [Testing Report](docs/TESTING_REPORT.md)
+- [Deployment Guide](docs/DEPLOYMENT_GUIDE.md)
+- [Demo & Verification Guide](docs/DEMO_GUIDE.md)

@@ -1,0 +1,60 @@
+# RepoSentinel Testing & Verification Report (Part 12)
+
+> Last verified: 2026-12-13 | Suite execution: `pnpm test` (`server/scripts/run-tests.mjs`)
+
+## 1. Execution Summary
+
+- **Command:** `pnpm test` (`node scripts/run-tests.mjs`, applying Prisma migrations onto isolated `reposentinel_test` and running `vitest run`)
+- **Result:** **23 / 23 test files passed — 94 / 94 tests passed (0 failed, 0 skipped)** in `77.92s`.
+- **Static & Build Gates:**
+  - `pnpm format && pnpm format:check` — Passed (all workspace files formatted with Prettier).
+  - `pnpm db:validate` — Passed (`prisma/schema.prisma` valid).
+  - `prisma migrate status` — `11 migrations found in prisma/migrations`, `Database schema is up to date!`.
+  - `docker compose -f infrastructure/docker-compose.yml config --quiet` — Passed; PostgreSQL, Redis, and Qdrant healthy.
+  - `pnpm typecheck` (`@reposentinel/shared`, `@reposentinel/server`, `@reposentinel/client`) — Passed (0 TypeScript errors).
+  - `pnpm lint` (`@reposentinel/shared`, `@reposentinel/client`, `@reposentinel/server`) — Passed (0 ESLint errors or warnings).
+  - `pnpm build` (`tsc` for `shared` and `server`; `next build` for `client`) — Passed (all 16 static/dynamic Next.js routes compiled cleanly).
+
+---
+
+## 2. Test Coverage Inventory (23 Files, 94 Tests)
+
+| Part       | Test File                                               | Tests | Scope Verified                                                                                                                                                                                                                                                                                    |
+| ---------- | ------------------------------------------------------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Part 1–2   | `server/tests/auth.test.ts`                             | 11    | Health DB check, registration, case-insensitive duplicate emails, cookie JWT login/me, refresh token rotation & reuse revocation, logout, password change token invalidation, login rate limiting                                                                                                 |
+| Part 3     | `server/tests/archive-security.test.ts`                 | 8     | ZIP slip (`..`), absolute paths, null bytes, symlinks/FIFOs, encrypted ZIP rejection, file-count & uncompressed bomb caps, safe top-level directory extraction                                                                                                                                    |
+| Part 3     | `server/tests/github-importer.test.ts`                  | 5     | Public GitHub URL parsing, SSRF redirect domain blocking, GitHub API rate-limit/404 handling, bounded archive streaming                                                                                                                                                                           |
+| Part 3     | `server/tests/repositories.test.ts`                     | 5     | Authenticated ZIP upload + BullMQ ingestion, GitHub import + duplicate/retry, failed ZIP cleanup, IDOR owner isolation, cascading delete                                                                                                                                                          |
+| Part 4     | `server/tests/code-intelligence-parser.test.ts`         | 6     | Tree-sitter WASM parsing (TS, TSX, JS, Python), symbol extraction, import/re-export extraction                                                                                                                                                                                                    |
+| Part 4     | `server/tests/code-intelligence-resolver-graph.test.ts` | 2     | Internal/external dependency resolution, Tarjan SCC circular dependency detection, BFS impact reachability                                                                                                                                                                                        |
+| Part 4     | `server/tests/code-intelligence-api.test.ts`            | 2     | BullMQ `code-intelligence` worker execution, symbol/dependency/graph/cycles/impact REST endpoints, owner isolation                                                                                                                                                                                |
+| Part 5     | `server/tests/security-scanners.test.ts`                | 5     | Semgrep `execFile` OSS rule execution & unavailable binary handling, regex/entropy secret masking, lockfile parsing, OSV batch CVE mapping, AST cyclomatic/nesting/duplication quality metrics                                                                                                    |
+| Part 5     | `server/tests/security-scan-api.test.ts`                | 2     | BullMQ `security-analysis` worker lifecycle, triage state persistence across rescans, raw-secret exclusion, owner isolation                                                                                                                                                                       |
+| Part 6     | `server/tests/rag-chunking-retrieval.test.ts`           | 4     | AST-first chunk splitting, `.env`/PEM/multi-credential file filtering, inline secret redaction, RRF hybrid ranking                                                                                                                                                                                |
+| Part 6     | `server/tests/rag-api-indexing.test.ts`                 | 1     | BullMQ `rag-indexing` worker + API chunk search + mocked vector store lifecycle                                                                                                                                                                                                                   |
+| Part 6     | `server/tests/rag-live-qdrant.test.ts`                  | 1     | Live Qdrant vector store collection provisioning, 384-d real CPU `Xenova/all-MiniLM-L6-v2` embeddings, repository-filtered vector search, incremental skip & stale chunk removal, delete cleanup                                                                                                  |
+| Part 7     | `server/tests/ai-providers.test.ts`                     | 9     | Mocked Gemini `@google/genai` SDK & Ollama `/api/chat`, transient 5xx retries, non-retryable 401/invalid-request guards, primary-to-fallback routing, Zod structured JSON parsing & null token handling                                                                                           |
+| Part 7     | `server/tests/ai-health-api.test.ts`                    | 1     | Authenticated `GET /api/v1/ai/health` provider readiness without exposing `GEMINI_API_KEY`                                                                                                                                                                                                        |
+| Part 8     | `server/tests/assistant-workflow.test.ts`               | 7     | 11-category question classification, query planning, evidence sufficiency evaluation, bounded rewrite retries, prompt-injection tag escaping, strict citation validation                                                                                                                          |
+| Part 8     | `server/tests/assistant-api-qdrant.test.ts`             | 1     | LangGraph workflow with real MiniLM + Qdrant retrieval, citation repair, out-of-scope abstention, SSE streaming, PostgreSQL conversation persistence, IDOR 404s                                                                                                                                   |
+| Part 9     | `server/tests/code-review-engine.test.ts`               | 3     | Part 9 review engine line/evidence grounding, clean zero-finding completion, `VALID`/`SYNTAX_INVALID`/`STALE`/`REJECTED` proposal patches, deterministic impact risk math                                                                                                                         |
+| Part 9     | `server/tests/code-review-api.test.ts`                  | 1     | BullMQ `code-review` worker lifecycle, findings triage, disk-drift `STALE` detection, cancellation, cascade cleanup                                                                                                                                                                               |
+| Part 10    | `server/tests/analytics-reports-unit.test.ts`           | 7     | Deterministic composite health scores (`0..100` & `"Not enough data"`), static vs AI finding separation, CSV formula injection neutralization (`=`, `+`, `-`, `@`, `\t`, `\r`), PDF rendering                                                                                                     |
+| Part 10    | `server/tests/analytics-reports-api.test.ts`            | 1     | Live PostgreSQL executive/repo/security/review analytics, empty-user honest states, IDOR 404s, live PDF magic header & CSV exports                                                                                                                                                                |
+| Part 11–12 | `server/tests/github-crypto-oauth.test.ts`              | 6     | AES-256-GCM encryption + owner AAD + v1->v2 key rotation, GitHub token log redaction, RS256 App JWT signing, OAuth state/PKCE replay & cross-user rejection, SSRF host blocking + 429/5xx retries, OAuth HTTP 200 error surfacing, automatic expired token refresh, open-redirect blocking        |
+| Part 11    | `server/tests/github-webhooks-pr-review.test.ts`        | 3     | Timing-safe HMAC SHA-256 webhook verification, unified diff hunk parser (`parseUnifiedDiffRightLines`), idempotent delivery tracking, duplicate active head SHA prevention, `.env` diff redaction, Part 9 PR review reuse & off-diff finding rejection, `installation.deleted` automation disable |
+| Part 11    | `server/tests/github-api-publish.test.ts`               | 3     | Sanitized GitHub overview API (no ciphertexts/tokens), cross-user 404 isolation, `dryRunOnly` automation guard, explicit publish confirmation validation, live `head.sha` staleness (`409 GITHUB_PR_STALE_HEAD`), duplicate inline comment stripping & GitHub review posting                      |
+
+---
+
+## 3. Environment Isolation Fix Verified in Part 12
+
+When `.env` on the host machine has live `GITHUB_APP_ID` / `GITHUB_APP_PRIVATE_KEY` configured, loading `.env` inside Vitest previously caused tests with mock installation IDs to attempt `/app/installations/:id/access_tokens` calls against mock fetch handlers tailored for OAuth fallback. Isolating `GITHUB_APP_ID=""`, `GITHUB_APP_SLUG=""`, and `GITHUB_APP_PRIVATE_KEY=""` in [setup.ts](file:///home/piyush/DOOMSDAY/RepoSentinel/server/tests/setup.ts) restored full test determinism regardless of host credentials.
+
+---
+
+## 4. What Is Tested vs Mocked
+
+- **Real Local Services Exercised in Tests:** PostgreSQL (`reposentinel_test`), Redis/BullMQ queues & workers, local Qdrant vector database (`reposentinel_chunks_test`), real `Xenova/all-MiniLM-L6-v2` quantized CPU inference, Tree-sitter WASM grammars, AES-256-GCM cryptography, and `pdfkit` PDF generation.
+- **Mocked External Services in Automated Tests:** Google Gemini API, local Ollama HTTP API, OSV.dev API, and GitHub REST API (`FetchLike` injection) — ensuring tests never depend on internet access, live GitHub tokens, or LLM quota.
+- **Unverified Without Manual Interaction:** Opening a live Pull Request on `github.com` and triggering a live GitHub webhook + review publish against `github.com` requires manual steps documented in [DEMO_GUIDE.md](file:///home/piyush/DOOMSDAY/RepoSentinel/docs/DEMO_GUIDE.md).

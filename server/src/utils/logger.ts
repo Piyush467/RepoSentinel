@@ -22,6 +22,12 @@ function sanitizeMetaValue(value: unknown, depth = 0): unknown {
         /\b(gh[pousr]_[A-Za-z0-9_]{10,}|github_pat_[A-Za-z0-9_]{10,})\b/g,
         "[REDACTED_GITHUB_TOKEN]",
       )
+      .replace(/\bAIza[0-9A-Za-z_-]{20,}\b/g, "[REDACTED_AI_KEY]")
+      .replace(/\b(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{12,}\b/g, "[REDACTED_API_KEY]")
+      .replace(
+        /-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]*PRIVATE KEY-----|$)/g,
+        "[REDACTED_PRIVATE_KEY]",
+      )
       .replace(/Authorization:\s*Bearer\s+[^\s]+/gi, "Authorization: Bearer [REDACTED]");
   }
   if (Array.isArray(value)) {

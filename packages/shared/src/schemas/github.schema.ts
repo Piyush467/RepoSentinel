@@ -39,14 +39,29 @@ export const githubPrReviewEventSchema = z.enum([
   "ready_for_review",
 ]);
 
+function hasControlCharacter(value: string): boolean {
+  for (let idx = 0; idx < value.length; idx++) {
+    const code = value.charCodeAt(idx);
+    if (code < 32 || code === 127) return true;
+  }
+  return false;
+}
+
 export const githubOAuthStartBodySchema = z.object({
   redirectPath: z
     .string()
     .trim()
     .max(200)
-    .refine((val) => val.startsWith("/") && !val.startsWith("//"), {
-      message: "Redirect path must be a safe relative path",
-    })
+    .refine(
+      (val) =>
+        val.startsWith("/") &&
+        !val.startsWith("//") &&
+        !val.includes("\\") &&
+        !hasControlCharacter(val),
+      {
+        message: "Redirect path must be a safe relative path",
+      },
+    )
     .optional(),
 });
 
