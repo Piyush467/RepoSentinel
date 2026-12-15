@@ -7,7 +7,7 @@ export default function AiAssistantPage() {
     <React.Suspense
       fallback={
         <div className="mx-auto max-w-6xl">
-          <LoadingState label="Loading RAG Indexing & Repository Search workspace..." />
+          <LoadingState label="Loading search…" />
         </div>
       }
     >

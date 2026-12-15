@@ -7,7 +7,7 @@ export default function CodeReviewPage() {
     <React.Suspense
       fallback={
         <div className="mx-auto max-w-6xl">
-          <LoadingState label="Loading AI Code Review workspace..." />
+          <LoadingState label="Loading review…" />
         </div>
       }
     >

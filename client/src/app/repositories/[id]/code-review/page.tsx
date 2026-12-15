@@ -12,7 +12,7 @@ export default async function RepositoryCodeReviewPage({
     <React.Suspense
       fallback={
         <div className="mx-auto max-w-6xl">
-          <LoadingState label="Loading AI Code Review & Change Impact workspace..." />
+          <LoadingState label="Loading review…" />
         </div>
       }
     >

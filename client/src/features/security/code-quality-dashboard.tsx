@@ -54,16 +54,14 @@ export function CodeQualityDashboard() {
     try {
       await triggerMutation.mutateAsync();
     } catch (err) {
-      setActionError(
-        err instanceof ApiClientError ? err.message : "Failed to start analysis scan.",
-      );
+      setActionError(err instanceof ApiClientError ? err.message : "Couldn’t start the scan.");
     }
   };
 
   if (reposQuery.isLoading) {
     return (
       <div className="mx-auto max-w-6xl">
-        <LoadingState label="Loading ingested repositories for code quality inspection..." />
+        <LoadingState label="Loading repositories…" />
       </div>
     );
   }
@@ -85,8 +83,8 @@ export function CodeQualityDashboard() {
       <div className="mx-auto max-w-6xl">
         <EmptyState
           icon={<Gauge className="h-5 w-5" />}
-          title="No completed repositories available"
-          description="Upload or import a repository before computing deterministic AST complexity and code quality metrics."
+          title="Nothing to measure yet"
+          description="Upload or import a repository first."
           badge={
             <Button asChild size="sm">
               <Link href="/repositories">Go to Repositories</Link>
@@ -145,7 +143,7 @@ export function CodeQualityDashboard() {
               onClick={() => void handleRunScan()}
             >
               <Play className="h-3.5 w-3.5" />
-              {isScanning ? "Analyzing..." : latestScan ? "Re-run Scan" : "Run Analysis Scan"}
+              {isScanning ? "Analyzing..." : latestScan ? "Scan again" : "Run scan"}
             </Button>
           </>
         }
@@ -159,18 +157,18 @@ export function CodeQualityDashboard() {
       )}
 
       {qualityQuery.isLoading ? (
-        <LoadingState label="Loading AST complexity rollups and duplicate candidates..." />
+        <LoadingState label="Loading quality results…" />
       ) : qualityQuery.isError ? (
         <ErrorState
-          title="Unable to load code quality metrics"
+          title="Couldn’t load quality results"
           description={qualityQuery.error.message}
           onRetry={() => void qualityQuery.refetch()}
         />
       ) : !summary?.hasScan || !metrics ? (
         <EmptyState
           icon={<Activity className="h-5 w-5" />}
-          title="No quality metrics computed yet"
-          description="Run an analysis scan to compute Tree-sitter cyclomatic complexity, nesting depth, function lengths, maintainability indicators, and token-based duplicate candidates."
+          title="Not measured yet"
+          description="Run a scan to find complex functions, deep nesting and duplicated code."
           badge={
             <Button
               type="button"
@@ -179,7 +177,7 @@ export function CodeQualityDashboard() {
               onClick={() => void handleRunScan()}
             >
               <Play className="h-3.5 w-3.5" />
-              Run Analysis Scan
+              Run scan
             </Button>
           }
         />
@@ -188,7 +186,7 @@ export function CodeQualityDashboard() {
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <Card>
               <CardHeader className="pb-2">
-                <CardDescription className="text-xs">Maintainability Indicator</CardDescription>
+                <CardDescription className="text-xs">Maintainability</CardDescription>
                 <CardTitle className="text-2xl text-success">
                   {metrics.averageMaintainabilityIndex !== null
                     ? `${metrics.averageMaintainabilityIndex} / 100`
@@ -196,13 +194,13 @@ export function CodeQualityDashboard() {
                 </CardTitle>
               </CardHeader>
               <CardContent className="text-xs text-muted-foreground">
-                AST-parsed: {metrics.astAnalyzedFileCount} · Text-only: {metrics.textOnlyFileCount}
+                Parsed: {metrics.astAnalyzedFileCount} · Text-only: {metrics.textOnlyFileCount}
               </CardContent>
             </Card>
 
             <Card>
               <CardHeader className="pb-2">
-                <CardDescription className="text-xs">Cyclomatic Complexity</CardDescription>
+                <CardDescription className="text-xs">Complexity</CardDescription>
                 <CardTitle className="text-2xl">Max {metrics.maxCyclomaticComplexity}</CardTitle>
               </CardHeader>
               <CardContent className="text-xs text-muted-foreground">
@@ -212,7 +210,7 @@ export function CodeQualityDashboard() {
 
             <Card>
               <CardHeader className="pb-2">
-                <CardDescription className="text-xs">Structure Limits</CardDescription>
+                <CardDescription className="text-xs">Nesting</CardDescription>
                 <CardTitle className="text-2xl">Depth {metrics.maxNestingDepth}</CardTitle>
               </CardHeader>
               <CardContent className="text-xs text-muted-foreground">
@@ -222,41 +220,40 @@ export function CodeQualityDashboard() {
 
             <Card>
               <CardHeader className="pb-2">
-                <CardDescription className="text-xs">Duplicate Blocks</CardDescription>
+                <CardDescription className="text-xs">Duplicate blocks</CardDescription>
                 <CardTitle className="text-2xl">{metrics.duplicateCandidateCount}</CardTitle>
               </CardHeader>
               <CardContent className="text-xs text-muted-foreground">
-                Window &ge; {metrics.thresholds.duplicateMinTokens} normalized tokens
+                Window &ge; {metrics.thresholds.duplicateMinTokens} tokens
               </CardContent>
             </Card>
           </div>
 
-          {/* Transparent Formulas & Thresholds */}
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm">Metrics Formulas & Thresholds</CardTitle>
-              <CardDescription className="text-xs">
-                Deterministic calculations from Tree-sitter ASTs (JS/TS/TSX/Python) and text line
-                counts (other languages).
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="grid gap-3 text-xs text-foreground md:grid-cols-2">
+          <details className="group rounded-lg border border-border bg-card px-4 py-3">
+            <summary className="cursor-pointer text-sm font-medium text-foreground">
+              How these numbers are calculated
+            </summary>
+            <p className="mt-2 text-xs text-muted-foreground">
+              JavaScript, TypeScript and Python are parsed. Other languages are measured by line
+              count.
+            </p>
+            <div className="mt-3 grid gap-3 text-xs text-foreground md:grid-cols-2">
               <div className="rounded-md border border-border bg-subtle p-3 text-xs">
-                <div className="text-primary">Cyclomatic Complexity (CC)</div>
+                <div className="font-medium">Complexity</div>
                 <div className="mt-1 text-foreground">
                   1 + decision nodes (if, elif, for, while, case, catch/except, ternary, &amp;&amp;,
                   ||, ??)
                 </div>
-                <div className="mt-2 text-primary">Maintainability Indicator (0–100)</div>
+                <div className="mt-2 font-medium">Maintainability (0–100)</div>
                 <div className="mt-1 text-foreground">
                   clamp(100 - 3.5*max(0, avgCC-1) - 0.15*maxFnLen - 4.0*maxDepth - 0.03*LOC, 0, 100)
                 </div>
               </div>
               <div className="rounded-md border border-border bg-subtle p-3 text-xs">
-                <div className="text-success">Warning Thresholds</div>
+                <div className="font-medium">When we warn</div>
                 <ul className="mt-1 space-y-1 text-foreground">
                   <li>
-                    CC &gt; {metrics.thresholds.maxCyclomaticComplexity} · Function &gt;{" "}
+                    Complexity &gt; {metrics.thresholds.maxCyclomaticComplexity} · Function &gt;{" "}
                     {metrics.thresholds.maxFunctionLength} lines
                   </li>
                   <li>
@@ -269,8 +266,8 @@ export function CodeQualityDashboard() {
                   </li>
                 </ul>
               </div>
-            </CardContent>
-          </Card>
+            </div>
+          </details>
 
           {/* Complexity Hotspots & Duplicate Candidates */}
           <div className="grid gap-6 lg:grid-cols-2">
@@ -278,15 +275,15 @@ export function CodeQualityDashboard() {
               <CardHeader className="pb-2">
                 <CardTitle className="flex items-center gap-2 text-sm">
                   <FileCode2 className="h-4 w-4 text-primary" />
-                  File Complexity Hotspots
+                  Most complex files
                 </CardTitle>
                 <CardDescription className="text-xs">
-                  Ordered by maximum cyclomatic complexity and function length.
+                  Ranked by complexity, then function length.
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-2">
                 {summary.hotspotFiles.length === 0 ? (
-                  <p className="text-xs text-muted-foreground">No analyzable files recorded.</p>
+                  <p className="text-xs text-muted-foreground">No files to measure.</p>
                 ) : (
                   <div className="max-h-[360px] space-y-2 overflow-y-auto pr-1">
                     {summary.hotspotFiles.map((f) => (
@@ -301,12 +298,13 @@ export function CodeQualityDashboard() {
                           </Badge>
                         </div>
                         <div className="mt-1.5 flex flex-wrap gap-3 font-mono text-xs text-foreground">
-                          <span>LOC: {f.lineCount}</span>
-                          <span>Fns: {f.functionCount}</span>
-                          <span>Max CC: {f.maxCyclomaticComplexity}</span>
+                          <span>Lines: {f.lineCount}</span>
+                          <span>Functions: {f.functionCount}</span>
+                          <span>Complexity: {f.maxCyclomaticComplexity}</span>
                           <span>Depth: {f.maxNestingDepth}</span>
                           <span>
-                            MI: {f.maintainabilityIndex !== null ? f.maintainabilityIndex : "N/A"}
+                            Maintainability:{" "}
+                            {f.maintainabilityIndex !== null ? f.maintainabilityIndex : "N/A"}
                           </span>
                         </div>
                       </div>
@@ -320,17 +318,17 @@ export function CodeQualityDashboard() {
               <CardHeader className="pb-2">
                 <CardTitle className="flex items-center gap-2 text-sm">
                   <Copy className="h-4 w-4 text-warning" />
-                  Normalized Duplicate Code Candidates
+                  Duplicated code
                 </CardTitle>
                 <CardDescription className="text-xs">
-                  Identical token sequences after identifier/literal normalization.
+                  Blocks that match apart from names and values.
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-2">
                 {metrics.duplicateCandidates.length === 0 ? (
                   <p className="py-6 text-center text-xs text-muted-foreground">
-                    No duplicate normalized code blocks (&ge;{" "}
-                    {metrics.thresholds.duplicateMinTokens} tokens) detected.
+                    No duplicated blocks (&ge; {metrics.thresholds.duplicateMinTokens} tokens)
+                    found.
                   </p>
                 ) : (
                   <div className="max-h-[360px] space-y-2 overflow-y-auto pr-1">
@@ -360,12 +358,12 @@ export function CodeQualityDashboard() {
           <div className="grid gap-6 lg:grid-cols-12">
             <Card className="lg:col-span-7">
               <CardHeader className="pb-2">
-                <CardTitle className="text-sm">Quality Findings & Threshold Warnings</CardTitle>
+                <CardTitle className="text-sm">Quality findings</CardTitle>
               </CardHeader>
               <CardContent className="space-y-2">
                 {qualityFindings.length === 0 ? (
                   <p className="py-6 text-center text-xs text-muted-foreground">
-                    All analyzed functions and files are within configured complexity thresholds.
+                    Every function and file is within limits.
                   </p>
                 ) : (
                   qualityFindings.map((finding) => (

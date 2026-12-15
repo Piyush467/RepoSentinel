@@ -24,28 +24,28 @@ function PatchStatusBadge({ status }: { status: PatchValidationStatus }) {
       return (
         <Badge variant="default" className="gap-1">
           <CheckCircle2 className="h-3 w-3" />
-          VALID (SYNTAX & HASH)
+          Passes checks
         </Badge>
       );
     case "SYNTAX_INVALID":
       return (
         <Badge variant="destructive" className="gap-1">
           <XCircle className="h-3 w-3" />
-          SYNTAX INVALID
+          Syntax error
         </Badge>
       );
     case "STALE":
       return (
         <Badge variant="warning" className="gap-1">
           <AlertTriangle className="h-3 w-3" />
-          STALE (FILE CHANGED)
+          Out of date
         </Badge>
       );
     case "REJECTED":
       return (
         <Badge variant="destructive" className="gap-1">
           <ShieldAlert className="h-3 w-3" />
-          REJECTED
+          Rejected
         </Badge>
       );
   }
@@ -79,8 +79,7 @@ export function PatchViewerPanel({
           </div>
           <h3 className="mt-3 text-base font-semibold text-foreground">No proposed patches yet</h3>
           <p className="mt-1.5 max-w-md text-xs leading-relaxed text-muted-foreground">
-            Generate a proposal-only patch from any Finding or Refactoring Recommendation to inspect
-            the before/after code, unified diff, and non-executing syntax validation.
+            Ask for a fix on any finding to see the before and after here.
           </p>
         </CardContent>
       </Card>
@@ -98,16 +97,15 @@ export function PatchViewerPanel({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 font-semibold text-warning">
             <ShieldCheck className="h-4 w-4 text-warning" />
-            NOT APPLIED — Proposal Only
+            Suggestion only, not applied
           </div>
           <Badge variant="warning" className="border-warning/30 text-xs text-warning">
             applied: false
           </Badge>
         </div>
         <p className="mt-1 leading-relaxed text-warning">
-          Proposed patches are read-only engineering suggestions. RepoSentinel never modifies
-          imported repository files on disk, never applies patches automatically, and never executes
-          code.
+          RepoSentinel never edits your files or runs your code. Apply a patch yourself if you want
+          it.
         </p>
       </div>
 
@@ -153,7 +151,7 @@ export function PatchViewerPanel({
                 <RefreshCw
                   className={`h-3.5 w-3.5 ${validateMutation.isPending ? "animate-spin" : ""}`}
                 />
-                Re-validate
+                Check again
               </Button>
             </div>
           </div>
@@ -161,21 +159,21 @@ export function PatchViewerPanel({
         <CardContent className="space-y-4">
           <div className="grid grid-cols-1 gap-2 rounded-md border border-border bg-secondary/30 p-3 text-xs sm:grid-cols-3">
             <div>
-              <span className="font-mono text-xs text-muted-foreground">Validation Message</span>
+              <span className="font-mono text-xs text-muted-foreground">Check result</span>
               <p className="mt-0.5 text-foreground">{patch.validationMessage}</p>
             </div>
             <div>
-              <span className="text-xs text-muted-foreground">Tree-sitter Syntax</span>
+              <span className="text-xs text-muted-foreground">Syntax</span>
               <p className="mt-0.5 font-mono text-foreground">
                 {!patch.syntaxChecked
-                  ? "Not checked / N/A"
+                  ? "Not checked"
                   : patch.syntaxValid
-                    ? "Valid syntax (non-runtime)"
-                    : "Syntax errors detected"}
+                    ? "Valid"
+                    : "Errors found"}
               </p>
             </div>
             <div>
-              <span className="font-mono text-xs text-muted-foreground">Source SHA-256</span>
+              <span className="font-mono text-xs text-muted-foreground">File checksum</span>
               <p className="mt-0.5 truncate font-mono text-xs text-muted-foreground">
                 {patch.originalContentHash}
               </p>
@@ -194,8 +192,8 @@ export function PatchViewerPanel({
             <div className="rounded-md border border-danger/30 bg-danger/5 p-4 text-xs text-danger">
               <p className="font-semibold">
                 {patch.validationStatus === "STALE"
-                  ? "Patch cannot be presented as applicable because the underlying file changed or was removed (STALE)."
-                  : "Patch was rejected by safety guardrails."}
+                  ? "The file changed or was removed since this patch was made."
+                  : "This patch failed a safety check."}
               </p>
               <p className="mt-1 text-danger">{patch.validationMessage}</p>
             </div>
@@ -210,7 +208,7 @@ export function PatchViewerPanel({
                     className="h-7 px-3 text-xs"
                     onClick={() => setViewMode("split")}
                   >
-                    Side-by-Side
+                    Side by side
                   </Button>
                   <Button
                     type="button"
@@ -219,10 +217,10 @@ export function PatchViewerPanel({
                     className="h-7 px-3 text-xs"
                     onClick={() => setViewMode("unified")}
                   >
-                    Unified Diff
+                    Unified diff
                   </Button>
                 </div>
-                <span className="text-xs text-muted-foreground">Status: NOT APPLIED</span>
+                <span className="text-xs text-muted-foreground">Not applied</span>
               </div>
 
               {viewMode === "split" ? (
@@ -245,7 +243,7 @@ export function PatchViewerPanel({
 
                   <div className="overflow-hidden rounded-md border border-success/30 bg-background">
                     <div className="border-b border-success/30 bg-success/5 px-3 py-1.5 font-mono text-xs font-medium text-success">
-                      Proposed Replacement (Not Applied)
+                      Proposed
                     </div>
                     <pre className="max-h-96 overflow-auto p-3 font-mono text-xs leading-5">
                       {proposedLines.map((line, index) => (
@@ -262,7 +260,7 @@ export function PatchViewerPanel({
               ) : (
                 <div className="overflow-hidden rounded-md border border-border bg-background">
                   <div className="border-b border-border bg-secondary/40 px-3 py-1.5 font-mono text-xs text-muted-foreground">
-                    Unified Diff
+                    Unified diff
                   </div>
                   <pre className="max-h-96 overflow-auto p-3 font-mono text-xs leading-5">
                     {patch.unifiedDiff.split("\n").map((line, index) => {

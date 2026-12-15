@@ -169,7 +169,7 @@ export function RepositoryAssistantWorkspace({ repositoryId }: { repositoryId: s
   if (repoQuery.isLoading) {
     return (
       <div className="mx-auto max-w-7xl">
-        <LoadingState label="Loading repository context for AI Assistant..." />
+        <LoadingState label="Loading…" />
       </div>
     );
   }
@@ -209,7 +209,7 @@ export function RepositoryAssistantWorkspace({ repositoryId }: { repositoryId: s
                 {repo.fullName} · {repo.defaultBranch}
               </Badge>
               <Badge variant={indexedChunks > 0 ? "default" : "warning"} className="text-xs">
-                {indexedChunks > 0 ? `${indexedChunks} indexed chunks` : "RAG index not built"}
+                {indexedChunks > 0 ? `${indexedChunks} passages indexed` : "Search index not built"}
               </Badge>
             </div>
           </div>
@@ -219,7 +219,7 @@ export function RepositoryAssistantWorkspace({ repositoryId }: { repositoryId: s
               <Button asChild variant="outline" size="sm">
                 <Link href={`/ai-assistant?repoId=${encodeURIComponent(repo.id)}`}>
                   <Sparkles className="h-3.5 w-3.5 text-primary" />
-                  Build RAG Index
+                  Build index
                 </Link>
               </Button>
             )}
@@ -230,7 +230,7 @@ export function RepositoryAssistantWorkspace({ repositoryId }: { repositoryId: s
               disabled={createConversationMutation.isPending || repo.status !== "COMPLETED"}
             >
               <MessageSquarePlus className="h-3.5 w-3.5" />
-              New Conversation
+              New conversation
             </Button>
           </div>
         </CardContent>
@@ -238,8 +238,8 @@ export function RepositoryAssistantWorkspace({ repositoryId }: { repositoryId: s
 
       {repo.status !== "COMPLETED" && (
         <ErrorState
-          title="Repository ingestion incomplete"
-          description={`Repository status is ${repo.status}. Ingestion must complete before starting assistant conversations.`}
+          title="Still importing"
+          description={"You can ask questions once the import finishes."}
         />
       )}
 
@@ -249,9 +249,7 @@ export function RepositoryAssistantWorkspace({ repositoryId }: { repositoryId: s
         <Card className="lg:col-span-3">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm">Conversations</CardTitle>
-            <CardDescription className="text-xs">
-              Persisted repository sessions scoped to your account.
-            </CardDescription>
+            <CardDescription className="text-xs">Saved for this repository.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-2">
             {conversationsQuery.isLoading ? (
@@ -264,7 +262,7 @@ export function RepositoryAssistantWorkspace({ repositoryId }: { repositoryId: s
               />
             ) : conversations.length === 0 ? (
               <p className="rounded-md border border-dashed border-border p-3 text-center text-xs text-muted-foreground">
-                No conversations yet. Ask a question or click New Conversation.
+                No conversations yet.
               </p>
             ) : (
               <div className="space-y-1.5">
@@ -289,7 +287,7 @@ export function RepositoryAssistantWorkspace({ repositoryId }: { repositoryId: s
                       >
                         <div className="truncate font-medium text-foreground">{conv.title}</div>
                         <div className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
-                          <span>{conv.messageCount} msgs</span>
+                          <span>{conv.messageCount} messages</span>
                           <span>·</span>
                           <span>{formatRelativeDate(conv.updatedAt)}</span>
                         </div>
@@ -318,10 +316,10 @@ export function RepositoryAssistantWorkspace({ repositoryId }: { repositoryId: s
               <div>
                 <CardTitle className="flex items-center gap-2 text-sm">
                   <Bot className="h-4 w-4 text-primary" />
-                  <span>Agentic RAG Repository Assistant</span>
+                  <span>Assistant</span>
                 </CardTitle>
                 <CardDescription className="text-xs">
-                  Evidence-evaluated answers with verified file paths and line citations.
+                  Answers cite the file and line they come from.
                 </CardDescription>
               </div>
               {conversationDetailQuery.data?.lastQuestionCategory && (
@@ -347,8 +345,8 @@ export function RepositoryAssistantWorkspace({ repositoryId }: { repositoryId: s
                 <div className="space-y-4 py-4">
                   <EmptyState
                     icon={<Bot className="h-5 w-5" />}
-                    title="Ask a repository-grounded question"
-                    description="RepoSentinel classifies your question, retrieves AST + Qdrant evidence, evaluates sufficiency, and validates every citation before answering."
+                    title="Ask about this code"
+                    description="If the code doesn’t hold the answer, you’ll be told that instead of given a guess."
                   />
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                     {EXAMPLE_QUESTIONS.map((sample) => (
@@ -394,7 +392,7 @@ export function RepositoryAssistantWorkspace({ repositoryId }: { repositoryId: s
                               <span className="font-semibold text-primary">Assistant</span>
                               {msg.abstained && (
                                 <Badge variant="warning" className="text-xs">
-                                  Insufficient Evidence · Abstained
+                                  Not enough evidence to answer
                                 </Badge>
                               )}
                               {msg.questionCategory && (
@@ -420,10 +418,7 @@ export function RepositoryAssistantWorkspace({ repositoryId }: { repositoryId: s
                       {msg.abstained && (
                         <div className="mb-2 flex items-start gap-2 rounded border border-warning/30 bg-warning/8 px-2.5 py-2 text-xs text-warning">
                           <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                          <span>
-                            The assistant abstained rather than fabricating unverified repository
-                            claims.
-                          </span>
+                          <span>No answer was made up.</span>
                         </div>
                       )}
 
@@ -447,7 +442,7 @@ export function RepositoryAssistantWorkspace({ repositoryId }: { repositoryId: s
                 <div className="flex items-center justify-between gap-3 rounded-md border border-primary/30 bg-primary/8 p-3 text-xs text-primary">
                   <div className="flex items-center gap-2 text-xs">
                     <Sparkles className="h-3.5 w-3.5 animate-pulse" />
-                    <span>{sendMessage.workflowStage ?? "Running agentic RAG workflow..."}</span>
+                    <span>{sendMessage.workflowStage ?? "Reading the code…"}</span>
                   </div>
                   <Button
                     type="button"
@@ -503,7 +498,7 @@ export function RepositoryAssistantWorkspace({ repositoryId }: { repositoryId: s
                 }}
                 rows={2}
                 disabled={sendMessage.isPending || repo.status !== "COMPLETED"}
-                placeholder="Ask about authentication, module dependencies, specific symbols, or security risks..."
+                placeholder="Ask a question…"
                 className="flex-1 resize-none rounded-md border border-input bg-subtle px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
               />
               <Button
@@ -525,22 +520,22 @@ export function RepositoryAssistantWorkspace({ repositoryId }: { repositoryId: s
           <CardHeader className="pb-2">
             <CardTitle className="flex items-center gap-2 text-sm">
               <FileCode2 className="h-4 w-4 text-success" />
-              <span>Validated Citations</span>
+              <span>Sources</span>
             </CardTitle>
             <CardDescription className="text-xs">
-              Server-verified files &amp; line ranges backing the selected response.
+              Files and lines behind the selected answer.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-2.5">
             {!activeCitedMessage ? (
               <p className="rounded-md border border-dashed border-border p-3 text-center text-xs text-muted-foreground">
-                Citations for the active assistant answer will appear here.
+                Sources appear here.
               </p>
             ) : activeCitedMessage.citations.length === 0 ? (
               <p className="rounded-md border border-border bg-subtle p-3 text-xs text-muted-foreground">
                 {activeCitedMessage.abstained
-                  ? "No citations attached because the assistant abstained due to insufficient repository evidence."
-                  : "No validated citations attached to this response."}
+                  ? "No sources, because there wasn’t enough evidence."
+                  : "No sources for this answer."}
               </p>
             ) : (
               activeCitedMessage.citations.map((cit) => {
@@ -577,7 +572,7 @@ export function RepositoryAssistantWorkspace({ repositoryId }: { repositoryId: s
                         href={fileHref}
                         className="inline-flex items-center gap-1 text-success hover:underline"
                       >
-                        Inspect File
+                        Open file
                         <ExternalLink className="h-3 w-3" />
                       </Link>
                     </div>

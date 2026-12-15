@@ -11,7 +11,6 @@ import {
   Eye,
   FileDiff,
   GitBranch,
-  GitPullRequest,
   Link2Off,
   Loader2,
   Play,
@@ -22,6 +21,7 @@ import {
 } from "lucide-react";
 import { EmptyState, ErrorState, LoadingState } from "@/components/layout/state-views";
 import { Badge } from "@/components/ui/badge";
+import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -264,7 +264,7 @@ export function RepositoryPullRequestsView({ repositoryId }: { repositoryId: str
   }
 
   if (repoQuery.isLoading || linkQuery.isLoading) {
-    return <LoadingState label="Loading repository GitHub integration..." />;
+    return <LoadingState label="Loading…" />;
   }
 
   if (repoQuery.isError) {
@@ -278,58 +278,54 @@ export function RepositoryPullRequestsView({ repositoryId }: { repositoryId: str
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-1">
-          <Link
-            href={`/repositories/${repo.id}`}
-            className="inline-flex items-center gap-1.5 font-mono text-xs text-muted-foreground hover:text-foreground"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            Back to {repo.name}
-          </Link>
-          <h2 className="flex items-center gap-2 text-lg font-semibold tracking-tight text-foreground">
-            <GitPullRequest className="h-5 w-5 text-primary" />
-            <span>GitHub Integration & Pull Request Reviews</span>
-          </h2>
-          <p className="font-mono text-xs text-muted-foreground">
-            Repository: {repo.fullName} · Default branch: {repo.defaultBranch}
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <Button asChild variant="outline" size="sm">
-            <Link href="/settings">
-              <Settings2 className="h-3.5 w-3.5" />
-              GitHub Account Settings
-            </Link>
-          </Button>
-          {link && (
+      <div>
+        <Link
+          href={`/repositories/${repo.id}`}
+          className="mb-3 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          {repo.name}
+        </Link>
+        <PageHeader
+          title="Pull requests"
+          description={`${repo.fullName}, default branch ${repo.defaultBranch}.`}
+          actions={
             <>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => void handleSyncMetadata()}
-                disabled={syncMutation.isPending}
-              >
-                <RefreshCw
-                  className={`h-3.5 w-3.5 ${syncMutation.isPending ? "animate-spin" : ""}`}
-                />
-                Sync Metadata
+              <Button asChild variant="outline" size="sm">
+                <Link href="/settings">
+                  <Settings2 className="h-3.5 w-3.5" />
+                  GitHub settings
+                </Link>
               </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => void handleDisconnectLink()}
-                disabled={disconnectLinkMutation.isPending}
-              >
-                <Link2Off className="h-3.5 w-3.5 text-danger" />
-                Unlink GitHub
-              </Button>
+              {link && (
+                <>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => void handleSyncMetadata()}
+                    disabled={syncMutation.isPending}
+                  >
+                    <RefreshCw
+                      className={`h-3.5 w-3.5 ${syncMutation.isPending ? "animate-spin" : ""}`}
+                    />
+                    Sync
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => void handleDisconnectLink()}
+                    disabled={disconnectLinkMutation.isPending}
+                  >
+                    <Link2Off className="h-3.5 w-3.5 text-danger" />
+                    Unlink GitHub
+                  </Button>
+                </>
+              )}
             </>
-          )}
-        </div>
+          }
+        />
       </div>
 
       {bannerError && (
@@ -349,10 +345,9 @@ export function RepositoryPullRequestsView({ repositoryId }: { repositoryId: str
       {!link ? (
         <Card>
           <CardHeader>
-            <CardTitle className="text-sm font-semibold">Connect a GitHub Repository</CardTitle>
+            <CardTitle className="text-sm font-semibold">Connect a GitHub repository</CardTitle>
             <CardDescription>
-              Link this RepoSentinel repository to an accessible GitHub repository to synchronize
-              branches, list pull requests, and preview AI PR reviews.
+              Link this code to its GitHub repository to see and review pull requests.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -370,7 +365,7 @@ export function RepositoryPullRequestsView({ repositoryId }: { repositoryId: str
               {accessibleReposQuery.data && accessibleReposQuery.data.items.length > 0 && (
                 <div className="space-y-1.5">
                   <label className="text-xs font-medium text-foreground">
-                    Accessible GitHub Repositories
+                    Your GitHub repositories
                   </label>
                   <select
                     className="w-full rounded-md border border-border bg-subtle px-3 py-2 text-xs text-foreground"
@@ -389,7 +384,7 @@ export function RepositoryPullRequestsView({ repositoryId }: { repositoryId: str
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="space-y-1">
-                  <label className="text-xs text-muted-foreground">GitHub Owner</label>
+                  <label className="text-xs text-muted-foreground">Owner</label>
                   <Input
                     placeholder="e.g., octocat"
                     value={manualOwner}
@@ -397,7 +392,7 @@ export function RepositoryPullRequestsView({ repositoryId }: { repositoryId: str
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-xs text-muted-foreground">Repository Name</label>
+                  <label className="text-xs text-muted-foreground">Repository</label>
                   <Input
                     placeholder="e.g., hello-world"
                     value={manualRepo}
@@ -408,7 +403,7 @@ export function RepositoryPullRequestsView({ repositoryId }: { repositoryId: str
 
               <Button type="submit" size="sm" disabled={connectMutation.isPending}>
                 <GitBranch className="h-3.5 w-3.5" />
-                Connect GitHub Repository
+                Connect repository
               </Button>
             </form>
           </CardContent>
@@ -420,7 +415,7 @@ export function RepositoryPullRequestsView({ repositoryId }: { repositoryId: str
             <Card>
               <CardHeader className="pb-2">
                 <CardTitle className="flex items-center justify-between text-sm font-semibold">
-                  <span>Connected Repository Sync</span>
+                  <span>Connected repository</span>
                   <a
                     href={link.htmlUrl}
                     target="_blank"
@@ -457,13 +452,8 @@ export function RepositoryPullRequestsView({ repositoryId }: { repositoryId: str
             {/* Automation Policy */}
             <Card>
               <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-semibold">
-                  PR Automation & Safety Policy
-                </CardTitle>
-                <CardDescription>
-                  Automated PR execution never commits changes, merges PRs, or executes repository
-                  code.
-                </CardDescription>
+                <CardTitle className="text-sm font-semibold">Automation</CardTitle>
+                <CardDescription>Nothing is ever committed, merged or run.</CardDescription>
               </CardHeader>
               <CardContent className="space-y-3 text-xs">
                 <div className="flex flex-wrap gap-4">
@@ -478,7 +468,7 @@ export function RepositoryPullRequestsView({ repositoryId }: { repositoryId: str
                         }))
                       }
                     />
-                    <span>Auto-analyze webhook PR events</span>
+                    <span>Review new pull requests automatically</span>
                   </label>
                   <label className="flex items-center gap-2">
                     <input
@@ -492,7 +482,7 @@ export function RepositoryPullRequestsView({ repositoryId }: { repositoryId: str
                         }))
                       }
                     />
-                    <span>Dry-run preview mode only (require explicit publish)</span>
+                    <span>Preview only, publish by hand</span>
                   </label>
                   <label className="flex items-center gap-2">
                     <input
@@ -507,7 +497,7 @@ export function RepositoryPullRequestsView({ repositoryId }: { repositoryId: str
                       }
                     />
                     <span className={dryRunOnly ? "text-muted-foreground" : ""}>
-                      Auto-publish mapped comments
+                      Publish comments automatically
                     </span>
                   </label>
                 </div>
@@ -543,7 +533,7 @@ export function RepositoryPullRequestsView({ repositoryId }: { repositoryId: str
                     onClick={() => void handleSaveAutomation()}
                     disabled={automationMutation.isPending}
                   >
-                    Save Policy
+                    Save
                   </Button>
                 </div>
               </CardContent>
@@ -555,7 +545,7 @@ export function RepositoryPullRequestsView({ repositoryId }: { repositoryId: str
             <Card className="lg:col-span-4">
               <CardHeader className="pb-3">
                 <div className="flex items-center justify-between gap-2">
-                  <CardTitle className="text-sm font-semibold">Pull Requests</CardTitle>
+                  <CardTitle className="text-sm font-semibold">Pull requests</CardTitle>
                   <div className="flex gap-1">
                     {(["open", "closed", "all"] as const).map((st) => (
                       <Button
@@ -649,7 +639,7 @@ export function RepositoryPullRequestsView({ repositoryId }: { repositoryId: str
                         disabled={triggerAnalysisMutation.isPending}
                       >
                         <Play className="h-3.5 w-3.5" />
-                        Run AI PR Review
+                        Run review
                       </Button>
                       {latestAnalysis &&
                         (latestAnalysis.status === "QUEUED" ||
@@ -672,17 +662,16 @@ export function RepositoryPullRequestsView({ repositoryId }: { repositoryId: str
                     </div>
                   </div>
                 ) : (
-                  <CardTitle className="text-sm font-semibold">Select a Pull Request</CardTitle>
+                  <CardTitle className="text-sm font-semibold">Select a pull request</CardTitle>
                 )}
               </CardHeader>
 
               <CardContent className="space-y-4">
                 {prDetailQuery.isLoading ? (
-                  <LoadingState label="Loading pull request files and analysis history..." />
+                  <LoadingState label="Loading pull request…" />
                 ) : !prDetailQuery.data ? (
                   <div className="text-xs text-muted-foreground">
-                    Choose a pull request on the left to inspect changed files, AI findings, and
-                    dry-run GitHub review publishing.
+                    See its changed files and findings, and preview comments before publishing.
                   </div>
                 ) : (
                   <>
@@ -693,7 +682,7 @@ export function RepositoryPullRequestsView({ repositoryId }: { repositoryId: str
                         variant={activeTab === "findings" ? "tabActive" : "tab"}
                         onClick={() => setActiveTab("findings")}
                       >
-                        Findings & Publish ({latestAnalysis?.mappedComments.length ?? 0})
+                        Findings ({latestAnalysis?.mappedComments.length ?? 0})
                       </Button>
                       <Button
                         type="button"
@@ -702,7 +691,7 @@ export function RepositoryPullRequestsView({ repositoryId }: { repositoryId: str
                         onClick={() => setActiveTab("files")}
                       >
                         <FileDiff className="h-3.5 w-3.5" />
-                        Changed Files ({prDetailQuery.data.files.length})
+                        Changed files ({prDetailQuery.data.files.length})
                       </Button>
                     </div>
 
@@ -738,14 +727,14 @@ export function RepositoryPullRequestsView({ repositoryId }: { repositoryId: str
                             <span className="font-mono text-xs text-muted-foreground">
                               Revision {latestAnalysis.headSha.slice(0, 7)} ·{" "}
                               {latestAnalysis.mappedFindingsCount} mapped ·{" "}
-                              {latestAnalysis.rejectedFindingsCount} unmapped excluded
+                              {latestAnalysis.rejectedFindingsCount} outside the diff
                             </span>
                           </div>
                           {(latestAnalysis.status === "QUEUED" ||
                             latestAnalysis.status === "RUNNING") && (
                             <span className="inline-flex items-center gap-1 font-mono text-xs text-primary">
                               <Loader2 className="h-3 w-3 animate-spin" />
-                              Running Part 9 AI Review...
+                              Reviewing…
                             </span>
                           )}
                         </div>
@@ -797,7 +786,7 @@ export function RepositoryPullRequestsView({ repositoryId }: { repositoryId: str
                                   <p className="text-muted-foreground">{comment.explanation}</p>
                                   <div className="rounded border border-border/60 bg-subtle px-2.5 py-1.5 text-xs text-foreground">
                                     <span className="font-semibold text-primary">
-                                      Recommended Fix:{" "}
+                                      Suggested fix:{" "}
                                     </span>
                                     {comment.recommendedFix}
                                   </div>
@@ -810,10 +799,10 @@ export function RepositoryPullRequestsView({ repositoryId }: { repositoryId: str
                         {latestAnalysis.rejectedFindings.length > 0 && (
                           <div className="rounded-md border border-border bg-subtle px-3 py-2 text-xs text-muted-foreground">
                             <span className="font-semibold text-foreground">
-                              Unmapped Findings Guard ({latestAnalysis.rejectedFindings.length}):
+                              Outside the diff ({latestAnalysis.rejectedFindings.length}):
                             </span>{" "}
-                            Excluded findings outside the PR diff hunks so GitHub inline comments
-                            never reference invalid or unchanged lines.
+                            These won’t be posted, because they point at lines this pull request
+                            didn’t change.
                           </div>
                         )}
 
@@ -821,7 +810,7 @@ export function RepositoryPullRequestsView({ repositoryId }: { repositoryId: str
                           <div className="space-y-3 rounded-md border border-border bg-subtle p-3">
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <div className="text-xs font-semibold text-foreground">
-                                GitHub Review Dry-Run Preview & Explicit Publish
+                                Preview and publish
                               </div>
                               <Button
                                 type="button"
@@ -836,7 +825,7 @@ export function RepositoryPullRequestsView({ repositoryId }: { repositoryId: str
                                 disabled={previewPublishMutation.isPending}
                               >
                                 <Eye className="h-3.5 w-3.5" />
-                                Refresh Live Preview
+                                Refresh preview
                               </Button>
                             </div>
 
@@ -862,8 +851,8 @@ export function RepositoryPullRequestsView({ repositoryId }: { repositoryId: str
                                     onChange={(e) => setConfirmPublishChecked(e.target.checked)}
                                   />
                                   <span>
-                                    I confirm publishing {selectedFindingIds.length} diff-verified
-                                    comments to GitHub PR #{prDetailQuery.data.pullRequest.prNumber}
+                                    I confirm publishing {selectedFindingIds.length} comments to
+                                    pull request #{prDetailQuery.data.pullRequest.prNumber}
                                   </span>
                                 </label>
                                 <Button
@@ -877,7 +866,7 @@ export function RepositoryPullRequestsView({ repositoryId }: { repositoryId: str
                                   onClick={() => void handlePublishReview()}
                                 >
                                   <Send className="h-3.5 w-3.5" />
-                                  Publish Review to GitHub
+                                  Publish to GitHub
                                 </Button>
                               </div>
                             )}
@@ -886,8 +875,8 @@ export function RepositoryPullRequestsView({ repositoryId }: { repositoryId: str
                       </div>
                     ) : (
                       <EmptyState
-                        title="No PR review runs yet"
-                        description="Click Run AI PR Review above to execute a bounded Part 9 review across this PR's changed files."
+                        title="No reviews yet"
+                        description="Press “Run review” to check the changed files."
                       />
                     )}
                   </>

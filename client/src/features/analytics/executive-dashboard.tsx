@@ -29,7 +29,7 @@ export function ExecutiveDashboard() {
   if (overviewQuery.isLoading) {
     return (
       <div className="mx-auto max-w-6xl">
-        <LoadingState label="Aggregating repository health, security posture, and review telemetry..." />
+        <LoadingState label="Loading insights…" />
       </div>
     );
   }
@@ -38,11 +38,11 @@ export function ExecutiveDashboard() {
     return (
       <div className="mx-auto max-w-6xl">
         <ErrorState
-          title="Executive dashboard unavailable"
+          title="Couldn’t load insights"
           description={
             overviewQuery.error instanceof ApiClientError
               ? overviewQuery.error.message
-              : "Could not load analytics overview."
+              : "Please try again."
           }
           onRetry={() => void overviewQuery.refetch()}
         />
@@ -65,11 +65,11 @@ export function ExecutiveDashboard() {
         <EmptyState
           icon={<FolderGit2 className="h-5 w-5" />}
           title="No repositories imported yet"
-          description="Import a ZIP archive or public GitHub repository to unlock AST code intelligence, security scans, RAG indexing, AI code reviews, and executive analytics."
+          description="Add a repository to see its health, risks and activity here."
         />
         <div className="flex justify-center">
           <Button asChild>
-            <Link href="/repositories">Import First Repository</Link>
+            <Link href="/repositories">Add a repository</Link>
           </Button>
         </div>
       </div>

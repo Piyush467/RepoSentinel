@@ -106,9 +106,7 @@ export function SecurityDashboard() {
     try {
       await triggerMutation.mutateAsync();
     } catch (err) {
-      setActionError(
-        err instanceof ApiClientError ? err.message : "Failed to enqueue static security scan.",
-      );
+      setActionError(err instanceof ApiClientError ? err.message : "Couldn’t start the scan.");
     }
   };
 
@@ -117,16 +115,14 @@ export function SecurityDashboard() {
     try {
       await updateStatusMutation.mutateAsync({ findingId, status });
     } catch (err) {
-      setActionError(
-        err instanceof ApiClientError ? err.message : "Failed to update finding triage status.",
-      );
+      setActionError(err instanceof ApiClientError ? err.message : "Couldn’t update that finding.");
     }
   };
 
   if (reposQuery.isLoading) {
     return (
       <div className="mx-auto max-w-6xl">
-        <LoadingState label="Loading ingested repositories for static security scanning..." />
+        <LoadingState label="Loading repositories…" />
       </div>
     );
   }
@@ -148,8 +144,8 @@ export function SecurityDashboard() {
       <div className="mx-auto max-w-6xl space-y-4">
         <EmptyState
           icon={<ShieldAlert className="h-5 w-5" />}
-          title="No ready repositories available"
-          description="Upload a ZIP archive or import a public GitHub repository first to run Semgrep, secret detection, and OSV vulnerability scans."
+          title="Nothing to scan yet"
+          description="Upload a ZIP or import a public GitHub repository first."
           badge={
             <Button asChild size="sm">
               <Link href="/repositories">Go to Repositories</Link>
@@ -210,7 +206,7 @@ export function SecurityDashboard() {
             onClick={() => void handleRunScan()}
           >
             <Play className="h-3.5 w-3.5" />
-            {isScanning ? "Scanning..." : latestScan ? "Re-run Security Scan" : "Run Security Scan"}
+            {isScanning ? "Scanning..." : latestScan ? "Scan again" : "Run scan"}
           </Button>
         </div>
       </div>
@@ -223,7 +219,7 @@ export function SecurityDashboard() {
       )}
 
       {summaryQuery.isLoading ? (
-        <LoadingState label="Loading repository security telemetry..." />
+        <LoadingState label="Loading results…" />
       ) : summaryQuery.isError ? (
         <ErrorState
           title="Unable to load security summary"
@@ -233,8 +229,8 @@ export function SecurityDashboard() {
       ) : !summary?.hasScan ? (
         <EmptyState
           icon={<ShieldCheck className="h-5 w-5" />}
-          title="No security scan run yet"
-          description="Trigger a static analysis scan to run Semgrep rules, masked secret detection, OSV.dev lockfile CVE scanning, and AST code-quality metrics."
+          title="Not scanned yet"
+          description="A scan looks for risky code, leaked secrets and vulnerable packages."
           badge={
             <Button
               type="button"
@@ -243,7 +239,7 @@ export function SecurityDashboard() {
               onClick={() => void handleRunScan()}
             >
               <Play className="h-3.5 w-3.5" />
-              Run First Security Scan
+              Run first scan
             </Button>
           }
         />
@@ -261,7 +257,7 @@ export function SecurityDashboard() {
                     <ScannerStageBadge label="Quality" status={latestScan.qualityStatus} />
                   </div>
                   <span className="text-xs text-muted-foreground">
-                    {latestScan.dependenciesScanned} lockfile deps checked
+                    {latestScan.dependenciesScanned} packages checked
                   </span>
                 </div>
 
@@ -276,7 +272,7 @@ export function SecurityDashboard() {
 
                 {scannerErrors.length > 0 && (
                   <div className="rounded-md border border-warning/30 bg-warning/8 p-3 text-xs text-warning">
-                    <div className="font-semibold">Scanner Notices / Partial Coverage</div>
+                    <div className="font-semibold">Some checks didn’t run</div>
                     <ul className="mt-1 list-disc space-y-0.5 pl-4 text-xs">
                       {scannerErrors.map(([tool, msg]) => (
                         <li key={tool}>
@@ -294,7 +290,7 @@ export function SecurityDashboard() {
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
             <Card>
               <CardHeader className="pb-2">
-                <CardDescription className="text-xs">Active Findings</CardDescription>
+                <CardDescription className="text-xs">Active findings</CardDescription>
                 <CardTitle className="text-2xl">{summary.openFindingsTotal}</CardTitle>
               </CardHeader>
               <CardContent className="text-xs text-muted-foreground">
@@ -318,11 +314,11 @@ export function SecurityDashboard() {
               <CardHeader className="pb-2">
                 <CardDescription className="flex items-center gap-1.5 text-xs">
                   <ShieldAlert className="h-3.5 w-3.5 text-primary" />
-                  Static Security
+                  Risky code
                 </CardDescription>
                 <CardTitle className="text-2xl">{summary.categoryCounts.SECURITY}</CardTitle>
               </CardHeader>
-              <CardContent className="text-xs text-muted-foreground">Semgrep SAST</CardContent>
+              <CardContent className="text-xs text-muted-foreground">From Semgrep</CardContent>
             </Card>
 
             <Card>
@@ -333,24 +329,20 @@ export function SecurityDashboard() {
                 </CardDescription>
                 <CardTitle className="text-2xl">{summary.categoryCounts.SECRET}</CardTitle>
               </CardHeader>
-              <CardContent className="text-xs text-muted-foreground">
-                Masked credentials
-              </CardContent>
+              <CardContent className="text-xs text-muted-foreground">Values are masked</CardContent>
             </Card>
 
             <Card>
               <CardHeader className="pb-2">
                 <CardDescription className="flex items-center gap-1.5 text-xs">
                   <PackageOpen className="h-3.5 w-3.5 text-success" />
-                  Dependency CVEs
+                  Vulnerable packages
                 </CardDescription>
                 <CardTitle className="text-2xl">
                   {summary.categoryCounts.DEPENDENCY_VULNERABILITY}
                 </CardTitle>
               </CardHeader>
-              <CardContent className="text-xs text-muted-foreground">
-                OSV.dev advisories
-              </CardContent>
+              <CardContent className="text-xs text-muted-foreground">From OSV.dev</CardContent>
             </Card>
           </div>
 
@@ -358,11 +350,11 @@ export function SecurityDashboard() {
           <div className="flex flex-wrap items-center gap-2 border-b border-border pb-2">
             {(
               [
-                { id: "all", label: "All Findings" },
-                { id: "security", label: "Security Rules" },
+                { id: "all", label: "All findings" },
+                { id: "security", label: "Risky code" },
                 { id: "secrets", label: "Secrets" },
-                { id: "vulnerabilities", label: "Dependency CVEs" },
-                { id: "history", label: "Scan History" },
+                { id: "vulnerabilities", label: "Vulnerable packages" },
+                { id: "history", label: "Scan history" },
               ] as Array<{ id: SecurityTab; label: string }>
             ).map((tab) => (
               <Button
@@ -384,9 +376,9 @@ export function SecurityDashboard() {
           {activeTab === "history" ? (
             <Card>
               <CardHeader>
-                <CardTitle className="text-sm">Repository Scan History</CardTitle>
+                <CardTitle className="text-sm">Scan history</CardTitle>
                 <CardDescription className="text-xs">
-                  Recent static analysis runs, scanner stage statuses, and finding totals.
+                  Past scans and what each one found.
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-3">
@@ -441,7 +433,7 @@ export function SecurityDashboard() {
                           setSearchInput(e.target.value);
                           setPage(1);
                         }}
-                        placeholder="Search rule, title, or file path..."
+                        placeholder="Search title or path…"
                         className="h-8 pl-8 text-xs"
                       />
                     </div>
@@ -493,7 +485,7 @@ export function SecurityDashboard() {
                   </CardHeader>
                   <CardContent className="space-y-2">
                     {findingsQuery.isLoading ? (
-                      <LoadingState label="Querying normalized repository findings..." />
+                      <LoadingState label="Loading findings…" />
                     ) : findingItems.length === 0 ? (
                       <p className="py-8 text-center text-xs text-muted-foreground">
                         No findings match the current filters.

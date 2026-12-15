@@ -81,17 +81,17 @@ export function SecurityAnalyticsDashboard() {
   );
 
   if (summaryQuery.isLoading) {
-    return <LoadingState label="Aggregating static security, secret, and CVE posture..." />;
+    return <LoadingState label="Loading security…" />;
   }
 
   if (summaryQuery.error) {
     return (
       <ErrorState
-        title="Security analytics unavailable"
+        title="Couldn’t load security results"
         description={
           summaryQuery.error instanceof ApiClientError
             ? summaryQuery.error.message
-            : "Could not load security analytics."
+            : "Please try again."
         }
         onRetry={() => void summaryQuery.refetch()}
       />
@@ -107,10 +107,9 @@ export function SecurityAnalyticsDashboard() {
       {/* Filter Controls */}
       <Card>
         <CardHeader className="pb-3">
-          <CardTitle className="text-sm">Security Analytics Scope &amp; Date Window</CardTitle>
+          <CardTitle className="text-sm">Filter</CardTitle>
           <CardDescription className="text-xs">
-            Tracks deduplicated static ScanFinding records (Semgrep, secret scanner, OSV CVEs,
-            quality AST), separate from AI code review findings.
+            Results from security scans. AI review findings are listed under Review.
           </CardDescription>
         </CardHeader>
         <CardContent className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -127,7 +126,7 @@ export function SecurityAnalyticsDashboard() {
               }}
               className="h-9 w-full rounded-md border border-border bg-background px-3 text-xs"
             >
-              <option value="">All Owned Repositories</option>
+              <option value="">All repositories</option>
               {repositories.map((r) => (
                 <option key={r.id} value={r.id}>
                   {r.fullName}
@@ -137,7 +136,7 @@ export function SecurityAnalyticsDashboard() {
           </div>
           <div className="space-y-1">
             <label className="text-xs text-muted-foreground" htmlFor="sec-from-date">
-              From Date
+              From
             </label>
             <Input
               id="sec-from-date"
@@ -152,7 +151,7 @@ export function SecurityAnalyticsDashboard() {
           </div>
           <div className="space-y-1">
             <label className="text-xs text-muted-foreground" htmlFor="sec-to-date">
-              To Date
+              To
             </label>
             <Input
               id="sec-to-date"
@@ -167,7 +166,7 @@ export function SecurityAnalyticsDashboard() {
           </div>
           <div className="space-y-1">
             <label className="text-xs text-muted-foreground" htmlFor="sec-interval">
-              Trend Interval
+              Group by
             </label>
             <select
               id="sec-interval"
@@ -184,10 +183,7 @@ export function SecurityAnalyticsDashboard() {
       </Card>
 
       {dateOrderError && (
-        <ErrorState
-          title="Invalid date filter"
-          description="'From Date' must be on or before 'To Date'."
-        />
+        <ErrorState title="Invalid date filter" description="“From” must be on or before “To”." />
       )}
 
       {summary && (
@@ -196,19 +192,19 @@ export function SecurityAnalyticsDashboard() {
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
             <Card>
               <CardHeader className="pb-1">
-                <CardDescription className="text-xs">Total / Open / Resolved</CardDescription>
+                <CardDescription className="text-xs">Total findings</CardDescription>
               </CardHeader>
               <CardContent className="text-lg font-bold">
                 {summary.kpis.totalFindings}{" "}
                 <span className="text-xs font-normal text-muted-foreground">
-                  ({summary.kpis.openFindings} open · {summary.kpis.resolvedFindings} res)
+                  ({summary.kpis.openFindings} open · {summary.kpis.resolvedFindings} resolved)
                 </span>
               </CardContent>
             </Card>
             <Card>
               <CardHeader className="pb-1">
                 <CardDescription className="flex items-center justify-between text-xs">
-                  <span>Critical / High</span>
+                  <span>Critical / high</span>
                   <ShieldAlert className="h-3.5 w-3.5 text-danger" />
                 </CardDescription>
               </CardHeader>
@@ -219,7 +215,7 @@ export function SecurityAnalyticsDashboard() {
             <Card>
               <CardHeader className="pb-1">
                 <CardDescription className="flex items-center justify-between text-xs">
-                  <span>Medium / Low</span>
+                  <span>Medium / low</span>
                   <ShieldCheck className="h-3.5 w-3.5 text-warning" />
                 </CardDescription>
               </CardHeader>
@@ -230,7 +226,7 @@ export function SecurityAnalyticsDashboard() {
             <Card>
               <CardHeader className="pb-1">
                 <CardDescription className="flex items-center justify-between text-xs">
-                  <span>Dependency CVEs</span>
+                  <span>Vulnerable packages</span>
                   <PackageOpen className="h-3.5 w-3.5 text-primary" />
                 </CardDescription>
               </CardHeader>
@@ -241,7 +237,7 @@ export function SecurityAnalyticsDashboard() {
             <Card>
               <CardHeader className="pb-1">
                 <CardDescription className="flex items-center justify-between text-xs">
-                  <span>Secrets Detected</span>
+                  <span>Secrets</span>
                   <KeyRound className="h-3.5 w-3.5 text-warning" />
                 </CardDescription>
               </CardHeader>
@@ -252,7 +248,7 @@ export function SecurityAnalyticsDashboard() {
           {/* 6 Charts */}
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             <BarDistributionChart
-              title="1. Findings by Severity"
+              title="By severity"
               data={summary.bySeverity.map((s) => ({
                 label: s.severity,
                 value: s.count,
@@ -265,7 +261,7 @@ export function SecurityAnalyticsDashboard() {
               }))}
             />
             <BarDistributionChart
-              title="2. Findings by Category"
+              title="By category"
               data={summary.byCategory.map((c) => ({
                 label: c.category,
                 value: c.count,
@@ -278,7 +274,7 @@ export function SecurityAnalyticsDashboard() {
               }))}
             />
             <BarDistributionChart
-              title="3. Open vs Resolved Status Breakdown"
+              title="By status"
               data={summary.byStatus.map((s) => ({
                 label: s.status,
                 value: s.count,
@@ -286,10 +282,10 @@ export function SecurityAnalyticsDashboard() {
               }))}
             />
             <TrendTimelineChart
-              title="4. Vulnerability & Finding Detection Trends"
-              subtitle={trends?.limitationNotice}
-              primaryLabel="Detected Findings"
-              secondaryLabel="Critical/High"
+              title="Found over time"
+              subtitle="Counted on the day each finding was first detected."
+              primaryLabel="All findings"
+              secondaryLabel="Critical and high"
               points={(trends?.buckets ?? []).map((b) => ({
                 label: b.periodStart,
                 primary: b.detectedCount,
@@ -297,7 +293,7 @@ export function SecurityAnalyticsDashboard() {
               }))}
             />
             <BarDistributionChart
-              title="5. Repository Security Risk Comparison (Total / Open)"
+              title="By repository (total / open)"
               data={summary.repositoryComparison.map((r) => ({
                 label: r.repositoryName,
                 value: r.totalFindings,
@@ -306,7 +302,7 @@ export function SecurityAnalyticsDashboard() {
               }))}
             />
             <BarDistributionChart
-              title="6. Dependency Vulnerability Severity Distribution"
+              title="Vulnerable packages by severity"
               data={summary.dependencyVulnerabilityDistribution.map((d) => ({
                 label: d.severity,
                 value: d.count,
@@ -320,9 +316,9 @@ export function SecurityAnalyticsDashboard() {
       {/* Cross-Repo Security Findings Table */}
       <Card>
         <CardHeader className="pb-3">
-          <CardTitle className="text-sm">Persisted Security Findings Table</CardTitle>
+          <CardTitle className="text-sm">Findings</CardTitle>
           <CardDescription className="text-xs">
-            Filter, sort, and jump directly to repository scanner triage.
+            Filter and sort, then open a finding to triage it.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -348,7 +344,7 @@ export function SecurityAnalyticsDashboard() {
               }}
               className="h-8 rounded-md border border-border bg-background px-2 text-xs"
             >
-              <option value="">All Severities</option>
+              <option value="">All severities</option>
               {(["CRITICAL", "HIGH", "MEDIUM", "LOW", "INFO"] as const).map((s) => (
                 <option key={s} value={s}>
                   {s}
@@ -364,7 +360,7 @@ export function SecurityAnalyticsDashboard() {
               }}
               className="h-8 rounded-md border border-border bg-background px-2 text-xs"
             >
-              <option value="">All Categories</option>
+              <option value="">All categories</option>
               {(["SECURITY", "SECRET", "DEPENDENCY_VULNERABILITY", "CODE_QUALITY"] as const).map(
                 (c) => (
                   <option key={c} value={c}>
@@ -382,7 +378,7 @@ export function SecurityAnalyticsDashboard() {
               }}
               className="h-8 rounded-md border border-border bg-background px-2 text-xs"
             >
-              <option value="">All Statuses</option>
+              <option value="">All statuses</option>
               {(["OPEN", "CONFIRMED", "FIXED", "IGNORED"] as const).map((st) => (
                 <option key={st} value={st}>
                   {st}
@@ -403,9 +399,9 @@ export function SecurityAnalyticsDashboard() {
               }}
               className="h-8 rounded-md border border-border bg-background px-2 text-xs"
             >
-              <option value="createdAt:desc">Newest Detected</option>
-              <option value="updatedAt:desc">Recently Updated</option>
-              <option value="severity:asc">Severity (Critical First)</option>
+              <option value="createdAt:desc">Newest</option>
+              <option value="updatedAt:desc">Recently updated</option>
+              <option value="severity:asc">Severity</option>
               <option value="title:asc">Title (A–Z)</option>
             </select>
           </div>
@@ -417,7 +413,7 @@ export function SecurityAnalyticsDashboard() {
                   <th className="px-3 py-2">Severity</th>
                   <th className="px-3 py-2">Category</th>
                   <th className="px-3 py-2">Repository</th>
-                  <th className="px-3 py-2">Finding &amp; File Path</th>
+                  <th className="px-3 py-2">Finding</th>
                   <th className="px-3 py-2">Status</th>
                   <th className="px-3 py-2">Detected</th>
                 </tr>
@@ -426,7 +422,7 @@ export function SecurityAnalyticsDashboard() {
                 {!findingsPage || findingsPage.items.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="px-4 py-8 text-center text-muted-foreground">
-                      No static security findings match the current filters.
+                      No findings match these filters.
                     </td>
                   </tr>
                 ) : (

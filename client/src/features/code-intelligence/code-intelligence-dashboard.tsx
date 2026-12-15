@@ -46,7 +46,7 @@ const DynamicDependencyGraphCanvas = dynamic(
   () => import("./dependency-graph-canvas").then((mod) => mod.DependencyGraphCanvas),
   {
     ssr: false,
-    loading: () => <LoadingState label="Initializing interactive dependency graph..." />,
+    loading: () => <LoadingState label="Drawing the graph…" />,
   },
 );
 
@@ -171,9 +171,7 @@ export function CodeIntelligenceDashboard() {
     try {
       await triggerMutation.mutateAsync();
     } catch (err) {
-      setTriggerError(
-        err instanceof ApiClientError ? err.message : "Failed to start code intelligence run.",
-      );
+      setTriggerError(err instanceof ApiClientError ? err.message : "Couldn’t start mapping.");
     }
   };
 
@@ -187,7 +185,7 @@ export function CodeIntelligenceDashboard() {
   if (reposQuery.isLoading) {
     return (
       <div className="mx-auto max-w-6xl">
-        <LoadingState label="Loading ingested repositories..." />
+        <LoadingState label="Loading repositories…" />
       </div>
     );
   }
@@ -215,8 +213,8 @@ export function CodeIntelligenceDashboard() {
       <div className="mx-auto max-w-4xl space-y-4">
         <EmptyState
           icon={<FolderGit2 className="h-5 w-5" />}
-          title="No ingested repositories ready for Code Intelligence"
-          description="Upload a ZIP archive or import a public GitHub repository first. Once ingestion completes, AST parsing, symbol extraction, and dependency graphs run automatically."
+          title="Nothing to map yet"
+          description="Upload a ZIP or import a public GitHub repository. The code map is built from it."
         />
         <div className="flex justify-center">
           <Button asChild>
@@ -320,45 +318,40 @@ export function CodeIntelligenceDashboard() {
       {/* Navigation Tabs */}
       <div
         role="tablist"
-        aria-label="Code intelligence views"
+        aria-label="Code map views"
         className="flex flex-wrap gap-1.5 border-b border-border pb-3"
       >
         {(
           [
             { id: "overview", label: "Overview" },
-            { id: "symbols", label: "Symbol Explorer" },
-            { id: "graph", label: "Dependency Graph" },
-            { id: "cycles", label: "Circular Dependencies" },
-            { id: "file", label: "File Detail" },
+            { id: "symbols", label: "Symbols" },
+            { id: "graph", label: "Graph" },
+            { id: "cycles", label: "Import cycles" },
+            { id: "file", label: "File" },
           ] as const
         ).map((tab) => (
-          <button
+          <Button
             key={tab.id}
             type="button"
             role="tab"
+            size="sm"
+            variant={activeTab === tab.id ? "tabActive" : "tab"}
             aria-selected={activeTab === tab.id}
             onClick={() => setActiveTab(tab.id)}
-            className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
-              activeTab === tab.id
-                ? "border border-success/30 bg-success/8 text-success"
-                : "border border-transparent text-muted-foreground hover:bg-secondary/70 hover:text-foreground"
-            }`}
           >
             {tab.label}
-          </button>
+          </Button>
         ))}
       </div>
 
       {/* Main Content */}
       {summaryQuery.isLoading ? (
-        <LoadingState label="Loading code intelligence summary..." />
+        <LoadingState label="Loading summary…" />
       ) : summaryQuery.isError || !summary ? (
         <ErrorState
-          title="Failed to load code intelligence"
+          title="Couldn’t load the code map"
           description={
-            summaryQuery.error instanceof Error
-              ? summaryQuery.error.message
-              : "Unable to query code intelligence summary."
+            summaryQuery.error instanceof Error ? summaryQuery.error.message : "Please try again."
           }
           onRetry={() => {
             void summaryQuery.refetch();
@@ -367,13 +360,11 @@ export function CodeIntelligenceDashboard() {
       ) : !summary.hasAnalysis ? (
         <EmptyState
           icon={<Network className="h-5 w-5" />}
-          title="No code intelligence analysis yet"
-          description="Click 'Run Code Intelligence' above to parse JavaScript, TypeScript, TSX, and Python files with Tree-sitter and build the module dependency graph."
+          title="Not mapped yet"
+          description="Press “Map code” to read the JavaScript, TypeScript and Python files and see how they connect."
         />
       ) : !hasResults && isAnalyzing ? (
-        <LoadingState
-          label={`Code intelligence pipeline is currently in stage: ${latestRun?.status ?? "PENDING"}...`}
-        />
+        <LoadingState label={"Mapping your code…"} />
       ) : (
         <>
           {/* TAB 1: OVERVIEW */}
@@ -382,7 +373,7 @@ export function CodeIntelligenceDashboard() {
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
                 <Card>
                   <CardHeader className="pb-1">
-                    <CardDescription>Files Parsed</CardDescription>
+                    <CardDescription>Files mapped</CardDescription>
                     <CardTitle className="text-lg text-success">
                       {latestRun?.filesParsed ?? 0}
                     </CardTitle>
@@ -400,13 +391,13 @@ export function CodeIntelligenceDashboard() {
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="text-xs text-muted-foreground">
-                    AST declarations
+                    Functions, classes, types
                   </CardContent>
                 </Card>
 
                 <Card>
                   <CardHeader className="pb-1">
-                    <CardDescription>Internal Edges</CardDescription>
+                    <CardDescription>Internal imports</CardDescription>
                     <CardTitle className="text-lg text-foreground">
                       {summary.internalEdgeCount}
                     </CardTitle>
@@ -418,13 +409,13 @@ export function CodeIntelligenceDashboard() {
 
                 <Card>
                   <CardHeader className="pb-1">
-                    <CardDescription>External Imports</CardDescription>
+                    <CardDescription>External imports</CardDescription>
                     <CardTitle className="text-lg text-foreground">
                       {summary.externalImportCount}
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="text-xs text-muted-foreground">
-                    Third-party / stdlib
+                    Packages and standard library
                   </CardContent>
                 </Card>
 
@@ -452,7 +443,7 @@ export function CodeIntelligenceDashboard() {
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="text-xs text-muted-foreground">
-                    {summary.orphanFileCount} orphan files
+                    {summary.orphanFileCount} unconnected files
                   </CardContent>
                 </Card>
               </div>
@@ -461,14 +452,12 @@ export function CodeIntelligenceDashboard() {
               <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
                 <Card>
                   <CardHeader className="pb-3">
-                    <CardTitle className="text-sm font-semibold">Language Breakdown</CardTitle>
-                    <CardDescription>Parsed Tree-sitter AST languages</CardDescription>
+                    <CardTitle className="text-sm font-semibold">Languages</CardTitle>
+                    <CardDescription>Files and symbols per language</CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-2">
                     {summary.languageBreakdown.length === 0 ? (
-                      <p className="text-xs text-muted-foreground">
-                        No supported AST languages found.
-                      </p>
+                      <p className="text-xs text-muted-foreground">No supported languages found.</p>
                     ) : (
                       summary.languageBreakdown.map((item) => (
                         <div
@@ -488,12 +477,14 @@ export function CodeIntelligenceDashboard() {
 
                 <Card>
                   <CardHeader className="pb-3">
-                    <CardTitle className="text-sm font-semibold">Most Incoming (Core)</CardTitle>
-                    <CardDescription>Modules imported by the most internal files</CardDescription>
+                    <CardTitle className="text-sm font-semibold">Most depended on</CardTitle>
+                    <CardDescription>Change these with care</CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-2">
                     {summary.topIncomingFiles.length === 0 ? (
-                      <p className="text-xs text-muted-foreground">No internal incoming edges.</p>
+                      <p className="text-xs text-muted-foreground">
+                        Nothing imports another file yet.
+                      </p>
                     ) : (
                       summary.topIncomingFiles.slice(0, 6).map((mod) => (
                         <button
@@ -514,12 +505,12 @@ export function CodeIntelligenceDashboard() {
 
                 <Card>
                   <CardHeader className="pb-3">
-                    <CardTitle className="text-sm font-semibold">Most Outgoing</CardTitle>
-                    <CardDescription>Modules importing the most internal files</CardDescription>
+                    <CardTitle className="text-sm font-semibold">Depends on the most</CardTitle>
+                    <CardDescription>Files that pull in the most others</CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-2">
                     {summary.topOutgoingFiles.length === 0 ? (
-                      <p className="text-xs text-muted-foreground">No internal outgoing edges.</p>
+                      <p className="text-xs text-muted-foreground">No file imports another yet.</p>
                     ) : (
                       summary.topOutgoingFiles.slice(0, 6).map((mod) => (
                         <button
@@ -549,11 +540,9 @@ export function CodeIntelligenceDashboard() {
                   <div>
                     <CardTitle className="flex items-center gap-2 text-sm font-semibold">
                       <Code2 className="h-4 w-4 text-success" />
-                      <span>Symbol Explorer</span>
+                      <span>Symbols</span>
                     </CardTitle>
-                    <CardDescription>
-                      Click any symbol row to inspect its declaring file and impact graph.
-                    </CardDescription>
+                    <CardDescription>Select a symbol to open its file.</CardDescription>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
@@ -619,14 +608,14 @@ export function CodeIntelligenceDashboard() {
 
               <CardContent className="space-y-4">
                 {symbolsQuery.isLoading ? (
-                  <LoadingState label="Querying extracted symbols..." />
+                  <LoadingState label="Loading symbols…" />
                 ) : symbolsQuery.isError || !symbolsQuery.data ? (
                   <ErrorState
                     title="Failed to load symbols"
                     description={
                       symbolsQuery.error instanceof Error
                         ? symbolsQuery.error.message
-                        : "Unable to query symbols."
+                        : "Please try again."
                     }
                     onRetry={() => {
                       void symbolsQuery.refetch();
@@ -643,7 +632,7 @@ export function CodeIntelligenceDashboard() {
                       <table className="w-full text-left text-xs">
                         <thead className="border-b border-border bg-subtle text-xs text-muted-foreground">
                           <tr>
-                            <th className="px-3 py-2.5">Qualified Name</th>
+                            <th className="px-3 py-2.5">Name</th>
                             <th className="px-3 py-2.5">Kind</th>
                             <th className="px-3 py-2.5">Language</th>
                             <th className="px-3 py-2.5">Location</th>
@@ -735,11 +724,11 @@ export function CodeIntelligenceDashboard() {
                     <div>
                       <CardTitle className="flex items-center gap-2 text-sm font-semibold">
                         <Network className="h-4 w-4 text-primary" />
-                        <span>Directed Module Dependency Graph</span>
+                        <span>Dependency graph</span>
                       </CardTitle>
                       <CardDescription>
-                        Direction: Source module → Imported module. Click any node to highlight
-                        incoming (cyan) &amp; outgoing (emerald) edges and inspect file impact.
+                        Arrows point from a file to what it imports. Select a file to trace its
+                        connections.
                       </CardDescription>
                     </div>
 
@@ -749,7 +738,7 @@ export function CodeIntelligenceDashboard() {
                         <Input
                           value={graphSearch}
                           onChange={(e) => setGraphSearch(e.target.value)}
-                          placeholder="Highlight module path..."
+                          placeholder="Find a file…"
                           className="pl-8 text-xs"
                         />
                       </div>
@@ -769,14 +758,14 @@ export function CodeIntelligenceDashboard() {
 
                 <CardContent className="space-y-4">
                   {graphQuery.isLoading ? (
-                    <LoadingState label="Building dependency graph..." />
+                    <LoadingState label="Drawing the graph…" />
                   ) : graphQuery.isError || !graphQuery.data ? (
                     <ErrorState
-                      title="Failed to load dependency graph"
+                      title="Couldn’t load the graph"
                       description={
                         graphQuery.error instanceof Error
                           ? graphQuery.error.message
-                          : "Unable to load graph."
+                          : "Please try again."
                       }
                       onRetry={() => {
                         void graphQuery.refetch();
@@ -784,16 +773,15 @@ export function CodeIntelligenceDashboard() {
                     />
                   ) : graphQuery.data.nodes.length === 0 ? (
                     <EmptyState
-                      title="No modules in dependency graph"
-                      description="No supported source modules were found for graph construction."
+                      title="Nothing to draw"
+                      description="No supported source files were found."
                     />
                   ) : (
                     <>
                       {graphQuery.data.truncated && (
                         <div className="rounded-md border border-warning/30 bg-warning/8 px-3 py-2 text-xs text-warning">
-                          Graph truncated to top {graphQuery.data.nodes.length} of{" "}
-                          {graphQuery.data.totalNodes} modules for interactive rendering
-                          performance.
+                          Showing the first {graphQuery.data.nodes.length} of{" "}
+                          {graphQuery.data.totalNodes} files to keep the graph responsive.
                         </div>
                       )}
 
@@ -821,12 +809,9 @@ export function CodeIntelligenceDashboard() {
                 <CardHeader className="pb-3">
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <div>
-                      <CardTitle className="text-sm font-semibold">
-                        Extracted Import &amp; Export Relationships
-                      </CardTitle>
+                      <CardTitle className="text-sm font-semibold">Imports and exports</CardTitle>
                       <CardDescription>
-                        Includes internal resolved imports, external packages, and unresolved
-                        specifiers.
+                        Internal files, outside packages and imports that couldn’t be resolved.
                       </CardDescription>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
@@ -836,7 +821,7 @@ export function CodeIntelligenceDashboard() {
                           setDepSearch(e.target.value);
                           setDepPage(1);
                         }}
-                        placeholder="Search path or specifier..."
+                        placeholder="Search path or import…"
                         className="w-52 text-xs"
                       />
                       <select
@@ -860,16 +845,16 @@ export function CodeIntelligenceDashboard() {
 
                 <CardContent className="space-y-4">
                   {dependenciesQuery.isLoading ? (
-                    <LoadingState label="Loading dependency records..." />
+                    <LoadingState label="Loading imports…" />
                   ) : dependenciesQuery.data && dependenciesQuery.data.items.length > 0 ? (
                     <>
                       <div className="overflow-x-auto rounded-md border border-border">
                         <table className="w-full text-left text-xs">
                           <thead className="border-b border-border bg-subtle font-mono text-xs text-muted-foreground">
                             <tr>
-                              <th className="px-3 py-2">Source File</th>
-                              <th className="px-3 py-2">Specifier</th>
-                              <th className="px-3 py-2">Target File</th>
+                              <th className="px-3 py-2">From</th>
+                              <th className="px-3 py-2">Import</th>
+                              <th className="px-3 py-2">To</th>
                               <th className="px-3 py-2">Type</th>
                               <th className="px-3 py-2">Status</th>
                             </tr>
@@ -958,8 +943,8 @@ export function CodeIntelligenceDashboard() {
                     </>
                   ) : (
                     <EmptyState
-                      title="No dependency records found"
-                      description="Try adjusting the resolution status filter or search query."
+                      title="No imports found"
+                      description="Try a different filter or search."
                     />
                   )}
                 </CardContent>
@@ -973,23 +958,20 @@ export function CodeIntelligenceDashboard() {
               <CardHeader className="pb-3">
                 <CardTitle className="flex items-center gap-2 text-sm font-semibold">
                   <GitBranch className="h-4 w-4 text-danger" />
-                  <span>Circular Dependencies (Tarjan Strongly Connected Components)</span>
+                  <span>Import cycles</span>
                 </CardTitle>
-                <CardDescription>
-                  Internal module cycles detected via Tarjan&apos;s strongly connected components
-                  algorithm.
-                </CardDescription>
+                <CardDescription>Groups of files that import each other in a loop.</CardDescription>
               </CardHeader>
               <CardContent className="space-y-3">
                 {cyclesQuery.isLoading ? (
-                  <LoadingState label="Loading circular dependency analysis..." />
+                  <LoadingState label="Looking for cycles…" />
                 ) : cyclesQuery.isError || !cyclesQuery.data ? (
                   <ErrorState
-                    title="Failed to load circular dependencies"
+                    title="Couldn’t load cycles"
                     description={
                       cyclesQuery.error instanceof Error
                         ? cyclesQuery.error.message
-                        : "Unable to query cycles."
+                        : "Please try again."
                     }
                     onRetry={() => {
                       void cyclesQuery.refetch();
@@ -998,8 +980,8 @@ export function CodeIntelligenceDashboard() {
                 ) : cyclesQuery.data.cycleCount === 0 ? (
                   <EmptyState
                     icon={<GitBranch className="h-5 w-5" />}
-                    title="No circular dependencies detected"
-                    description="The resolved internal module dependency graph is acyclic."
+                    title="No import cycles"
+                    description="No files import each other in a loop."
                   />
                 ) : (
                   <div className="space-y-3">
@@ -1010,7 +992,7 @@ export function CodeIntelligenceDashboard() {
                       >
                         <div className="flex items-center justify-between">
                           <span className="text-xs font-semibold text-danger">{cycle.id}</span>
-                          <Badge variant="destructive">{cycle.length} modules in cycle</Badge>
+                          <Badge variant="destructive">{cycle.length} files in this cycle</Badge>
                         </div>
                         <div className="flex flex-wrap gap-2">
                           {cycle.files.map((file) => (

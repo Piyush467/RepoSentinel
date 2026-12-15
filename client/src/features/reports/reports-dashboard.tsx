@@ -22,35 +22,31 @@ const REPORT_TYPES: Array<{
 }> = [
   {
     value: "COMBINED_INTELLIGENCE",
-    label: "Combined Repository Intelligence Report",
+    label: "Everything",
     description:
-      "Executive health breakdown, code composition, AST dependencies, static security findings, AI reviews, refactoring advice, methodology, and limitations.",
+      "Health, code structure, security findings, AI reviews and refactoring ideas, with notes on method and limits.",
     requiresRepoForPdf: true,
   },
   {
     value: "REPOSITORY_HEALTH",
-    label: "Repository Health Report",
-    description:
-      "Composite 0–100 health score (or 'Not enough data'), factor deductions, coverage %, and pipeline history.",
+    label: "Health",
+    description: "The health score, what lowered it and how much has been analysed.",
     requiresRepoForPdf: true,
   },
   {
     value: "SECURITY",
-    label: "Security Posture & Findings Report",
-    description:
-      "Deduplicated ScanFinding summary (Semgrep, secrets, OSV CVEs, quality) across one repository or all owned repositories.",
+    label: "Security findings",
+    description: "Scan findings for one repository or all of them.",
   },
   {
     value: "AI_CODE_REVIEW",
-    label: "AI Code Review Report",
-    description:
-      "Review sessions, verified findings, refactoring recommendations, and patch safety summaries.",
+    label: "AI reviews",
+    description: "Past reviews, their findings and suggested fixes.",
   },
   {
     value: "REFACTORING_RECOMMENDATIONS",
-    label: "Refactoring Recommendations Export (CSV)",
-    description:
-      "Structured CSV table of persisted refactoring opportunities, risk levels, and affected files.",
+    label: "Refactoring ideas (CSV)",
+    description: "A table of ideas with risk level and affected files.",
     csvOnly: true,
   },
 ];
@@ -118,7 +114,7 @@ export function ReportsDashboard() {
           <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
             <div className="space-y-1.5">
               <label className="text-xs text-muted-foreground" htmlFor="report-type">
-                Report Type
+                Report
               </label>
               <select
                 id="report-type"
@@ -142,7 +138,7 @@ export function ReportsDashboard() {
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <label className="text-xs text-muted-foreground" htmlFor="report-repo">
-                  Repository Scope
+                  Repository
                 </label>
                 <select
                   id="report-repo"
@@ -151,7 +147,7 @@ export function ReportsDashboard() {
                   className="h-9 w-full rounded-md border border-border bg-background px-3 text-xs"
                 >
                   {!(effectiveFormat === "PDF" && selectedConfig.requiresRepoForPdf) && (
-                    <option value="">All Owned Repositories</option>
+                    <option value="">All repositories</option>
                   )}
                   {repositories.map((repo) => (
                     <option key={repo.id} value={repo.id}>
@@ -163,7 +159,7 @@ export function ReportsDashboard() {
 
               <div className="space-y-1.5">
                 <label className="text-xs text-muted-foreground" htmlFor="report-format">
-                  Export Format
+                  Format
                 </label>
                 <div className="flex gap-2">
                   <Button
@@ -174,7 +170,7 @@ export function ReportsDashboard() {
                     onClick={() => setFormat("PDF")}
                     className="flex-1"
                   >
-                    PDF Document
+                    PDF
                   </Button>
                   <Button
                     type="button"
@@ -183,7 +179,7 @@ export function ReportsDashboard() {
                     onClick={() => setFormat("CSV")}
                     className="flex-1"
                   >
-                    CSV Table
+                    CSV
                   </Button>
                 </div>
               </div>
@@ -192,7 +188,7 @@ export function ReportsDashboard() {
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <label className="text-xs text-muted-foreground" htmlFor="report-from">
-                  Optional From Date
+                  From (optional)
                 </label>
                 <Input
                   id="report-from"
@@ -204,7 +200,7 @@ export function ReportsDashboard() {
               </div>
               <div className="space-y-1.5">
                 <label className="text-xs text-muted-foreground" htmlFor="report-to">
-                  Optional To Date
+                  To (optional)
                 </label>
                 <Input
                   id="report-to"
@@ -217,9 +213,7 @@ export function ReportsDashboard() {
             </div>
 
             {dateInvalid && (
-              <p className="text-xs text-danger">
-                From Date must be earlier than or equal to To Date.
-              </p>
+              <p className="text-xs text-danger">“From” must be on or before “To”.</p>
             )}
             {missingRequiredRepo && (
               <p className="text-xs text-warning">
@@ -234,7 +228,7 @@ export function ReportsDashboard() {
               >
                 <Download className="h-4 w-4" />
                 {generateMutation.isPending
-                  ? "Generating Report..."
+                  ? "Generating…"
                   : `Generate & Download ${effectiveFormat}`}
               </Button>
             </div>
@@ -247,7 +241,7 @@ export function ReportsDashboard() {
                 description={
                   generateMutation.error instanceof ApiClientError
                     ? generateMutation.error.message
-                    : "Unable to generate report export."
+                    : "Please try again."
                 }
               />
             </div>

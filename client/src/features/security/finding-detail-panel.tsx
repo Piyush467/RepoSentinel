@@ -9,7 +9,7 @@ import { CategoryBadge, FindingStatusBadge, SeverityBadge } from "./security-bad
 const STATUS_ACTIONS: Array<{ value: FindingStatus; label: string }> = [
   { value: "OPEN", label: "Open" },
   { value: "CONFIRMED", label: "Confirm" },
-  { value: "FIXED", label: "Mark Fixed" },
+  { value: "FIXED", label: "Mark fixed" },
   { value: "IGNORED", label: "Ignore" },
 ];
 
@@ -29,8 +29,7 @@ export function FindingDetailPanel({
           <ShieldAlert className="h-8 w-8 text-muted-foreground/60" />
           <p className="mt-3 text-sm font-medium text-foreground">No finding selected</p>
           <p className="mt-1 text-xs text-muted-foreground">
-            Select any finding row to inspect evidence, location, remediation guidance, and update
-            its triage status.
+            Pick a finding to see where it is, why it matters and how to fix it.
           </p>
         </CardContent>
       </Card>
@@ -91,13 +90,13 @@ export function FindingDetailPanel({
           <div className="grid gap-2 rounded-md border border-border bg-subtle p-2.5 sm:grid-cols-2">
             {installedVersion && (
               <div>
-                <div className="text-xs text-muted-foreground">Installed Version</div>
+                <div className="text-xs text-muted-foreground">Installed</div>
                 <div className="mt-0.5 text-foreground">{installedVersion}</div>
               </div>
             )}
             {fixedVersion && (
               <div>
-                <div className="text-xs text-muted-foreground">Fixed Version</div>
+                <div className="text-xs text-muted-foreground">Fixed in</div>
                 <div className="mt-0.5 text-success">{fixedVersion}</div>
               </div>
             )}
@@ -108,7 +107,7 @@ export function FindingDetailPanel({
           <div className="rounded-md border border-success/30 bg-success/8 p-3">
             <div className="flex items-center gap-1.5 text-xs text-success">
               <Wrench className="h-3.5 w-3.5" />
-              Remediation Guidance
+              How to fix it
             </div>
             <p className="mt-1 leading-relaxed text-foreground">{finding.remediation}</p>
           </div>
@@ -116,7 +115,7 @@ export function FindingDetailPanel({
 
         {references.length > 0 && (
           <div>
-            <div className="text-xs text-muted-foreground">Advisory References</div>
+            <div className="text-xs text-muted-foreground">References</div>
             <ul className="mt-1 space-y-1">
               {references.map((url) => (
                 <li key={url}>
@@ -136,7 +135,7 @@ export function FindingDetailPanel({
         )}
 
         <div className="border-t border-border pt-3">
-          <div className="mb-2 text-xs text-muted-foreground">Update Triage Status</div>
+          <div className="mb-2 text-xs text-muted-foreground">Set status</div>
           <div className="flex flex-wrap gap-2">
             {STATUS_ACTIONS.map((opt) => (
               <Button

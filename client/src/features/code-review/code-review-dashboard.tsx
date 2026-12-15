@@ -231,7 +231,7 @@ export function CodeReviewDashboard({
   if (!propRepoId && repositoriesQuery.isLoading) {
     return (
       <div className="mx-auto max-w-6xl">
-        <LoadingState label="Loading repositories for Code Review & Change Impact..." />
+        <LoadingState label="Loading repositories…" />
       </div>
     );
   }
@@ -241,8 +241,8 @@ export function CodeReviewDashboard({
       <div className="mx-auto max-w-6xl space-y-5">
         <EmptyState
           icon={<Code2 className="h-5 w-5" />}
-          title="No ready repositories found"
-          description="Import and complete ingestion on a repository before running AI Code Review or Change Impact Analysis."
+          title="Nothing to review yet"
+          description="Upload or import a repository first."
         />
       </div>
     );
@@ -301,11 +301,10 @@ export function CodeReviewDashboard({
         <CardHeader className="pb-3">
           <CardTitle className="flex items-center gap-2 text-sm">
             <Sparkles className="h-4 w-4 text-primary" />
-            Launch Bounded AI Code Review
+            New review
           </CardTitle>
           <CardDescription className="text-xs">
-            Every finding is verified against repository line numbers and static context. Patch
-            proposals never modify files on disk.
+            Choose how much of the code to look at.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -315,7 +314,7 @@ export function CodeReviewDashboard({
           >
             <div className="space-y-1">
               <label className="text-xs text-muted-foreground" htmlFor="review-scope">
-                Review Scope
+                Scope
               </label>
               <select
                 id="review-scope"
@@ -323,20 +322,20 @@ export function CodeReviewDashboard({
                 onChange={(e) => setScope(e.target.value as CodeReviewScope)}
                 className="h-9 w-full rounded-md border border-border bg-background px-3 text-xs text-foreground"
               >
-                <option value="REPOSITORY">Entire Repository</option>
-                <option value="FILE">Selected File</option>
-                <option value="DIRECTORY">Directory Path</option>
-                <option value="SYMBOL">Specific Symbol</option>
+                <option value="REPOSITORY">Entire repository</option>
+                <option value="FILE">One file</option>
+                <option value="DIRECTORY">One folder</option>
+                <option value="SYMBOL">One symbol</option>
               </select>
             </div>
 
             <div className="space-y-1 md:col-span-2">
               <label className="text-xs text-muted-foreground" htmlFor="review-target">
-                Target Scope Parameter
+                Target
               </label>
               {scope === "REPOSITORY" && (
                 <div className="flex h-9 items-center rounded-md border border-border bg-secondary/40 px-3 text-xs text-muted-foreground">
-                  Bounded priority source batch across repository
+                  The most important files are reviewed first
                 </div>
               )}
               {scope === "FILE" && (
@@ -386,7 +385,7 @@ export function CodeReviewDashboard({
             <div className="flex items-end gap-2">
               <Button type="submit" disabled={createReviewMutation.isPending} className="w-full">
                 <Play className="h-3.5 w-3.5" />
-                {createReviewMutation.isPending ? "Queueing..." : "Start Review"}
+                {createReviewMutation.isPending ? "Queueing..." : "Start review"}
               </Button>
             </div>
           </form>
@@ -395,7 +394,7 @@ export function CodeReviewDashboard({
             <p className="mt-2 text-xs text-danger">
               {createReviewMutation.error instanceof ApiClientError
                 ? createReviewMutation.error.message
-                : "Failed to queue code review."}
+                : "Couldn’t start the review."}
             </p>
           )}
         </CardContent>
@@ -405,7 +404,7 @@ export function CodeReviewDashboard({
       <div className="flex flex-wrap items-center gap-2 border-b border-border pb-3">
         {(
           [
-            { id: "overview", label: "Review Overview", icon: History },
+            { id: "overview", label: "Overview", icon: History },
             {
               id: "findings",
               label: `Findings (${review?.findingsCount ?? 0})`,
@@ -416,8 +415,8 @@ export function CodeReviewDashboard({
               label: `Refactoring (${review?.recommendationsCount ?? 0})`,
               icon: Wrench,
             },
-            { id: "patches", label: `Patch Viewer (${patches.length})`, icon: Code2 },
-            { id: "impact", label: "Change Impact Analysis", icon: GitBranch },
+            { id: "patches", label: `Patches (${patches.length})`, icon: Code2 },
+            { id: "impact", label: "Change impact", icon: GitBranch },
           ] as const
         ).map((tab) => {
           const Icon = tab.icon;
@@ -442,7 +441,7 @@ export function CodeReviewDashboard({
       {activeTab === "impact" ? (
         <ChangeImpactPanel repositoryId={activeRepoId} />
       ) : reviewsListQuery.isLoading ? (
-        <LoadingState label="Loading code review history..." />
+        <LoadingState label="Loading reviews…" />
       ) : reviewsListQuery.error ? (
         <ErrorState
           description={
@@ -455,8 +454,8 @@ export function CodeReviewDashboard({
       ) : reviews.length === 0 ? (
         <EmptyState
           icon={<Sparkles className="h-5 w-5" />}
-          title="No AI code reviews run yet"
-          description="Select a scope above and start your first bounded AI code review, or switch to Change Impact Analysis."
+          title="No reviews yet"
+          description="Choose a scope above and start your first review."
         />
       ) : (
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
@@ -465,7 +464,7 @@ export function CodeReviewDashboard({
             <CardHeader className="pb-2">
               <CardTitle className="flex items-center gap-2 text-sm">
                 <History className="h-4 w-4 text-primary" />
-                Review History ({reviews.length})
+                Past reviews ({reviews.length})
               </CardTitle>
             </CardHeader>
             <CardContent className="max-h-[34rem] space-y-2 overflow-auto">
@@ -492,7 +491,7 @@ export function CodeReviewDashboard({
                       <ReviewStatusBadge status={item.status} />
                     </div>
                     <p className="mt-1.5 truncate font-mono text-xs text-foreground">
-                      {item.targetSymbolName || item.targetPath || "Entire Repository"}
+                      {item.targetSymbolName || item.targetPath || "Entire repository"}
                     </p>
                     <div className="mt-2 flex items-center justify-between text-xs text-muted-foreground">
                       <span>
@@ -588,9 +587,7 @@ export function CodeReviewDashboard({
 
                   {Object.keys(review.categoryCounts).length > 0 && (
                     <div>
-                      <div className="mb-2 text-xs text-muted-foreground">
-                        Category Distribution
-                      </div>
+                      <div className="mb-2 text-xs text-muted-foreground">By category</div>
                       <div className="flex flex-wrap gap-2">
                         {Object.entries(review.categoryCounts).map(([cat, count]) => (
                           <Badge key={cat} variant="secondary" className="text-xs">
@@ -603,11 +600,11 @@ export function CodeReviewDashboard({
 
                   <div className="grid grid-cols-2 gap-3 rounded border border-border/70 bg-background/50 p-3 text-xs sm:grid-cols-4">
                     <div>
-                      <span className="text-muted-foreground">Files Reviewed</span>
+                      <span className="text-muted-foreground">Files reviewed</span>
                       <div className="mt-0.5 text-foreground">{review.filesReviewed}</div>
                     </div>
                     <div>
-                      <span className="text-muted-foreground">Provider / Model</span>
+                      <span className="text-muted-foreground">Model</span>
                       <div className="mt-0.5 truncate text-foreground">
                         {review.provider ? `${review.provider} · ${review.model ?? ""}` : "—"}
                       </div>
@@ -698,7 +695,7 @@ export function CodeReviewDashboard({
                     title="No findings match this view"
                     description={
                       review.findingsCount === 0
-                        ? "This review completed with zero verified findings in the reviewed scope."
+                        ? "The review found nothing to report."
                         : "Adjust severity, category, status, or search filters to view findings."
                     }
                   />
@@ -759,7 +756,7 @@ export function CodeReviewDashboard({
                                   setActiveTab("patches");
                                 }}
                               >
-                                View Patch
+                                View patch
                               </Button>
                             ) : (
                               <Button
@@ -771,7 +768,7 @@ export function CodeReviewDashboard({
                                 onClick={() => void handleProposePatch({ findingId: finding.id })}
                               >
                                 <Code2 className="h-3 w-3" />
-                                Propose Safe Patch
+                                Suggest a fix
                               </Button>
                             )}
                           </div>
@@ -781,11 +778,11 @@ export function CodeReviewDashboard({
                         <p className="leading-relaxed text-foreground">{finding.explanation}</p>
                         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                           <div className="rounded border border-border/70 bg-secondary/20 p-2.5">
-                            <span className="text-xs text-muted-foreground">WHY IT MATTERS</span>
+                            <span className="text-xs text-muted-foreground">Why it matters</span>
                             <p className="mt-1 text-foreground">{finding.whyItMatters}</p>
                           </div>
                           <div className="rounded border border-border/70 bg-secondary/20 p-2.5">
-                            <span className="text-xs text-muted-foreground">RECOMMENDED FIX</span>
+                            <span className="text-xs text-muted-foreground">Suggested fix</span>
                             <p className="mt-1 text-foreground">{finding.recommendedFix}</p>
                           </div>
                         </div>
@@ -793,7 +790,7 @@ export function CodeReviewDashboard({
                         {finding.evidenceRefs.length > 0 && (
                           <div className="space-y-1">
                             <span className="font-mono text-xs text-muted-foreground">
-                              VERIFIED EVIDENCE
+                              Evidence
                             </span>
                             {finding.evidenceRefs.map((ref, idx) => (
                               <div
@@ -823,7 +820,7 @@ export function CodeReviewDashboard({
                   <EmptyState
                     icon={<Wrench className="h-5 w-5" />}
                     title="No refactoring recommendations"
-                    description="No unnecessary refactorings were flagged for the reviewed code scope."
+                    description="Nothing here needs restructuring."
                   />
                 ) : (
                   recommendations.map((rec) => (
@@ -853,7 +850,7 @@ export function CodeReviewDashboard({
                                 setActiveTab("patches");
                               }}
                             >
-                              View Patch
+                              View patch
                             </Button>
                           ) : (
                             <Button
@@ -865,7 +862,7 @@ export function CodeReviewDashboard({
                               onClick={() => void handleProposePatch({ recommendationId: rec.id })}
                             >
                               <Code2 className="h-3 w-3" />
-                              Propose Safe Patch
+                              Suggest a fix
                             </Button>
                           )}
                         </div>
@@ -874,11 +871,11 @@ export function CodeReviewDashboard({
                         <p className="text-foreground">{rec.problemDescription}</p>
                         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                           <div className="rounded border border-border/70 bg-secondary/20 p-2.5">
-                            <span className="text-xs text-muted-foreground">EXPECTED BENEFIT</span>
+                            <span className="text-xs text-muted-foreground">Benefit</span>
                             <p className="mt-1 text-foreground">{rec.expectedBenefit}</p>
                           </div>
                           <div className="rounded border border-border/70 bg-secondary/20 p-2.5">
-                            <span className="text-xs text-muted-foreground">PROPOSED SOLUTION</span>
+                            <span className="text-xs text-muted-foreground">Proposal</span>
                             <p className="mt-1 text-foreground">{rec.proposedSolution}</p>
                           </div>
                         </div>

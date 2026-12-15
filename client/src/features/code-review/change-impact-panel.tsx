@@ -23,13 +23,13 @@ import { ApiClientError } from "@/lib/api-client";
 function ImpactRiskBadge({ level }: { level: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL" }) {
   switch (level) {
     case "CRITICAL":
-      return <Badge variant="destructive">CRITICAL RISK</Badge>;
+      return <Badge variant="destructive">Critical risk</Badge>;
     case "HIGH":
-      return <Badge variant="warning">HIGH RISK</Badge>;
+      return <Badge variant="warning">High risk</Badge>;
     case "MEDIUM":
-      return <Badge variant="cyan">MEDIUM RISK</Badge>;
+      return <Badge variant="cyan">Medium risk</Badge>;
     case "LOW":
-      return <Badge variant="default">LOW RISK</Badge>;
+      return <Badge variant="default">Low risk</Badge>;
   }
 }
 
@@ -101,19 +101,17 @@ export function ChangeImpactPanel({
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
             <GitBranch className="h-4 w-4 text-primary" />
-            Change Impact Analysis
+            Change impact
           </CardTitle>
           <CardDescription>
-            Select a file or AST symbol to inspect direct/transitive dependents, dependency cycles,
-            security findings in affected modules, relevant test files, and an estimated change risk
-            score.
+            Pick a file to see what depends on it and how risky a change would be.
           </CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleAnalyze} className="grid grid-cols-1 gap-3 md:grid-cols-3">
             <div className="space-y-1">
               <label className="text-xs text-muted-foreground" htmlFor="impact-file">
-                Target File
+                File
               </label>
               <select
                 id="impact-file"
@@ -135,7 +133,7 @@ export function ChangeImpactPanel({
 
             <div className="space-y-1">
               <label className="font-mono text-xs text-muted-foreground" htmlFor="impact-symbol">
-                Optional Target Symbol
+                Symbol (optional)
               </label>
               <select
                 id="impact-symbol"
@@ -160,7 +158,7 @@ export function ChangeImpactPanel({
                 className="w-full md:w-auto"
               >
                 <Activity className="h-3.5 w-3.5" />
-                Analyze Impact
+                Check impact
               </Button>
             </div>
           </form>
@@ -168,14 +166,14 @@ export function ChangeImpactPanel({
       </Card>
 
       {impactQuery.isLoading ? (
-        <LoadingState label="Computing dependency impact & deterministic risk breakdown..." />
+        <LoadingState label="Tracing what depends on it…" />
       ) : impactQuery.error ? (
         <ErrorState
-          title="Change impact analysis failed"
+          title="Couldn’t check impact"
           description={
             impactQuery.error instanceof ApiClientError
               ? impactQuery.error.message
-              : "Could not compute change impact. Ensure code intelligence has run."
+              : "Make sure the code map has been built, then try again."
           }
           onRetry={() => void impactQuery.refetch()}
         />
@@ -183,7 +181,7 @@ export function ChangeImpactPanel({
         <EmptyState
           icon={<GitBranch className="h-5 w-5" />}
           title="Select a file or symbol"
-          description="Choose a repository file above to compute blast radius and estimated change risk."
+          description="Choose a file above."
         />
       ) : (
         <>
@@ -197,9 +195,12 @@ export function ChangeImpactPanel({
                       ? ` :: ${impactQuery.data.targetSymbol.qualifiedName}`
                       : ""}
                   </CardTitle>
-                  <CardDescription className="mt-1 text-xs">
-                    {impactQuery.data.impactRisk.formulaDescription}
-                  </CardDescription>
+                  <details className="mt-1 text-xs text-muted-foreground">
+                    <summary className="cursor-pointer">How the score is calculated</summary>
+                    <p className="mt-1 max-w-xl font-mono">
+                      {impactQuery.data.impactRisk.formulaDescription}
+                    </p>
+                  </details>
                 </div>
                 <div className="flex items-center gap-3">
                   <div className="text-right">
@@ -207,7 +208,7 @@ export function ChangeImpactPanel({
                       {impactQuery.data.impactRisk.score}
                       <span className="text-xs font-normal text-muted-foreground">/100</span>
                     </div>
-                    <div className="text-xs text-muted-foreground">ESTIMATED RISK</div>
+                    <div className="text-xs text-muted-foreground">Estimated risk</div>
                   </div>
                   <ImpactRiskBadge level={impactQuery.data.impactRisk.level} />
                 </div>
@@ -215,7 +216,7 @@ export function ChangeImpactPanel({
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="rounded-md border border-border bg-secondary/30 px-3 py-2 text-xs text-muted-foreground">
-                <strong className="text-foreground">Disclaimer:</strong>{" "}
+                <strong className="text-foreground">Note:</strong>{" "}
                 {impactQuery.data.impactRisk.disclaimer}
               </div>
 
@@ -241,14 +242,12 @@ export function ChangeImpactPanel({
               <CardHeader className="pb-2">
                 <CardTitle className="flex items-center gap-2 text-sm">
                   <Layers className="h-4 w-4 text-primary" />
-                  Direct Dependents ({impactQuery.data.directDependents.length})
+                  Imports it directly ({impactQuery.data.directDependents.length})
                 </CardTitle>
               </CardHeader>
               <CardContent className="max-h-64 space-y-1.5 overflow-auto text-xs">
                 {impactQuery.data.directDependents.length === 0 ? (
-                  <p className="text-muted-foreground">
-                    No internal modules directly import this target.
-                  </p>
+                  <p className="text-muted-foreground">No file imports this one.</p>
                 ) : (
                   impactQuery.data.directDependents.map((node) => (
                     <div
@@ -267,12 +266,12 @@ export function ChangeImpactPanel({
               <CardHeader className="pb-2">
                 <CardTitle className="flex items-center gap-2 text-sm">
                   <RefreshCw className="h-4 w-4 text-warning" />
-                  Transitive Dependents ({impactQuery.data.transitiveDependents.length})
+                  Depends on it indirectly ({impactQuery.data.transitiveDependents.length})
                 </CardTitle>
               </CardHeader>
               <CardContent className="max-h-64 space-y-1.5 overflow-auto text-xs">
                 {impactQuery.data.transitiveDependents.length === 0 ? (
-                  <p className="text-muted-foreground">No transitive dependents identified.</p>
+                  <p className="text-muted-foreground">Nothing depends on it indirectly.</p>
                 ) : (
                   impactQuery.data.transitiveDependents.map((node) => (
                     <div
@@ -291,15 +290,12 @@ export function ChangeImpactPanel({
               <CardHeader className="pb-2">
                 <CardTitle className="flex items-center gap-2 text-sm">
                   <ShieldAlert className="h-4 w-4 text-danger" />
-                  Security Findings in Affected Files (
-                  {impactQuery.data.affectedSecurityFindings.length})
+                  Findings in affected files ({impactQuery.data.affectedSecurityFindings.length})
                 </CardTitle>
               </CardHeader>
               <CardContent className="max-h-64 space-y-2 overflow-auto text-xs">
                 {impactQuery.data.affectedSecurityFindings.length === 0 ? (
-                  <p className="text-muted-foreground">
-                    No security scan findings in affected files.
-                  </p>
+                  <p className="text-muted-foreground">No findings in affected files.</p>
                 ) : (
                   impactQuery.data.affectedSecurityFindings.map((finding) => (
                     <div key={finding.id} className="rounded border border-border/70 p-2.5">
@@ -328,18 +324,16 @@ export function ChangeImpactPanel({
               <CardHeader className="pb-2">
                 <CardTitle className="flex items-center gap-2 text-sm">
                   <FlaskConical className="h-4 w-4 text-success" />
-                  Relevant Tests & Dependency Cycles
+                  Tests and import cycles
                 </CardTitle>
               </CardHeader>
               <CardContent className="max-h-64 space-y-3 overflow-auto text-xs">
                 <div>
                   <div className="mb-1 font-mono text-xs text-muted-foreground">
-                    Evidence-Identified Test Files ({impactQuery.data.relevantTestFiles.length})
+                    Related tests ({impactQuery.data.relevantTestFiles.length})
                   </div>
                   {impactQuery.data.relevantTestFiles.length === 0 ? (
-                    <p className="text-muted-foreground">
-                      No linked test files reliably identified.
-                    </p>
+                    <p className="text-muted-foreground">No related tests found.</p>
                   ) : (
                     <div className="space-y-1">
                       {impactQuery.data.relevantTestFiles.map((tf) => (
@@ -359,12 +353,10 @@ export function ChangeImpactPanel({
 
                 <div>
                   <div className="mb-1 text-xs text-muted-foreground">
-                    Cycles Involving Target ({impactQuery.data.cyclesInvolvingTarget.length})
+                    Import cycles ({impactQuery.data.cyclesInvolvingTarget.length})
                   </div>
                   {impactQuery.data.cyclesInvolvingTarget.length === 0 ? (
-                    <p className="text-muted-foreground">
-                      No circular dependency cycles involve this file.
-                    </p>
+                    <p className="text-muted-foreground">This file is not part of a cycle.</p>
                   ) : (
                     <div className="space-y-1.5">
                       {impactQuery.data.cyclesInvolvingTarget.map((cycle) => (

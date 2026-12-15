@@ -54,11 +54,11 @@ function IndexingStatusBadge({ status }: { status?: IndexingRunStatus | null }) 
 function RetrievalMethodBadge({ method }: { method: RetrievalMethod }) {
   switch (method) {
     case "HYBRID":
-      return <Badge variant="default">HYBRID (RRF)</Badge>;
+      return <Badge variant="default">MEANING + NAME</Badge>;
     case "SEMANTIC":
-      return <Badge variant="cyan">SEMANTIC (QDRANT)</Badge>;
+      return <Badge variant="cyan">MEANING</Badge>;
     case "LEXICAL":
-      return <Badge variant="warning">LEXICAL</Badge>;
+      return <Badge variant="warning">NAME</Badge>;
   }
 }
 
@@ -142,9 +142,7 @@ export function RagSearchDashboard() {
     try {
       await triggerMutation.mutateAsync();
     } catch (err) {
-      setActionError(
-        err instanceof ApiClientError ? err.message : "Failed to enqueue RAG indexing run.",
-      );
+      setActionError(err instanceof ApiClientError ? err.message : "Couldn’t start indexing.");
     }
   };
 
@@ -166,7 +164,7 @@ export function RagSearchDashboard() {
   if (reposQuery.isLoading) {
     return (
       <div className="mx-auto max-w-6xl">
-        <LoadingState label="Loading ingested repositories for RAG indexing & search..." />
+        <LoadingState label="Loading repositories…" />
       </div>
     );
   }
@@ -188,8 +186,8 @@ export function RagSearchDashboard() {
       <div className="mx-auto max-w-6xl">
         <EmptyState
           icon={<Sparkles className="h-5 w-5" />}
-          title="No ready repositories available"
-          description="Upload a ZIP archive or import a public GitHub repository first to generate AST-aware code chunks, local 384-d embeddings, and Qdrant hybrid search."
+          title="Nothing to search yet"
+          description="Upload a ZIP or import a public GitHub repository, then build its search index."
           badge={
             <Button asChild size="sm">
               <Link href="/repositories">Go to Repositories</Link>
@@ -302,7 +300,7 @@ export function RagSearchDashboard() {
           onClick={() => setActiveTab("search")}
         >
           <Search className="h-3.5 w-3.5" />
-          Hybrid Search
+          Search
         </Button>
         <Button
           type="button"
@@ -311,7 +309,7 @@ export function RagSearchDashboard() {
           onClick={() => setActiveTab("chunks")}
         >
           <Boxes className="h-3.5 w-3.5" />
-          Indexed Chunks ({embeddingIndex?.indexedChunkCount ?? 0})
+          Indexed passages ({embeddingIndex?.indexedChunkCount ?? 0})
         </Button>
       </div>
 
@@ -320,10 +318,9 @@ export function RagSearchDashboard() {
           {/* Natural Language + Lexical Search Form */}
           <Card>
             <CardHeader className="pb-3">
-              <CardTitle className="text-sm">Repository Hybrid Retrieval (RRF)</CardTitle>
+              <CardTitle className="text-sm">Search this repository</CardTitle>
               <CardDescription className="text-xs">
-                Combines local 384-d semantic embeddings in Qdrant with PostgreSQL lexical
-                identifier matching via Reciprocal Rank Fusion.
+                Describe what the code does, or type an exact name.
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -334,7 +331,7 @@ export function RagSearchDashboard() {
                     <Input
                       value={queryInput}
                       onChange={(e) => setQueryInput(e.target.value)}
-                      placeholder="Ask about a function, authentication flow, error handler, or symbol name..."
+                      placeholder="Where do we check the password?"
                       className="pl-9 text-xs"
                     />
                   </div>
@@ -364,27 +361,23 @@ export function RagSearchDashboard() {
 
           {searchResponse && !searchResponse.semanticAvailable && (
             <div className="rounded-md border border-warning/30 bg-warning/8 p-3 text-xs text-warning">
-              <span className="font-semibold">Semantic search unavailable:</span>{" "}
-              {searchResponse.semanticError ?? "Local embedding model or Qdrant unavailable."}{" "}
-              Showing verified lexical matches only.
+              <span className="font-semibold">Search by meaning is unavailable.</span>{" "}
+              {searchResponse.semanticError ?? ""} Showing name matches only.
             </div>
           )}
 
           {searchMutation.isPending ? (
-            <LoadingState label="Embedding query and fusing semantic + lexical rankings..." />
+            <LoadingState label="Searching…" />
           ) : searchMutation.isError ? (
-            <ErrorState
-              title="Search execution failed"
-              description={searchMutation.error.message}
-            />
+            <ErrorState title="Search failed" description={searchMutation.error.message} />
           ) : searchResponse && results.length === 0 ? (
             <EmptyState
               icon={<Search className="h-5 w-5" />}
-              title="No matching repository evidence found"
+              title="No matches"
               description={
                 overview?.hasIndex
-                  ? `No indexed chunks matched "${searchResponse.query}" above the ${searchResponse.minScore} relevance threshold.`
-                  : "Build the vector index first so semantic and lexical chunk records exist for this repository."
+                  ? `Nothing matched “${searchResponse.query}” closely enough.`
+                  : "Build the search index first."
               }
             />
           ) : (
@@ -399,7 +392,7 @@ export function RagSearchDashboard() {
                         {hit.language} · {hit.chunkType}
                       </Badge>
                       <span className="text-xs text-success">
-                        RRF: {hit.combinedScore.toFixed(4)}
+                        Score {hit.combinedScore.toFixed(4)}
                         {hit.semanticScore !== null
                           ? ` · Sem: ${hit.semanticScore.toFixed(3)}`
                           : ""}
@@ -409,7 +402,7 @@ export function RagSearchDashboard() {
                         <Link
                           href={`/code-intelligence?repoId=${encodeURIComponent(selectedRepoId)}&fileId=${encodeURIComponent(hit.fileId)}&tab=file`}
                         >
-                          Open in File Inspector
+                          Open file
                           <ExternalLink className="h-3 w-3" />
                         </Link>
                       </Button>
@@ -442,9 +435,9 @@ export function RagSearchDashboard() {
           <CardHeader className="pb-3">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <CardTitle className="text-sm">Indexed AST Chunks</CardTitle>
+                <CardTitle className="text-sm">Indexed passages</CardTitle>
                 <CardDescription className="text-xs">
-                  Chunk metadata stored in PostgreSQL synced by content hash with Qdrant vectors.
+                  The pieces of code that search looks through.
                 </CardDescription>
               </div>
               <Input
@@ -460,11 +453,9 @@ export function RagSearchDashboard() {
           </CardHeader>
           <CardContent className="space-y-2">
             {chunksQuery.isLoading ? (
-              <LoadingState label="Loading indexed chunk metadata..." />
+              <LoadingState label="Loading passages…" />
             ) : (chunksQuery.data?.items ?? []).length === 0 ? (
-              <p className="py-6 text-center text-xs text-muted-foreground">
-                No indexed chunks found for this repository yet.
-              </p>
+              <p className="py-6 text-center text-xs text-muted-foreground">Nothing indexed yet.</p>
             ) : (
               <>
                 <div className="space-y-2">
@@ -504,7 +495,7 @@ export function RagSearchDashboard() {
                     <span className="text-muted-foreground">
                       Page {chunksQuery.data.pagination.page} of{" "}
                       {chunksQuery.data.pagination.totalPages} (
-                      {chunksQuery.data.pagination.totalItems} chunks)
+                      {chunksQuery.data.pagination.totalItems} passages)
                     </span>
                     <div className="flex gap-2">
                       <Button

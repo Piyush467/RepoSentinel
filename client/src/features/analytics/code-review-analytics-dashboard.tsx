@@ -44,7 +44,7 @@ export function CodeReviewAnalyticsDashboard() {
   if (summaryQuery.isLoading) {
     return (
       <div className="mx-auto max-w-6xl">
-        <LoadingState label="Aggregating AI code review sessions, findings, recommendations, and patch outcomes..." />
+        <LoadingState label="Loading review trends…" />
       </div>
     );
   }
@@ -53,11 +53,11 @@ export function CodeReviewAnalyticsDashboard() {
     return (
       <div className="mx-auto max-w-6xl">
         <ErrorState
-          title="AI Code Review Analytics unavailable"
+          title="Couldn’t load review trends"
           description={
             summaryQuery.error instanceof ApiClientError
               ? summaryQuery.error.message
-              : "Could not load code review analytics."
+              : "Please try again."
           }
           onRetry={() => void summaryQuery.refetch()}
         />
@@ -97,7 +97,7 @@ export function CodeReviewAnalyticsDashboard() {
               onChange={(e) => setRepositoryId(e.target.value)}
               className="h-9 w-full rounded-md border border-border bg-background px-3 text-xs"
             >
-              <option value="">All Owned Repositories</option>
+              <option value="">All repositories</option>
               {repositories.map((r) => (
                 <option key={r.id} value={r.id}>
                   {r.fullName}
@@ -107,7 +107,7 @@ export function CodeReviewAnalyticsDashboard() {
           </div>
           <div className="space-y-1">
             <label className="text-xs text-muted-foreground" htmlFor="cr-from">
-              From Date
+              From
             </label>
             <Input
               id="cr-from"
@@ -119,7 +119,7 @@ export function CodeReviewAnalyticsDashboard() {
           </div>
           <div className="space-y-1">
             <label className="text-xs text-muted-foreground" htmlFor="cr-to">
-              To Date
+              To
             </label>
             <Input
               id="cr-to"
@@ -131,7 +131,7 @@ export function CodeReviewAnalyticsDashboard() {
           </div>
           <div className="space-y-1">
             <label className="text-xs text-muted-foreground" htmlFor="cr-interval">
-              Trend Interval
+              Group by
             </label>
             <select
               id="cr-interval"
@@ -152,7 +152,7 @@ export function CodeReviewAnalyticsDashboard() {
         <Card>
           <CardHeader className="pb-1">
             <CardDescription className="flex items-center justify-between text-xs">
-              <span>Review Sessions</span>
+              <span>Reviews</span>
               <GitPullRequest className="h-3.5 w-3.5 text-primary" />
             </CardDescription>
           </CardHeader>
@@ -168,7 +168,7 @@ export function CodeReviewAnalyticsDashboard() {
         <Card>
           <CardHeader className="pb-1">
             <CardDescription className="flex items-center justify-between text-xs">
-              <span>Latest Active Findings</span>
+              <span>Open findings</span>
               <Sparkles className="h-3.5 w-3.5 text-warning" />
             </CardDescription>
           </CardHeader>
@@ -180,7 +180,7 @@ export function CodeReviewAnalyticsDashboard() {
               </span>
             </div>
             <p className="mt-1 text-xs text-muted-foreground">
-              {summary.historicalFindingsCount} historical rows across all runs
+              {summary.historicalFindingsCount} across all past runs
             </p>
           </CardContent>
         </Card>
@@ -188,29 +188,27 @@ export function CodeReviewAnalyticsDashboard() {
         <Card>
           <CardHeader className="pb-1">
             <CardDescription className="flex items-center justify-between text-xs">
-              <span>Refactoring Ideas</span>
+              <span>Refactoring ideas</span>
               <Wrench className="h-3.5 w-3.5 text-success" />
             </CardDescription>
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{summary.recommendations.total}</div>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Actionable refactoring recommendations
-            </p>
+            <p className="mt-1 text-xs text-muted-foreground">Suggested improvements</p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="pb-1">
             <CardDescription className="flex items-center justify-between text-xs">
-              <span>Proposed Patches</span>
+              <span>Patches</span>
               <Code2 className="h-3.5 w-3.5 text-primary" />
             </CardDescription>
           </CardHeader>
           <CardContent>
             <div className="font-mono text-2xl font-bold">{summary.patches.total}</div>
             <p className="mt-1 font-mono text-xs text-muted-foreground">
-              {summary.patches.appliedCount} applied (proposal-only safeguard)
+              {summary.patches.appliedCount} applied. Patches are suggestions only
             </p>
           </CardContent>
         </Card>
@@ -219,7 +217,7 @@ export function CodeReviewAnalyticsDashboard() {
       {/* Charts */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <BarDistributionChart
-          title="Latest Review Findings by Severity"
+          title="By severity"
           data={summary.uniqueCurrentFindings.bySeverity.map((s) => ({
             label: s.severity,
             value: s.count,
@@ -227,7 +225,7 @@ export function CodeReviewAnalyticsDashboard() {
           }))}
         />
         <BarDistributionChart
-          title="Latest Review Findings by Category"
+          title="By category"
           data={summary.uniqueCurrentFindings.byCategory.map((c) => ({
             label: c.category,
             value: c.count,
@@ -235,7 +233,7 @@ export function CodeReviewAnalyticsDashboard() {
           }))}
         />
         <BarDistributionChart
-          title="Finding Triage Status (Open / Accepted / Dismissed / Resolved)"
+          title="By status"
           data={summary.uniqueCurrentFindings.byStatus.map((s) => ({
             label: s.status,
             value: s.count,
@@ -248,7 +246,7 @@ export function CodeReviewAnalyticsDashboard() {
           }))}
         />
         <BarDistributionChart
-          title="Proposed Patch Validation Outcomes"
+          title="Patch checks"
           data={summary.patches.byValidationStatus.map((p) => ({
             label: p.status,
             value: p.count,
@@ -256,10 +254,10 @@ export function CodeReviewAnalyticsDashboard() {
           }))}
         />
         <TrendTimelineChart
-          title="Review Activity Over Time"
+          title="Activity over time"
           subtitle={trends?.limitationNotice}
-          primaryLabel="Sessions Started"
-          secondaryLabel="Findings Reported"
+          primaryLabel="Reviews started"
+          secondaryLabel="Findings reported"
           points={(trends?.buckets ?? []).map((b) => ({
             label: b.periodStart,
             primary: b.sessionsStarted,
@@ -267,7 +265,7 @@ export function CodeReviewAnalyticsDashboard() {
           }))}
         />
         <BarDistributionChart
-          title="Repository Review Comparison"
+          title="By repository"
           data={summary.repositoryComparison.map((r) => ({
             label: r.repositoryName,
             value: r.sessionsCount,
@@ -282,14 +280,12 @@ export function CodeReviewAnalyticsDashboard() {
         <CardHeader className="pb-2">
           <CardTitle className="flex items-center gap-2 text-sm">
             <Layers className="h-4 w-4 text-primary" />
-            Recent Review Sessions
+            Recent reviews
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-2 text-xs">
           {summary.recentReviews.length === 0 ? (
-            <p className="py-4 text-muted-foreground">
-              No AI code review sessions found in this filter range.
-            </p>
+            <p className="py-4 text-muted-foreground">No reviews in this range.</p>
           ) : (
             summary.recentReviews.map((rev) => (
               <Link

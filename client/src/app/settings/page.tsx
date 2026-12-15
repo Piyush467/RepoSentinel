@@ -118,7 +118,7 @@ export default function SettingsPage() {
                         : "secondary"
                   }
                 >
-                  OVERALL: {aiHealthQuery.data.overallStatus.toUpperCase()}
+                  Status: {aiHealthQuery.data.overallStatus.toUpperCase()}
                 </Badge>
                 <span className="text-xs text-muted-foreground">
                   Primary: {aiHealthQuery.data.primaryProvider} · Fallback:{" "}
