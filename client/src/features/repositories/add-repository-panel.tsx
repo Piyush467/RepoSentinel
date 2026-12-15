@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useImportGithubMutation, useUploadZipMutation } from "@/hooks/use-repositories";
@@ -97,7 +97,7 @@ export function AddRepositoryPanel({ onRepositoryQueued }: AddRepositoryPanelPro
         onProgress: (percent) => setUploadProgress(percent),
       });
 
-      setZipSuccess(`Queued '${created.name}' for safe extraction and file discovery.`);
+      setZipSuccess(`Queued '${created.name}' for analysis.`);
       setSelectedFile(null);
       setZipName("");
       setZipDescription("");
@@ -127,7 +127,7 @@ export function AddRepositoryPanel({ onRepositoryQueued }: AddRepositoryPanelPro
         description: values.description?.trim() || undefined,
       });
 
-      setGithubSuccess(`Queued '${created.fullName}' for public GitHub archive import.`);
+      setGithubSuccess(`Queued '${created.fullName}' for import.`);
       resetGithubForm();
       onRepositoryQueued?.(created.id);
     } catch (error) {
@@ -140,51 +140,42 @@ export function AddRepositoryPanel({ onRepositoryQueued }: AddRepositoryPanelPro
   };
 
   return (
-    <Card className="border-border bg-card/80">
+    <Card className="bg-subtle">
       <CardHeader className="pb-3">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <CardTitle className="text-sm font-semibold">Add Repository</CardTitle>
-            <CardDescription>
-              Upload a local ZIP archive or import a public GitHub repository for asynchronous file
-              discovery.
-            </CardDescription>
-          </div>
-
-          <div
-            role="tablist"
-            aria-label="Repository ingestion method"
-            className="inline-flex rounded-md border border-border bg-subtle p-0.5"
+        <CardTitle className="text-lg">Add a repository</CardTitle>
+        <div
+          role="tablist"
+          aria-label="Repository source"
+          className="mt-2 flex rounded-xl bg-muted p-1"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "zip"}
+            onClick={() => setActiveTab("zip")}
+            className={`inline-flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-lg px-3 py-2 text-[13px] font-semibold transition-colors ${
+              activeTab === "zip"
+                ? "bg-card text-foreground shadow-sm"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
           >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === "zip"}
-              onClick={() => setActiveTab("zip")}
-              className={`inline-flex items-center gap-1.5 rounded px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
-                activeTab === "zip"
-                  ? "bg-success/8 text-success border border-success/30"
-                  : "text-muted-foreground hover:text-foreground border border-transparent"
-              }`}
-            >
-              <FileArchive className="h-3.5 w-3.5" />
-              Upload ZIP
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === "github"}
-              onClick={() => setActiveTab("github")}
-              className={`inline-flex items-center gap-1.5 rounded px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
-                activeTab === "github"
-                  ? "bg-primary/8 text-primary border border-primary/30"
-                  : "text-muted-foreground hover:text-foreground border border-transparent"
-              }`}
-            >
-              <GitBranch className="h-3.5 w-3.5" />
-              Import GitHub
-            </button>
-          </div>
+            <FileArchive className="h-4 w-4" />
+            Upload ZIP
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "github"}
+            onClick={() => setActiveTab("github")}
+            className={`inline-flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-lg px-3 py-2 text-[13px] font-semibold transition-colors ${
+              activeTab === "github"
+                ? "bg-card text-foreground shadow-sm"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            <GitBranch className="h-4 w-4" />
+            From GitHub
+          </button>
         </div>
       </CardHeader>
 
@@ -223,20 +214,16 @@ export function AddRepositoryPanel({ onRepositoryQueued }: AddRepositoryPanelPro
                 const dropped = e.dataTransfer.files[0] ?? null;
                 handleSelectFile(dropped);
               }}
-              className={`flex flex-col items-center justify-center rounded-lg border border-dashed px-4 py-6 text-center transition-colors ${
+              className={`flex flex-col items-center justify-center rounded-2xl border border-dashed px-4 py-8 text-center transition-colors ${
                 isDragging
-                  ? "border-success/30 bg-success/8"
-                  : "border-border bg-subtle hover:border-border-strong"
+                  ? "border-primary bg-primary/8"
+                  : "border-border-strong bg-card hover:border-primary/50"
               }`}
             >
-              <Upload className="h-6 w-6 text-success" />
-              <p className="mt-2 text-xs font-medium text-foreground">
-                Drag and drop a <span className="text-success">.zip</span> archive here, or browse
-                your filesystem
-              </p>
-              <p className="mt-1 font-mono text-xs text-muted-foreground">
-                Symlinks, traversal paths, binary artifacts, and ZIP bombs are automatically
-                rejected.
+              <Upload className="h-6 w-6 text-primary" />
+              <p className="mt-3 text-sm font-semibold">Drop your .zip here</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Unsafe paths, binaries and oversized archives are rejected.
               </p>
 
               <input
@@ -278,7 +265,7 @@ export function AddRepositoryPanel({ onRepositoryQueued }: AddRepositoryPanelPro
             {uploadZipMutation.isPending && (
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between text-xs text-muted-foreground">
-                  <span>Uploading archive...</span>
+                  <span>Uploading…</span>
                   <span>{uploadProgress}%</span>
                 </div>
                 <div className="h-1.5 w-full overflow-hidden rounded-full bg-secondary">
@@ -290,12 +277,12 @@ export function AddRepositoryPanel({ onRepositoryQueued }: AddRepositoryPanelPro
               </div>
             )}
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4">
               <div className="space-y-1.5">
-                <Label htmlFor="zip-repo-name">Display Name (optional)</Label>
+                <Label htmlFor="zip-repo-name">Name (optional)</Label>
                 <Input
                   id="zip-repo-name"
-                  placeholder="Defaults to archive filename"
+                  placeholder="Uses the file name"
                   value={zipName}
                   onChange={(e) => setZipName(e.target.value)}
                   disabled={uploadZipMutation.isPending}
@@ -305,7 +292,7 @@ export function AddRepositoryPanel({ onRepositoryQueued }: AddRepositoryPanelPro
                 <Label htmlFor="zip-repo-desc">Description (optional)</Label>
                 <Input
                   id="zip-repo-desc"
-                  placeholder="Short repository summary"
+                  placeholder="What is it?"
                   value={zipDescription}
                   onChange={(e) => setZipDescription(e.target.value)}
                   disabled={uploadZipMutation.isPending}
@@ -314,16 +301,20 @@ export function AddRepositoryPanel({ onRepositoryQueued }: AddRepositoryPanelPro
             </div>
 
             <div className="flex justify-end">
-              <Button type="submit" disabled={uploadZipMutation.isPending || !selectedFile}>
+              <Button
+                className="w-full"
+                type="submit"
+                disabled={uploadZipMutation.isPending || !selectedFile}
+              >
                 {uploadZipMutation.isPending ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" />
-                    Uploading...
+                    Uploading…
                   </>
                 ) : (
                   <>
                     <Upload className="h-4 w-4" />
-                    Upload &amp; Ingest ZIP
+                    Upload and analyse
                   </>
                 )}
               </Button>
@@ -352,11 +343,11 @@ export function AddRepositoryPanel({ onRepositoryQueued }: AddRepositoryPanelPro
             )}
 
             <div className="space-y-1.5">
-              <Label htmlFor="github-url">Public GitHub Repository URL</Label>
+              <Label htmlFor="github-url">Public repository URL</Label>
               <Input
                 id="github-url"
                 type="url"
-                placeholder="https://github.com/owner/repository or .../tree/branch"
+                placeholder="https://github.com/owner/repository"
                 aria-invalid={Boolean(githubErrors.githubUrl)}
                 {...register("githubUrl")}
               />
@@ -364,18 +355,17 @@ export function AddRepositoryPanel({ onRepositoryQueued }: AddRepositoryPanelPro
                 <p className="text-xs text-danger">{githubErrors.githubUrl.message}</p>
               ) : (
                 <p className="text-xs text-muted-foreground">
-                  Only public HTTPS GitHub repository URLs are accepted. Private repositories
-                  require a later phase.
+                  Public repositories only. A /tree/branch link picks that branch.
                 </p>
               )}
             </div>
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4">
               <div className="space-y-1.5">
-                <Label htmlFor="github-name">Custom Name (optional)</Label>
+                <Label htmlFor="github-name">Name (optional)</Label>
                 <Input
                   id="github-name"
-                  placeholder="Defaults to GitHub repository name"
+                  placeholder="Uses the repository name"
                   aria-invalid={Boolean(githubErrors.name)}
                   {...register("name")}
                 />
@@ -388,7 +378,7 @@ export function AddRepositoryPanel({ onRepositoryQueued }: AddRepositoryPanelPro
                 <Label htmlFor="github-desc">Description (optional)</Label>
                 <Input
                   id="github-desc"
-                  placeholder="Defaults to GitHub description"
+                  placeholder="Uses the GitHub description"
                   aria-invalid={Boolean(githubErrors.description)}
                   {...register("description")}
                 />
@@ -399,16 +389,16 @@ export function AddRepositoryPanel({ onRepositoryQueued }: AddRepositoryPanelPro
             </div>
 
             <div className="flex justify-end">
-              <Button type="submit" disabled={importGithubMutation.isPending}>
+              <Button className="w-full" type="submit" disabled={importGithubMutation.isPending}>
                 {importGithubMutation.isPending ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" />
-                    Queueing import...
+                    Importing…
                   </>
                 ) : (
                   <>
                     <GitBranch className="h-4 w-4" />
-                    Import Public Repository
+                    Import and analyse
                   </>
                 )}
               </Button>
