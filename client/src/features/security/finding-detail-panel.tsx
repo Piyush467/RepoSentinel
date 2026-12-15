@@ -87,7 +87,7 @@ export function FindingDetailPanel({
         </div>
 
         {(installedVersion || fixedVersion) && (
-          <div className="grid gap-2 rounded-md border border-border bg-subtle p-2.5 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-2 rounded-md border border-border bg-subtle p-2.5 sm:grid-cols-2">
             {installedVersion && (
               <div>
                 <div className="text-xs text-muted-foreground">Installed</div>

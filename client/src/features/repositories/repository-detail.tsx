@@ -608,7 +608,10 @@ export function RepositoryDetail({ repositoryId }: { repositoryId: string }) {
       )}
 
       {isReady && (
-        <nav aria-label="More tools" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <nav
+          aria-label="More tools"
+          className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"
+        >
           {[
             ["AI review", "Findings and patches", `/repositories/${repo.id}/code-review`],
             [

@@ -183,7 +183,7 @@ export function CodeQualityDashboard() {
         />
       ) : (
         <>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <Card>
               <CardHeader className="pb-2">
                 <CardDescription className="text-xs">Maintainability</CardDescription>
@@ -237,7 +237,7 @@ export function CodeQualityDashboard() {
               JavaScript, TypeScript and Python are parsed. Other languages are measured by line
               count.
             </p>
-            <div className="mt-3 grid gap-3 text-xs text-foreground md:grid-cols-2">
+            <div className="mt-3 grid grid-cols-1 gap-3 text-xs text-foreground md:grid-cols-2">
               <div className="rounded-md border border-border bg-subtle p-3 text-xs">
                 <div className="font-medium">Complexity</div>
                 <div className="mt-1 text-foreground">
@@ -270,7 +270,7 @@ export function CodeQualityDashboard() {
           </details>
 
           {/* Complexity Hotspots & Duplicate Candidates */}
-          <div className="grid gap-6 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             <Card>
               <CardHeader className="pb-2">
                 <CardTitle className="flex items-center gap-2 text-sm">
@@ -355,7 +355,7 @@ export function CodeQualityDashboard() {
           </div>
 
           {/* Code Quality Warnings */}
-          <div className="grid gap-6 lg:grid-cols-12">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
             <Card className="lg:col-span-7">
               <CardHeader className="pb-2">
                 <CardTitle className="text-sm">Quality findings</CardTitle>

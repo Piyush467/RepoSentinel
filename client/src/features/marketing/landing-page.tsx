@@ -69,7 +69,7 @@ export function LandingPage() {
 
       <main>
         <section className="mx-auto max-w-6xl px-5 pt-14 sm:px-8 sm:pt-20">
-          <div className="animate-rise grid items-end gap-8 lg:grid-cols-[1.5fr_1fr]">
+          <div className="animate-rise grid grid-cols-1 items-end gap-8 lg:grid-cols-[1.5fr_1fr]">
             <h1 className="text-[52px] leading-[0.95] font-bold tracking-[-0.035em] sm:text-7xl lg:text-[92px]">
               Every line,
               <br />
@@ -105,7 +105,7 @@ export function LandingPage() {
           </div>
 
           <figure className="rounded-b-3xl border border-border bg-subtle p-3 sm:p-5">
-            <div className="grid gap-3 lg:grid-cols-[1fr_1.35fr]">
+            <div className="grid grid-cols-1 gap-3 lg:grid-cols-[1fr_1.35fr]">
               <div className="rounded-2xl border border-border bg-card p-2">
                 {PREVIEW_FILES.map((file, i) => (
                   <div
@@ -156,7 +156,7 @@ export function LandingPage() {
           <h2 className="max-w-2xl text-4xl leading-[1.05] font-bold sm:text-5xl">
             One reading of your code, six ways to use it.
           </h2>
-          <dl className="mt-12 grid border-t border-border sm:grid-cols-2 lg:grid-cols-3">
+          <dl className="mt-12 grid grid-cols-1 border-t border-border sm:grid-cols-2 lg:grid-cols-3">
             {[
               ["Code map", "Functions, classes and imports, drawn as a graph you can walk."],
               ["Ask your code", "Plain questions, answered with citations you can open."],
@@ -176,7 +176,7 @@ export function LandingPage() {
         <section id="how-it-works" className="scroll-mt-6 bg-background py-24">
           <div className="mx-auto max-w-6xl px-5 sm:px-8">
             <h2 className="text-4xl font-bold sm:text-5xl">How it works</h2>
-            <ol className="mt-12 grid gap-4 md:grid-cols-3">
+            <ol className="mt-12 grid grid-cols-1 gap-4 md:grid-cols-3">
               {STEPS.map((step, i) => (
                 <li key={step.title} className="rounded-2xl bg-card p-7">
                   <span className="font-display text-6xl font-bold text-primary">{i + 1}</span>
@@ -190,7 +190,7 @@ export function LandingPage() {
 
         <section className="p-3">
           <div className="rounded-3xl bg-primary px-6 py-20 text-white sm:px-14">
-            <div className="mx-auto grid max-w-5xl gap-14 lg:grid-cols-2">
+            <div className="mx-auto grid grid-cols-1 max-w-5xl gap-14 lg:grid-cols-2">
               <div>
                 <h2 className="text-4xl leading-[1.05] font-bold sm:text-5xl">
                   Careful with your code.

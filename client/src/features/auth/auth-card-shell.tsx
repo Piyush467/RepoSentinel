@@ -26,7 +26,7 @@ export function AuthCardShell({
   children,
 }: AuthCardShellProps) {
   return (
-    <div className="grid min-h-screen bg-card lg:grid-cols-[1.05fr_1fr]">
+    <div className="grid grid-cols-1 min-h-screen bg-card lg:grid-cols-[1.05fr_1fr]">
       <aside className="m-3 hidden flex-col justify-between overflow-hidden rounded-3xl bg-primary p-12 text-white lg:flex">
         <Link href="/" className="self-start rounded-lg">
           <Logo className="[&_rect:first-child]:fill-white/15" />

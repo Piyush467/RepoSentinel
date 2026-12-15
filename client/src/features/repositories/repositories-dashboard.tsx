@@ -54,7 +54,7 @@ export function RepositoriesDashboard() {
         }
       />
 
-      <div className="grid items-start gap-8 xl:grid-cols-[1fr_380px]">
+      <div className="grid grid-cols-1 items-start gap-8 xl:grid-cols-[1fr_380px]">
         <section aria-label="Your repositories" className="order-2 min-w-0 space-y-3 xl:order-1">
           {actionError && (
             <ErrorState

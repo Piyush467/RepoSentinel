@@ -119,7 +119,10 @@ export function ExecutiveDashboard() {
         }
       />
 
-      <section aria-label="Health" className="grid gap-8 lg:grid-cols-[auto_1fr] lg:gap-16">
+      <section
+        aria-label="Health"
+        className="grid grid-cols-1 gap-8 lg:grid-cols-[auto_1fr] lg:gap-16"
+      >
         <div>
           <p className="text-sm font-semibold">Average health</p>
           {healthSummary.averageScore !== null ? (

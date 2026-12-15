@@ -287,7 +287,7 @@ export function SecurityDashboard() {
           )}
 
           {/* Severity & Health Overview */}
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
             <Card>
               <CardHeader className="pb-2">
                 <CardDescription className="text-xs">Active findings</CardDescription>
@@ -420,7 +420,7 @@ export function SecurityDashboard() {
               </CardContent>
             </Card>
           ) : (
-            <div className="grid gap-6 lg:grid-cols-12">
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
               <div className="space-y-4 lg:col-span-7">
                 {/* Filter Bar */}
                 <Card>
