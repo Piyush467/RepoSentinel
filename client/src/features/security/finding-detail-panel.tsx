@@ -9,7 +9,7 @@ import { CategoryBadge, FindingStatusBadge, SeverityBadge } from "./security-bad
 const STATUS_ACTIONS: Array<{ value: FindingStatus; label: string }> = [
   { value: "OPEN", label: "Open" },
   { value: "CONFIRMED", label: "Confirm" },
-  { value: "FIXED", label: "Mark Fixed" },
+  { value: "FIXED", label: "Mark fixed" },
   { value: "IGNORED", label: "Ignore" },
 ];
 
@@ -29,8 +29,7 @@ export function FindingDetailPanel({
           <ShieldAlert className="h-8 w-8 text-muted-foreground/60" />
           <p className="mt-3 text-sm font-medium text-foreground">No finding selected</p>
           <p className="mt-1 text-xs text-muted-foreground">
-            Select any finding row to inspect evidence, location, remediation guidance, and update
-            its triage status.
+            Pick a finding to see where it is, why it matters and how to fix it.
           </p>
         </CardContent>
       </Card>
@@ -54,19 +53,19 @@ export function FindingDetailPanel({
           <SeverityBadge severity={finding.severity} />
           <CategoryBadge category={finding.category} />
           <FindingStatusBadge status={finding.status} />
-          <span className="ml-auto font-mono text-[11px] text-muted-foreground">
+          <span className="ml-auto text-xs text-muted-foreground">
             {finding.tool} · {finding.confidence} confidence
           </span>
         </div>
         <CardTitle className="mt-2 text-base">{finding.title}</CardTitle>
-        <CardDescription className="font-mono text-xs text-slate-400">
+        <CardDescription className="font-mono text-xs text-muted-foreground">
           Rule: {finding.ruleId}
         </CardDescription>
       </CardHeader>
 
       <CardContent className="space-y-4 text-xs">
-        <div className="rounded-md border border-border bg-[#070b12] p-3">
-          <div className="flex items-center gap-2 font-mono text-[11px] text-cyan-300">
+        <div className="rounded-md border border-border bg-subtle p-3">
+          <div className="flex items-center gap-2 font-mono text-xs text-primary">
             <FileCode2 className="h-3.5 w-3.5 shrink-0" />
             <span className="truncate">
               {finding.relativePath}:{finding.startLine}
@@ -76,55 +75,47 @@ export function FindingDetailPanel({
             </span>
           </div>
           {finding.maskedEvidence && (
-            <pre className="mt-2 overflow-x-auto whitespace-pre-wrap break-all rounded border border-border/70 bg-black/40 p-2 font-mono text-[11px] text-slate-200">
+            <pre className="mt-2 overflow-x-auto whitespace-pre-wrap break-all rounded border border-border/70 bg-subtle p-2 font-mono text-xs text-foreground">
               {finding.maskedEvidence}
             </pre>
           )}
         </div>
 
         <div>
-          <div className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
-            Description
-          </div>
-          <p className="mt-1 leading-relaxed text-slate-300">{finding.description}</p>
+          <div className="text-xs text-muted-foreground">Description</div>
+          <p className="mt-1 leading-relaxed text-foreground">{finding.description}</p>
         </div>
 
         {(installedVersion || fixedVersion) && (
-          <div className="grid gap-2 rounded-md border border-border bg-[#070b12] p-2.5 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-2 rounded-md border border-border bg-subtle p-2.5 sm:grid-cols-2">
             {installedVersion && (
               <div>
-                <div className="font-mono text-[10px] uppercase text-muted-foreground">
-                  Installed Version
-                </div>
-                <div className="mt-0.5 font-mono text-slate-200">{installedVersion}</div>
+                <div className="text-xs text-muted-foreground">Installed</div>
+                <div className="mt-0.5 text-foreground">{installedVersion}</div>
               </div>
             )}
             {fixedVersion && (
               <div>
-                <div className="font-mono text-[10px] uppercase text-muted-foreground">
-                  Fixed Version
-                </div>
-                <div className="mt-0.5 font-mono text-emerald-300">{fixedVersion}</div>
+                <div className="text-xs text-muted-foreground">Fixed in</div>
+                <div className="mt-0.5 text-success">{fixedVersion}</div>
               </div>
             )}
           </div>
         )}
 
         {finding.remediation && (
-          <div className="rounded-md border border-emerald-500/20 bg-emerald-500/5 p-3">
-            <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-emerald-300">
+          <div className="rounded-md border border-success/30 bg-success/8 p-3">
+            <div className="flex items-center gap-1.5 text-xs text-success">
               <Wrench className="h-3.5 w-3.5" />
-              Remediation Guidance
+              How to fix it
             </div>
-            <p className="mt-1 leading-relaxed text-slate-200">{finding.remediation}</p>
+            <p className="mt-1 leading-relaxed text-foreground">{finding.remediation}</p>
           </div>
         )}
 
         {references.length > 0 && (
           <div>
-            <div className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
-              Advisory References
-            </div>
+            <div className="text-xs text-muted-foreground">References</div>
             <ul className="mt-1 space-y-1">
               {references.map((url) => (
                 <li key={url}>
@@ -132,7 +123,7 @@ export function FindingDetailPanel({
                     href={url}
                     target="_blank"
                     rel="noreferrer noopener"
-                    className="inline-flex items-center gap-1 font-mono text-[11px] text-cyan-400 hover:underline"
+                    className="inline-flex items-center gap-1 font-mono text-xs text-primary hover:underline"
                   >
                     <ExternalLink className="h-3 w-3" />
                     <span className="truncate max-w-xs">{url}</span>
@@ -144,9 +135,7 @@ export function FindingDetailPanel({
         )}
 
         <div className="border-t border-border pt-3">
-          <div className="mb-2 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
-            Update Triage Status
-          </div>
+          <div className="mb-2 text-xs text-muted-foreground">Set status</div>
           <div className="flex flex-wrap gap-2">
             {STATUS_ACTIONS.map((opt) => (
               <Button

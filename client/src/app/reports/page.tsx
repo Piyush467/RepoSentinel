@@ -7,7 +7,7 @@ export default function ReportsPage() {
     <React.Suspense
       fallback={
         <div className="mx-auto max-w-4xl">
-          <LoadingState label="Loading Technical Reports Console..." />
+          <LoadingState label="Loading reports…" />
         </div>
       }
     >

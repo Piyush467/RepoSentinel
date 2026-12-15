@@ -1,5 +1,7 @@
 "use client";
 
+import { Select } from "@/components/ui/select";
+import { PageHeader } from "@/components/layout/page-header";
 import * as React from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -44,7 +46,7 @@ const DynamicDependencyGraphCanvas = dynamic(
   () => import("./dependency-graph-canvas").then((mod) => mod.DependencyGraphCanvas),
   {
     ssr: false,
-    loading: () => <LoadingState label="Initializing interactive dependency graph..." />,
+    loading: () => <LoadingState label="Drawing the graph…" />,
   },
 );
 
@@ -169,9 +171,7 @@ export function CodeIntelligenceDashboard() {
     try {
       await triggerMutation.mutateAsync();
     } catch (err) {
-      setTriggerError(
-        err instanceof ApiClientError ? err.message : "Failed to start code intelligence run.",
-      );
+      setTriggerError(err instanceof ApiClientError ? err.message : "Couldn’t start mapping.");
     }
   };
 
@@ -185,7 +185,7 @@ export function CodeIntelligenceDashboard() {
   if (reposQuery.isLoading) {
     return (
       <div className="mx-auto max-w-6xl">
-        <LoadingState label="Loading ingested repositories..." />
+        <LoadingState label="Loading repositories…" />
       </div>
     );
   }
@@ -213,8 +213,8 @@ export function CodeIntelligenceDashboard() {
       <div className="mx-auto max-w-4xl space-y-4">
         <EmptyState
           icon={<FolderGit2 className="h-5 w-5" />}
-          title="No ingested repositories ready for Code Intelligence"
-          description="Upload a ZIP archive or import a public GitHub repository first. Once ingestion completes, AST parsing, symbol extraction, and dependency graphs run automatically."
+          title="Nothing to map yet"
+          description="Upload a ZIP or import a public GitHub repository. The code map is built from it."
         />
         <div className="flex justify-center">
           <Button asChild>
@@ -231,159 +231,127 @@ export function CodeIntelligenceDashboard() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
-      {/* Control Header */}
-      <Card>
-        <CardContent className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <div>
-              <div className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
-                Target Repository
-              </div>
-              <select
-                aria-label="Select repository for code intelligence"
-                value={selectedRepoId}
-                onChange={(e) => {
-                  setManualRepoId(e.target.value);
-                  setSelectedFileId(null);
-                  setSymbolPage(1);
-                  setDepPage(1);
-                }}
-                className="mt-1 h-9 min-w-[240px] rounded-md border border-input bg-[#070b12] px-3 text-xs font-medium text-foreground"
-              >
-                {completedRepos.map((repo) => (
-                  <option key={repo.id} value={repo.id}>
-                    {repo.name} ({repo.fullName})
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="sm:pl-4">
-              <div className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
-                Analysis Status
-              </div>
-              <div className="mt-1.5 flex items-center gap-2">
-                <StatusPill status={latestRun?.status} />
-                {latestRun && (
-                  <span className="font-mono text-[11px] text-muted-foreground">
-                    {latestRun.parserVersion}
-                  </span>
-                )}
-              </div>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
+      <PageHeader
+        title="Code map"
+        description="Symbols in your code and how the files depend on each other."
+        meta={
+          <>
+            <StatusPill status={latestRun?.status} />
+          </>
+        }
+        actions={
+          <>
+            <Select
+              aria-label="Repository"
+              value={selectedRepoId}
+              onChange={(e) => {
+                setManualRepoId(e.target.value);
+                setSelectedFileId(null);
+                setSymbolPage(1);
+                setDepPage(1);
+              }}
+            >
+              {completedRepos.map((repo) => (
+                <option key={repo.id} value={repo.id}>
+                  {repo.name}
+                </option>
+              ))}
+            </Select>
             <Button
               type="button"
               variant="outline"
-              size="sm"
-              onClick={() => {
-                void summaryQuery.refetch();
-              }}
+              size="icon"
+              aria-label="Refresh"
+              title="Refresh"
+              onClick={() => void summaryQuery.refetch()}
               disabled={summaryQuery.isFetching}
             >
-              <RefreshCw
-                className={`h-3.5 w-3.5 ${summaryQuery.isFetching ? "animate-spin" : ""}`}
-              />
-              Refresh
+              <RefreshCw className={`h-4 w-4 ${summaryQuery.isFetching ? "animate-spin" : ""}`} />
             </Button>
-
             <Button
               type="button"
-              size="sm"
-              onClick={() => {
-                void handleTriggerAnalysis();
-              }}
+              onClick={() => void handleTriggerAnalysis()}
               disabled={!selectedRepoId || triggerMutation.isPending || isAnalyzing}
             >
               {triggerMutation.isPending || isAnalyzing ? (
                 <>
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  {isAnalyzing ? "Analyzing..." : "Queueing..."}
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  {isAnalyzing ? "Mapping…" : "Starting…"}
                 </>
               ) : (
                 <>
-                  <Play className="h-3.5 w-3.5" />
-                  {summary?.hasAnalysis ? "Re-analyze Codebase" : "Run Code Intelligence"}
+                  <Play className="h-4 w-4" />
+                  {summary?.hasAnalysis ? "Map again" : "Map code"}
                 </>
               )}
             </Button>
-          </div>
-        </CardContent>
-      </Card>
+          </>
+        }
+      />
 
       {triggerError && (
         <ErrorState
-          title="Unable to queue analysis"
+          title="Couldn't start the analysis"
           description={triggerError}
           onRetry={() => setTriggerError(null)}
         />
       )}
 
       {latestRun?.status === "PARTIAL" && (
-        <div className="flex items-start gap-2.5 rounded-md border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-200">
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
-          <div>
-            <strong>Partial AST Parse:</strong> {latestRun.parseErrorCount} file(s) had syntax
-            errors during Tree-sitter parsing. Valid declarations in remaining files were still
-            indexed.
-          </div>
+        <div className="flex items-start gap-2.5 rounded-2xl bg-warning/8 px-4 py-3 text-[13px] text-warning">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+          <p>
+            <strong>Partly mapped:</strong> {latestRun.parseErrorCount} file(s) had syntax errors.
+            Everything else was mapped as normal.
+          </p>
         </div>
       )}
 
       {latestRun?.status === "FAILED" && (
         <ErrorState
-          title="Code intelligence run failed"
-          description={latestRun.errorMessage ?? "AST analysis failed unexpectedly."}
-          onRetry={() => {
-            void handleTriggerAnalysis();
-          }}
+          title="Mapping failed"
+          description={latestRun.errorMessage ?? "The analysis stopped unexpectedly."}
+          onRetry={() => void handleTriggerAnalysis()}
         />
       )}
 
       {/* Navigation Tabs */}
       <div
         role="tablist"
-        aria-label="Code intelligence views"
+        aria-label="Code map views"
         className="flex flex-wrap gap-1.5 border-b border-border pb-3"
       >
         {(
           [
             { id: "overview", label: "Overview" },
-            { id: "symbols", label: "Symbol Explorer" },
-            { id: "graph", label: "Dependency Graph" },
-            { id: "cycles", label: "Circular Dependencies" },
-            { id: "file", label: "File Detail" },
+            { id: "symbols", label: "Symbols" },
+            { id: "graph", label: "Graph" },
+            { id: "cycles", label: "Import cycles" },
+            { id: "file", label: "File" },
           ] as const
         ).map((tab) => (
-          <button
+          <Button
             key={tab.id}
             type="button"
             role="tab"
+            size="sm"
+            variant={activeTab === tab.id ? "tabActive" : "tab"}
             aria-selected={activeTab === tab.id}
             onClick={() => setActiveTab(tab.id)}
-            className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
-              activeTab === tab.id
-                ? "border border-emerald-500/30 bg-emerald-500/15 text-emerald-300"
-                : "border border-transparent text-muted-foreground hover:bg-secondary/70 hover:text-foreground"
-            }`}
           >
             {tab.label}
-          </button>
+          </Button>
         ))}
       </div>
 
       {/* Main Content */}
       {summaryQuery.isLoading ? (
-        <LoadingState label="Loading code intelligence summary..." />
+        <LoadingState label="Loading summary…" />
       ) : summaryQuery.isError || !summary ? (
         <ErrorState
-          title="Failed to load code intelligence"
+          title="Couldn’t load the code map"
           description={
-            summaryQuery.error instanceof Error
-              ? summaryQuery.error.message
-              : "Unable to query code intelligence summary."
+            summaryQuery.error instanceof Error ? summaryQuery.error.message : "Please try again."
           }
           onRetry={() => {
             void summaryQuery.refetch();
@@ -392,13 +360,11 @@ export function CodeIntelligenceDashboard() {
       ) : !summary.hasAnalysis ? (
         <EmptyState
           icon={<Network className="h-5 w-5" />}
-          title="No code intelligence analysis yet"
-          description="Click 'Run Code Intelligence' above to parse JavaScript, TypeScript, TSX, and Python files with Tree-sitter and build the module dependency graph."
+          title="Not mapped yet"
+          description="Press “Map code” to read the JavaScript, TypeScript and Python files and see how they connect."
         />
       ) : !hasResults && isAnalyzing ? (
-        <LoadingState
-          label={`Code intelligence pipeline is currently in stage: ${latestRun?.status ?? "PENDING"}...`}
-        />
+        <LoadingState label={"Mapping your code…"} />
       ) : (
         <>
           {/* TAB 1: OVERVIEW */}
@@ -407,12 +373,12 @@ export function CodeIntelligenceDashboard() {
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
                 <Card>
                   <CardHeader className="pb-1">
-                    <CardDescription>Files Parsed</CardDescription>
-                    <CardTitle className="font-mono text-lg text-emerald-400">
+                    <CardDescription>Files mapped</CardDescription>
+                    <CardTitle className="text-lg text-success">
                       {latestRun?.filesParsed ?? 0}
                     </CardTitle>
                   </CardHeader>
-                  <CardContent className="font-mono text-[10px] text-muted-foreground">
+                  <CardContent className="text-xs text-muted-foreground">
                     {latestRun?.filesScanned ?? 0} scanned · {latestRun?.filesSkipped ?? 0} skipped
                   </CardContent>
                 </Card>
@@ -420,47 +386,47 @@ export function CodeIntelligenceDashboard() {
                 <Card>
                   <CardHeader className="pb-1">
                     <CardDescription>Symbols</CardDescription>
-                    <CardTitle className="font-mono text-lg text-cyan-300">
+                    <CardTitle className="font-mono text-lg text-primary">
                       {latestRun?.symbolCount ?? 0}
                     </CardTitle>
                   </CardHeader>
-                  <CardContent className="font-mono text-[10px] text-muted-foreground">
-                    AST declarations
+                  <CardContent className="text-xs text-muted-foreground">
+                    Functions, classes, types
                   </CardContent>
                 </Card>
 
                 <Card>
                   <CardHeader className="pb-1">
-                    <CardDescription>Internal Edges</CardDescription>
-                    <CardTitle className="font-mono text-lg text-foreground">
+                    <CardDescription>Internal imports</CardDescription>
+                    <CardTitle className="text-lg text-foreground">
                       {summary.internalEdgeCount}
                     </CardTitle>
                   </CardHeader>
-                  <CardContent className="font-mono text-[10px] text-muted-foreground">
+                  <CardContent className="text-xs text-muted-foreground">
                     {summary.totalModules} modules
                   </CardContent>
                 </Card>
 
                 <Card>
                   <CardHeader className="pb-1">
-                    <CardDescription>External Imports</CardDescription>
-                    <CardTitle className="font-mono text-lg text-foreground">
+                    <CardDescription>External imports</CardDescription>
+                    <CardTitle className="text-lg text-foreground">
                       {summary.externalImportCount}
                     </CardTitle>
                   </CardHeader>
-                  <CardContent className="font-mono text-[10px] text-muted-foreground">
-                    Third-party / stdlib
+                  <CardContent className="text-xs text-muted-foreground">
+                    Packages and standard library
                   </CardContent>
                 </Card>
 
                 <Card>
                   <CardHeader className="pb-1">
                     <CardDescription>Unresolved</CardDescription>
-                    <CardTitle className="font-mono text-lg text-amber-300">
+                    <CardTitle className="text-lg text-warning">
                       {summary.unresolvedImportCount}
                     </CardTitle>
                   </CardHeader>
-                  <CardContent className="font-mono text-[10px] text-muted-foreground">
+                  <CardContent className="text-xs text-muted-foreground">
                     {summary.unsupportedImportCount} unsupported
                   </CardContent>
                 </Card>
@@ -469,15 +435,15 @@ export function CodeIntelligenceDashboard() {
                   <CardHeader className="pb-1">
                     <CardDescription>Cycles</CardDescription>
                     <CardTitle
-                      className={`font-mono text-lg ${
-                        (latestRun?.cycleCount ?? 0) > 0 ? "text-red-400" : "text-emerald-400"
+                      className={` text-lg ${
+                        (latestRun?.cycleCount ?? 0) > 0 ? "text-danger" : "text-success"
                       }`}
                     >
                       {latestRun?.cycleCount ?? 0}
                     </CardTitle>
                   </CardHeader>
-                  <CardContent className="font-mono text-[10px] text-muted-foreground">
-                    {summary.orphanFileCount} orphan files
+                  <CardContent className="text-xs text-muted-foreground">
+                    {summary.orphanFileCount} unconnected files
                   </CardContent>
                 </Card>
               </div>
@@ -486,24 +452,22 @@ export function CodeIntelligenceDashboard() {
               <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
                 <Card>
                   <CardHeader className="pb-3">
-                    <CardTitle className="text-sm font-semibold">Language Breakdown</CardTitle>
-                    <CardDescription>Parsed Tree-sitter AST languages</CardDescription>
+                    <CardTitle className="text-sm font-semibold">Languages</CardTitle>
+                    <CardDescription>Files and symbols per language</CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-2">
                     {summary.languageBreakdown.length === 0 ? (
-                      <p className="text-xs text-muted-foreground">
-                        No supported AST languages found.
-                      </p>
+                      <p className="text-xs text-muted-foreground">No supported languages found.</p>
                     ) : (
                       summary.languageBreakdown.map((item) => (
                         <div
                           key={item.language}
-                          className="flex items-center justify-between rounded-md border border-border bg-[#070b12] px-3 py-2 text-xs"
+                          className="flex items-center justify-between rounded-md border border-border bg-subtle px-3 py-2 text-xs"
                         >
                           <span className="font-medium text-foreground">{item.language}</span>
-                          <span className="font-mono text-[11px] text-muted-foreground">
+                          <span className="font-mono text-xs text-muted-foreground">
                             {item.parsedFiles} files ·{" "}
-                            <strong className="text-cyan-300">{item.symbolCount}</strong> symbols
+                            <strong className="text-primary">{item.symbolCount}</strong> symbols
                           </span>
                         </div>
                       ))
@@ -513,21 +477,23 @@ export function CodeIntelligenceDashboard() {
 
                 <Card>
                   <CardHeader className="pb-3">
-                    <CardTitle className="text-sm font-semibold">Most Incoming (Core)</CardTitle>
-                    <CardDescription>Modules imported by the most internal files</CardDescription>
+                    <CardTitle className="text-sm font-semibold">Most depended on</CardTitle>
+                    <CardDescription>Change these with care</CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-2">
                     {summary.topIncomingFiles.length === 0 ? (
-                      <p className="text-xs text-muted-foreground">No internal incoming edges.</p>
+                      <p className="text-xs text-muted-foreground">
+                        Nothing imports another file yet.
+                      </p>
                     ) : (
                       summary.topIncomingFiles.slice(0, 6).map((mod) => (
                         <button
                           key={mod.fileId}
                           type="button"
                           onClick={() => openFileInspector(mod.fileId, true)}
-                          className="flex w-full items-center justify-between rounded-md border border-border bg-[#070b12] px-3 py-2 text-left text-xs hover:border-cyan-500/40 cursor-pointer"
+                          className="flex w-full items-center justify-between rounded-md border border-border bg-subtle px-3 py-2 text-left text-xs hover:border-primary/50 cursor-pointer"
                         >
-                          <span className="truncate font-mono text-[11px] text-slate-200">
+                          <span className="truncate font-mono text-xs text-foreground">
                             {mod.relativePath}
                           </span>
                           <Badge variant="cyan">{mod.incomingCount} in</Badge>
@@ -539,21 +505,21 @@ export function CodeIntelligenceDashboard() {
 
                 <Card>
                   <CardHeader className="pb-3">
-                    <CardTitle className="text-sm font-semibold">Most Outgoing</CardTitle>
-                    <CardDescription>Modules importing the most internal files</CardDescription>
+                    <CardTitle className="text-sm font-semibold">Depends on the most</CardTitle>
+                    <CardDescription>Files that pull in the most others</CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-2">
                     {summary.topOutgoingFiles.length === 0 ? (
-                      <p className="text-xs text-muted-foreground">No internal outgoing edges.</p>
+                      <p className="text-xs text-muted-foreground">No file imports another yet.</p>
                     ) : (
                       summary.topOutgoingFiles.slice(0, 6).map((mod) => (
                         <button
                           key={mod.fileId}
                           type="button"
                           onClick={() => openFileInspector(mod.fileId, true)}
-                          className="flex w-full items-center justify-between rounded-md border border-border bg-[#070b12] px-3 py-2 text-left text-xs hover:border-emerald-500/40 cursor-pointer"
+                          className="flex w-full items-center justify-between rounded-md border border-border bg-subtle px-3 py-2 text-left text-xs hover:border-primary/50 cursor-pointer"
                         >
-                          <span className="truncate font-mono text-[11px] text-slate-200">
+                          <span className="truncate font-mono text-xs text-foreground">
                             {mod.relativePath}
                           </span>
                           <Badge variant="default">{mod.outgoingCount} out</Badge>
@@ -573,12 +539,10 @@ export function CodeIntelligenceDashboard() {
                 <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                   <div>
                     <CardTitle className="flex items-center gap-2 text-sm font-semibold">
-                      <Code2 className="h-4 w-4 text-emerald-400" />
-                      <span>Symbol Explorer</span>
+                      <Code2 className="h-4 w-4 text-success" />
+                      <span>Symbols</span>
                     </CardTitle>
-                    <CardDescription>
-                      Click any symbol row to inspect its declaring file and impact graph.
-                    </CardDescription>
+                    <CardDescription>Select a symbol to open its file.</CardDescription>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
@@ -602,7 +566,7 @@ export function CodeIntelligenceDashboard() {
                         setSymbolLanguage(e.target.value);
                         setSymbolPage(1);
                       }}
-                      className="h-9 rounded-md border border-input bg-[#070b12] px-2.5 text-xs text-foreground"
+                      className="h-9 rounded-md border border-input bg-subtle px-2.5 text-xs text-foreground"
                     >
                       <option value="">All languages</option>
                       <option value="TypeScript">TypeScript</option>
@@ -617,7 +581,7 @@ export function CodeIntelligenceDashboard() {
                         setSymbolKind(e.target.value as SymbolKind | "");
                         setSymbolPage(1);
                       }}
-                      className="h-9 rounded-md border border-input bg-[#070b12] px-2.5 text-xs text-foreground"
+                      className="h-9 rounded-md border border-input bg-subtle px-2.5 text-xs text-foreground"
                     >
                       <option value="">All kinds</option>
                       {ALL_SYMBOL_KINDS.map((kind) => (
@@ -644,14 +608,14 @@ export function CodeIntelligenceDashboard() {
 
               <CardContent className="space-y-4">
                 {symbolsQuery.isLoading ? (
-                  <LoadingState label="Querying extracted symbols..." />
+                  <LoadingState label="Loading symbols…" />
                 ) : symbolsQuery.isError || !symbolsQuery.data ? (
                   <ErrorState
                     title="Failed to load symbols"
                     description={
                       symbolsQuery.error instanceof Error
                         ? symbolsQuery.error.message
-                        : "Unable to query symbols."
+                        : "Please try again."
                     }
                     onRetry={() => {
                       void symbolsQuery.refetch();
@@ -666,9 +630,9 @@ export function CodeIntelligenceDashboard() {
                   <>
                     <div className="overflow-x-auto rounded-md border border-border">
                       <table className="w-full text-left text-xs">
-                        <thead className="border-b border-border bg-[#070b12] font-mono text-[11px] text-muted-foreground">
+                        <thead className="border-b border-border bg-subtle text-xs text-muted-foreground">
                           <tr>
-                            <th className="px-3 py-2.5">Qualified Name</th>
+                            <th className="px-3 py-2.5">Name</th>
                             <th className="px-3 py-2.5">Kind</th>
                             <th className="px-3 py-2.5">Language</th>
                             <th className="px-3 py-2.5">Location</th>
@@ -683,11 +647,11 @@ export function CodeIntelligenceDashboard() {
                               className="cursor-pointer hover:bg-secondary/50"
                             >
                               <td className="px-3 py-2">
-                                <div className="font-mono text-[11px] font-medium text-emerald-300">
+                                <div className="font-mono text-xs font-medium text-success">
                                   {sym.qualifiedName}
                                 </div>
                                 {sym.signature && (
-                                  <div className="max-w-md truncate font-mono text-[10px] text-muted-foreground">
+                                  <div className="max-w-md truncate font-mono text-xs text-muted-foreground">
                                     {sym.signature}
                                   </div>
                                 )}
@@ -698,7 +662,7 @@ export function CodeIntelligenceDashboard() {
                               <td className="px-3 py-2">
                                 <Badge variant="secondary">{sym.language}</Badge>
                               </td>
-                              <td className="px-3 py-2 font-mono text-[11px] text-slate-300">
+                              <td className="px-3 py-2 font-mono text-xs text-foreground">
                                 {sym.relativePath}:{sym.startLine}:{sym.startColumn}
                               </td>
                               <td className="px-3 py-2">
@@ -717,7 +681,7 @@ export function CodeIntelligenceDashboard() {
                     </div>
 
                     <div className="flex items-center justify-between text-xs text-muted-foreground">
-                      <span className="font-mono text-[11px]">
+                      <span className="font-mono text-xs">
                         Page {symbolsQuery.data.pagination.page} of{" "}
                         {Math.max(1, symbolsQuery.data.pagination.totalPages)} (
                         {symbolsQuery.data.pagination.totalItems} symbols)
@@ -759,12 +723,12 @@ export function CodeIntelligenceDashboard() {
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <div>
                       <CardTitle className="flex items-center gap-2 text-sm font-semibold">
-                        <Network className="h-4 w-4 text-cyan-400" />
-                        <span>Directed Module Dependency Graph</span>
+                        <Network className="h-4 w-4 text-primary" />
+                        <span>Dependency graph</span>
                       </CardTitle>
                       <CardDescription>
-                        Direction: Source module → Imported module. Click any node to highlight
-                        incoming (cyan) &amp; outgoing (emerald) edges and inspect file impact.
+                        Arrows point from a file to what it imports. Select a file to trace its
+                        connections.
                       </CardDescription>
                     </div>
 
@@ -774,7 +738,7 @@ export function CodeIntelligenceDashboard() {
                         <Input
                           value={graphSearch}
                           onChange={(e) => setGraphSearch(e.target.value)}
-                          placeholder="Highlight module path..."
+                          placeholder="Find a file…"
                           className="pl-8 text-xs"
                         />
                       </div>
@@ -794,14 +758,14 @@ export function CodeIntelligenceDashboard() {
 
                 <CardContent className="space-y-4">
                   {graphQuery.isLoading ? (
-                    <LoadingState label="Building dependency graph..." />
+                    <LoadingState label="Drawing the graph…" />
                   ) : graphQuery.isError || !graphQuery.data ? (
                     <ErrorState
-                      title="Failed to load dependency graph"
+                      title="Couldn’t load the graph"
                       description={
                         graphQuery.error instanceof Error
                           ? graphQuery.error.message
-                          : "Unable to load graph."
+                          : "Please try again."
                       }
                       onRetry={() => {
                         void graphQuery.refetch();
@@ -809,16 +773,15 @@ export function CodeIntelligenceDashboard() {
                     />
                   ) : graphQuery.data.nodes.length === 0 ? (
                     <EmptyState
-                      title="No modules in dependency graph"
-                      description="No supported source modules were found for graph construction."
+                      title="Nothing to draw"
+                      description="No supported source files were found."
                     />
                   ) : (
                     <>
                       {graphQuery.data.truncated && (
-                        <div className="rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
-                          Graph truncated to top {graphQuery.data.nodes.length} of{" "}
-                          {graphQuery.data.totalNodes} modules for interactive rendering
-                          performance.
+                        <div className="rounded-md border border-warning/30 bg-warning/8 px-3 py-2 text-xs text-warning">
+                          Showing the first {graphQuery.data.nodes.length} of{" "}
+                          {graphQuery.data.totalNodes} files to keep the graph responsive.
                         </div>
                       )}
 
@@ -846,12 +809,9 @@ export function CodeIntelligenceDashboard() {
                 <CardHeader className="pb-3">
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <div>
-                      <CardTitle className="text-sm font-semibold">
-                        Extracted Import &amp; Export Relationships
-                      </CardTitle>
+                      <CardTitle className="text-sm font-semibold">Imports and exports</CardTitle>
                       <CardDescription>
-                        Includes internal resolved imports, external packages, and unresolved
-                        specifiers.
+                        Internal files, outside packages and imports that couldn’t be resolved.
                       </CardDescription>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
@@ -861,7 +821,7 @@ export function CodeIntelligenceDashboard() {
                           setDepSearch(e.target.value);
                           setDepPage(1);
                         }}
-                        placeholder="Search path or specifier..."
+                        placeholder="Search path or import…"
                         className="w-52 text-xs"
                       />
                       <select
@@ -871,7 +831,7 @@ export function CodeIntelligenceDashboard() {
                           setDepStatusFilter(e.target.value as DependencyResolutionStatus | "");
                           setDepPage(1);
                         }}
-                        className="h-9 rounded-md border border-input bg-[#070b12] px-2.5 text-xs text-foreground"
+                        className="h-9 rounded-md border border-input bg-subtle px-2.5 text-xs text-foreground"
                       >
                         <option value="">All statuses</option>
                         <option value="INTERNAL_RESOLVED">INTERNAL_RESOLVED</option>
@@ -885,16 +845,16 @@ export function CodeIntelligenceDashboard() {
 
                 <CardContent className="space-y-4">
                   {dependenciesQuery.isLoading ? (
-                    <LoadingState label="Loading dependency records..." />
+                    <LoadingState label="Loading imports…" />
                   ) : dependenciesQuery.data && dependenciesQuery.data.items.length > 0 ? (
                     <>
                       <div className="overflow-x-auto rounded-md border border-border">
                         <table className="w-full text-left text-xs">
-                          <thead className="border-b border-border bg-[#070b12] font-mono text-[11px] text-muted-foreground">
+                          <thead className="border-b border-border bg-subtle font-mono text-xs text-muted-foreground">
                             <tr>
-                              <th className="px-3 py-2">Source File</th>
-                              <th className="px-3 py-2">Specifier</th>
-                              <th className="px-3 py-2">Target File</th>
+                              <th className="px-3 py-2">From</th>
+                              <th className="px-3 py-2">Import</th>
+                              <th className="px-3 py-2">To</th>
                               <th className="px-3 py-2">Type</th>
                               <th className="px-3 py-2">Status</th>
                             </tr>
@@ -902,24 +862,24 @@ export function CodeIntelligenceDashboard() {
                           <tbody className="divide-y divide-border">
                             {dependenciesQuery.data.items.map((dep) => (
                               <tr key={dep.id} className="hover:bg-secondary/40">
-                                <td className="px-3 py-2 font-mono text-[11px] text-slate-200">
+                                <td className="px-3 py-2 text-xs text-foreground">
                                   <button
                                     type="button"
                                     onClick={() => openFileInspector(dep.sourceFileId, true)}
-                                    className="hover:text-emerald-300 hover:underline cursor-pointer"
+                                    className="hover:text-success hover:underline cursor-pointer"
                                   >
                                     {dep.sourcePath}:{dep.startLine}
                                   </button>
                                 </td>
-                                <td className="px-3 py-2 font-mono text-[11px] text-cyan-300">
+                                <td className="px-3 py-2 font-mono text-xs text-primary">
                                   {dep.rawSpecifier}
                                 </td>
-                                <td className="px-3 py-2 font-mono text-[11px] text-muted-foreground">
+                                <td className="px-3 py-2 font-mono text-xs text-muted-foreground">
                                   {dep.targetFileId && dep.targetPath ? (
                                     <button
                                       type="button"
                                       onClick={() => openFileInspector(dep.targetFileId!, true)}
-                                      className="text-emerald-300 hover:underline cursor-pointer"
+                                      className="text-success hover:underline cursor-pointer"
                                     >
                                       {dep.targetPath}
                                     </button>
@@ -927,7 +887,7 @@ export function CodeIntelligenceDashboard() {
                                     "—"
                                   )}
                                 </td>
-                                <td className="px-3 py-2 font-mono text-[10px] text-muted-foreground">
+                                <td className="px-3 py-2 text-xs text-muted-foreground">
                                   {dep.dependencyType}
                                 </td>
                                 <td className="px-3 py-2">
@@ -952,7 +912,7 @@ export function CodeIntelligenceDashboard() {
                       </div>
 
                       <div className="flex items-center justify-between text-xs text-muted-foreground">
-                        <span className="font-mono text-[11px]">
+                        <span className="text-xs">
                           Page {dependenciesQuery.data.pagination.page} of{" "}
                           {Math.max(1, dependenciesQuery.data.pagination.totalPages)} (
                           {dependenciesQuery.data.pagination.totalItems} records)
@@ -983,8 +943,8 @@ export function CodeIntelligenceDashboard() {
                     </>
                   ) : (
                     <EmptyState
-                      title="No dependency records found"
-                      description="Try adjusting the resolution status filter or search query."
+                      title="No imports found"
+                      description="Try a different filter or search."
                     />
                   )}
                 </CardContent>
@@ -997,24 +957,21 @@ export function CodeIntelligenceDashboard() {
             <Card>
               <CardHeader className="pb-3">
                 <CardTitle className="flex items-center gap-2 text-sm font-semibold">
-                  <GitBranch className="h-4 w-4 text-red-400" />
-                  <span>Circular Dependencies (Tarjan Strongly Connected Components)</span>
+                  <GitBranch className="h-4 w-4 text-danger" />
+                  <span>Import cycles</span>
                 </CardTitle>
-                <CardDescription>
-                  Internal module cycles detected via Tarjan&apos;s strongly connected components
-                  algorithm.
-                </CardDescription>
+                <CardDescription>Groups of files that import each other in a loop.</CardDescription>
               </CardHeader>
               <CardContent className="space-y-3">
                 {cyclesQuery.isLoading ? (
-                  <LoadingState label="Loading circular dependency analysis..." />
+                  <LoadingState label="Looking for cycles…" />
                 ) : cyclesQuery.isError || !cyclesQuery.data ? (
                   <ErrorState
-                    title="Failed to load circular dependencies"
+                    title="Couldn’t load cycles"
                     description={
                       cyclesQuery.error instanceof Error
                         ? cyclesQuery.error.message
-                        : "Unable to query cycles."
+                        : "Please try again."
                     }
                     onRetry={() => {
                       void cyclesQuery.refetch();
@@ -1023,21 +980,19 @@ export function CodeIntelligenceDashboard() {
                 ) : cyclesQuery.data.cycleCount === 0 ? (
                   <EmptyState
                     icon={<GitBranch className="h-5 w-5" />}
-                    title="No circular dependencies detected"
-                    description="The resolved internal module dependency graph is acyclic."
+                    title="No import cycles"
+                    description="No files import each other in a loop."
                   />
                 ) : (
                   <div className="space-y-3">
                     {cyclesQuery.data.cycles.map((cycle) => (
                       <div
                         key={cycle.id}
-                        className="rounded-md border border-red-500/30 bg-red-950/10 p-4 space-y-2.5"
+                        className="rounded-md border border-danger/30 bg-danger/5 p-4 space-y-2.5"
                       >
                         <div className="flex items-center justify-between">
-                          <span className="font-mono text-xs font-semibold text-red-200">
-                            {cycle.id}
-                          </span>
-                          <Badge variant="destructive">{cycle.length} modules in cycle</Badge>
+                          <span className="text-xs font-semibold text-danger">{cycle.id}</span>
+                          <Badge variant="destructive">{cycle.length} files in this cycle</Badge>
                         </div>
                         <div className="flex flex-wrap gap-2">
                           {cycle.files.map((file) => (
@@ -1045,7 +1000,7 @@ export function CodeIntelligenceDashboard() {
                               key={file.fileId}
                               type="button"
                               onClick={() => openFileInspector(file.fileId, true)}
-                              className="rounded border border-red-500/30 bg-[#070b12] px-2.5 py-1 font-mono text-[11px] text-slate-200 hover:border-emerald-400 hover:text-emerald-300 cursor-pointer"
+                              className="rounded border border-danger/30 bg-subtle px-2.5 py-1 font-mono text-xs text-foreground hover:border-primary/50 hover:text-success cursor-pointer"
                             >
                               {file.relativePath}
                             </button>

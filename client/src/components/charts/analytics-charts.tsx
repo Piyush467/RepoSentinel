@@ -2,6 +2,8 @@
 
 import * as React from "react";
 
+import { SEVERITY_FILL } from "@/lib/severity";
+
 export interface ChartDatum {
   label: string;
   value: number;
@@ -10,18 +12,24 @@ export interface ChartDatum {
 }
 
 const TONE_CLASS: Record<NonNullable<ChartDatum["tone"]>, string> = {
-  emerald: "bg-emerald-500",
-  cyan: "bg-cyan-400",
-  amber: "bg-amber-400",
-  red: "bg-red-500",
-  slate: "bg-slate-400",
+  emerald: "bg-primary",
+  cyan: "bg-primary",
+  amber: "bg-warning",
+  red: "bg-danger",
+  slate: "bg-muted-foreground",
 };
+
+/** "DEPENDENCY_VULNERABILITY" reads as "Dependency vulnerability"; other text is kept. */
+function readableLabel(label: string): string {
+  if (!/^[A-Z_]+$/.test(label)) return label;
+  return label.charAt(0) + label.slice(1).toLowerCase().replaceAll("_", " ");
+}
 
 export function BarDistributionChart({
   title,
   subtitle,
   data,
-  emptyLabel = "No persisted data recorded for this breakdown.",
+  emptyLabel = "Nothing to show yet.",
 }: {
   title: string;
   subtitle?: string;
@@ -60,19 +68,21 @@ export function BarDistributionChart({
           <h3 className="text-sm font-semibold text-foreground">{title}</h3>
           {subtitle && <p className="mt-0.5 text-xs text-muted-foreground">{subtitle}</p>}
         </div>
-        <span className="font-mono text-xs text-muted-foreground">Total: {total}</span>
+        <span className="text-xs text-muted-foreground">Total: {total}</span>
       </div>
 
       <div className="space-y-2.5">
         {data.map((item) => {
           const widthPct =
             item.value === 0 ? 0 : Math.max(4, Math.round((item.value / maxVal) * 100));
-          const barClass = TONE_CLASS[item.tone ?? "cyan"];
+          const barClass =
+            SEVERITY_FILL[item.label as keyof typeof SEVERITY_FILL] ??
+            TONE_CLASS[item.tone ?? "cyan"];
           return (
             <div key={item.label} className="space-y-1">
               <div className="flex items-center justify-between gap-2 text-xs">
-                <span className="truncate font-mono text-foreground">{item.label}</span>
-                <span className="shrink-0 font-mono text-muted-foreground">
+                <span className="truncate text-foreground">{readableLabel(item.label)}</span>
+                <span className="shrink-0 text-muted-foreground">
                   {item.value}
                   {item.sublabel ? ` (${item.sublabel})` : ""}
                 </span>
@@ -80,7 +90,7 @@ export function BarDistributionChart({
               <div
                 className="h-2 w-full overflow-hidden rounded-full bg-secondary/70"
                 role="progressbar"
-                aria-label={item.label}
+                aria-label={readableLabel(item.label)}
                 aria-valuenow={item.value}
                 aria-valuemin={0}
                 aria-valuemax={maxVal}
@@ -110,7 +120,7 @@ export function TrendTimelineChart({
   primaryLabel,
   secondaryLabel,
   points,
-  emptyLabel = "No persisted timestamped events exist in the selected date window.",
+  emptyLabel = "Nothing found in this date range.",
 }: {
   title: string;
   subtitle?: string;
@@ -153,14 +163,14 @@ export function TrendTimelineChart({
           <h3 className="text-sm font-semibold text-foreground">{title}</h3>
           {subtitle && <p className="mt-0.5 text-xs text-muted-foreground">{subtitle}</p>}
         </div>
-        <div className="flex items-center gap-3 font-mono text-[11px] text-muted-foreground">
+        <div className="flex items-center gap-3 font-mono text-xs text-muted-foreground">
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-sm bg-cyan-400" />
+            <span className="h-2.5 w-2.5 rounded-sm bg-primary" />
             {primaryLabel}
           </span>
           {secondaryLabel && (
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-sm bg-amber-400" />
+              <span className="h-2.5 w-2.5 rounded-sm bg-sev-high" />
               {secondaryLabel}
             </span>
           )}
@@ -188,18 +198,18 @@ export function TrendTimelineChart({
               >
                 <div className="flex items-end gap-1">
                   <div
-                    className="w-3.5 rounded-t bg-cyan-400/90 transition-all sm:w-4"
+                    className="w-3.5 rounded-t bg-primary transition-all sm:w-4"
                     style={{ height: `${pHeight}px` }}
                   />
                   {secondaryLabel && pt.secondary !== undefined && (
                     <div
-                      className="w-3.5 rounded-t bg-amber-400/90 transition-all sm:w-4"
+                      className="w-3.5 rounded-t bg-sev-high transition-all sm:w-4"
                       style={{ height: `${sHeight}px` }}
                     />
                   )}
                 </div>
-                <span className="font-mono text-[10px] text-foreground">{pt.primary}</span>
-                <span className="max-w-full truncate font-mono text-[9px] text-muted-foreground">
+                <span className="text-xs text-foreground">{pt.primary}</span>
+                <span className="max-w-full truncate text-[9px] text-muted-foreground">
                   {pt.label}
                 </span>
               </div>

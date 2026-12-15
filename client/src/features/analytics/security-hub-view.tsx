@@ -1,9 +1,7 @@
 "use client";
 
+import { PageHeader } from "@/components/layout/page-header";
 import * as React from "react";
-import { BarChart3, ShieldAlert } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { SecurityAnalyticsDashboard } from "@/features/analytics/security-analytics-dashboard";
 import { SecurityDashboard } from "@/features/security/security-dashboard";
 
@@ -12,38 +10,32 @@ export function SecurityHubView() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
-        <div>
-          <Badge variant="cyan" className="font-mono text-[10px]">
-            PART 5 &amp; PART 10 · SECURITY POSTURE
-          </Badge>
-          <h1 className="mt-1 text-xl font-semibold text-foreground">
-            Security Analytics &amp; Scanner Triage
-          </h1>
-        </div>
-        <div className="inline-flex rounded-md border border-border bg-secondary/30 p-0.5">
-          <Button
-            type="button"
-            size="sm"
-            variant={mode === "analytics" ? "default" : "ghost"}
-            onClick={() => setMode("analytics")}
-            className="h-8 gap-1.5 text-xs"
-          >
-            <BarChart3 className="h-3.5 w-3.5" />
-            Security Analytics
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant={mode === "scanner" ? "default" : "ghost"}
-            onClick={() => setMode("scanner")}
-            className="h-8 gap-1.5 text-xs"
-          >
-            <ShieldAlert className="h-3.5 w-3.5" />
-            Repository Scanner &amp; Triage
-          </Button>
-        </div>
-      </div>
+      <PageHeader
+        title="Security"
+        description="Vulnerabilities, leaked secrets and risky dependencies."
+        actions={
+          <div className="flex rounded-xl bg-muted p-1">
+            {(
+              [
+                ["analytics", "Overview"],
+                ["scanner", "Findings"],
+              ] as const
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={mode === id}
+                onClick={() => setMode(id)}
+                className={`cursor-pointer rounded-lg px-4 py-2 text-[13px] font-semibold ${
+                  mode === id ? "bg-card shadow-sm" : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        }
+      />
 
       {mode === "analytics" ? <SecurityAnalyticsDashboard /> : <SecurityDashboard />}
     </div>

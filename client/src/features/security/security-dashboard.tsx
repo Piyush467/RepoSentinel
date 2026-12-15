@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/ui/select";
 import * as React from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -105,9 +106,7 @@ export function SecurityDashboard() {
     try {
       await triggerMutation.mutateAsync();
     } catch (err) {
-      setActionError(
-        err instanceof ApiClientError ? err.message : "Failed to enqueue static security scan.",
-      );
+      setActionError(err instanceof ApiClientError ? err.message : "Couldn’t start the scan.");
     }
   };
 
@@ -116,16 +115,14 @@ export function SecurityDashboard() {
     try {
       await updateStatusMutation.mutateAsync({ findingId, status });
     } catch (err) {
-      setActionError(
-        err instanceof ApiClientError ? err.message : "Failed to update finding triage status.",
-      );
+      setActionError(err instanceof ApiClientError ? err.message : "Couldn’t update that finding.");
     }
   };
 
   if (reposQuery.isLoading) {
     return (
       <div className="mx-auto max-w-6xl">
-        <LoadingState label="Loading ingested repositories for static security scanning..." />
+        <LoadingState label="Loading repositories…" />
       </div>
     );
   }
@@ -147,8 +144,8 @@ export function SecurityDashboard() {
       <div className="mx-auto max-w-6xl space-y-4">
         <EmptyState
           icon={<ShieldAlert className="h-5 w-5" />}
-          title="No ready repositories available"
-          description="Upload a ZIP archive or import a public GitHub repository first to run Semgrep, secret detection, and OSV vulnerability scans."
+          title="Nothing to scan yet"
+          description="Upload a ZIP or import a public GitHub repository first."
           badge={
             <Button asChild size="sm">
               <Link href="/repositories">Go to Repositories</Link>
@@ -170,89 +167,59 @@ export function SecurityDashboard() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
-      {/* Header Control Bar */}
-      <Card>
-        <CardContent className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-            <div>
-              <div className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
-                Target Repository
-              </div>
-              <select
-                aria-label="Select repository for security analysis"
-                value={selectedRepoId}
-                onChange={(e) => {
-                  setManualRepoId(e.target.value);
-                  setPage(1);
-                  setSelectedFindingId(null);
-                }}
-                className="mt-1 h-9 min-w-[240px] rounded-md border border-input bg-[#070b12] px-3 text-xs font-medium text-foreground"
-              >
-                {completedRepos.map((repo) => (
-                  <option key={repo.id} value={repo.id}>
-                    {repo.name} ({repo.fullName})
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="sm:pl-2">
-              <div className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
-                Latest Scan Status
-              </div>
-              <div className="mt-1.5 flex items-center gap-2">
-                <ScanStatusBadge status={latestScan?.status} />
-                {latestScan && (
-                  <span className="font-mono text-[11px] text-muted-foreground">
-                    {latestScan.progress}% · {latestScan.currentStage ?? "Completed"}
-                  </span>
-                )}
-              </div>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <Button asChild size="sm" variant="outline">
-              <Link href={`/code-quality?repoId=${encodeURIComponent(selectedRepoId)}`}>
-                Code Quality View
-              </Link>
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() => void summaryQuery.refetch()}
-              disabled={summaryQuery.isFetching}
-            >
-              <RefreshCw className="h-3.5 w-3.5" />
-              Refresh
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              disabled={!selectedRepoId || triggerMutation.isPending || isScanning}
-              onClick={() => void handleRunScan()}
-            >
-              <Play className="h-3.5 w-3.5" />
-              {isScanning
-                ? "Scanning..."
-                : latestScan
-                  ? "Re-run Security Scan"
-                  : "Run Security Scan"}
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
+      <div className="flex flex-wrap items-center gap-3">
+        <Select
+          aria-label="Repository"
+          value={selectedRepoId}
+          onChange={(e) => {
+            setManualRepoId(e.target.value);
+            setPage(1);
+            setSelectedFindingId(null);
+          }}
+        >
+          {completedRepos.map((repo) => (
+            <option key={repo.id} value={repo.id}>
+              {repo.name}
+            </option>
+          ))}
+        </Select>
+        <ScanStatusBadge status={latestScan?.status} />
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          <Button asChild variant="ghost">
+            <Link href={`/code-quality?repoId=${encodeURIComponent(selectedRepoId)}`}>Quality</Link>
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            aria-label="Refresh"
+            title="Refresh"
+            onClick={() => void summaryQuery.refetch()}
+            disabled={summaryQuery.isFetching}
+          >
+            <RefreshCw className="h-4 w-4" />
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            disabled={!selectedRepoId || triggerMutation.isPending || isScanning}
+            onClick={() => void handleRunScan()}
+          >
+            <Play className="h-3.5 w-3.5" />
+            {isScanning ? "Scanning..." : latestScan ? "Scan again" : "Run scan"}
+          </Button>
+        </div>
+      </div>
 
       {actionError && (
-        <div className="flex items-start gap-2 rounded-md border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-200">
+        <div className="flex items-start gap-2 rounded-md border border-danger/30 bg-danger/8 p-3 text-xs text-danger">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{actionError}</span>
         </div>
       )}
 
       {summaryQuery.isLoading ? (
-        <LoadingState label="Loading repository security telemetry..." />
+        <LoadingState label="Loading results…" />
       ) : summaryQuery.isError ? (
         <ErrorState
           title="Unable to load security summary"
@@ -262,8 +229,8 @@ export function SecurityDashboard() {
       ) : !summary?.hasScan ? (
         <EmptyState
           icon={<ShieldCheck className="h-5 w-5" />}
-          title="No security scan run yet"
-          description="Trigger a static analysis scan to run Semgrep rules, masked secret detection, OSV.dev lockfile CVE scanning, and AST code-quality metrics."
+          title="Not scanned yet"
+          description="A scan looks for risky code, leaked secrets and vulnerable packages."
           badge={
             <Button
               type="button"
@@ -272,7 +239,7 @@ export function SecurityDashboard() {
               onClick={() => void handleRunScan()}
             >
               <Play className="h-3.5 w-3.5" />
-              Run First Security Scan
+              Run first scan
             </Button>
           }
         />
@@ -289,24 +256,24 @@ export function SecurityDashboard() {
                     <ScannerStageBadge label="OSV" status={latestScan.osvStatus} />
                     <ScannerStageBadge label="Quality" status={latestScan.qualityStatus} />
                   </div>
-                  <span className="font-mono text-[11px] text-muted-foreground">
-                    {latestScan.dependenciesScanned} lockfile deps checked
+                  <span className="text-xs text-muted-foreground">
+                    {latestScan.dependenciesScanned} packages checked
                   </span>
                 </div>
 
                 {isScanning && (
-                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
                     <div
-                      className="h-full bg-emerald-400 transition-all duration-300"
+                      className="h-full bg-primary transition-all duration-300"
                       style={{ width: `${latestScan.progress}%` }}
                     />
                   </div>
                 )}
 
                 {scannerErrors.length > 0 && (
-                  <div className="rounded-md border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-200">
-                    <div className="font-semibold">Scanner Notices / Partial Coverage</div>
-                    <ul className="mt-1 list-disc space-y-0.5 pl-4 font-mono text-[11px]">
+                  <div className="rounded-md border border-warning/30 bg-warning/8 p-3 text-xs text-warning">
+                    <div className="font-semibold">Some checks didn’t run</div>
+                    <ul className="mt-1 list-disc space-y-0.5 pl-4 text-xs">
                       {scannerErrors.map(([tool, msg]) => (
                         <li key={tool}>
                           {tool}: {msg}
@@ -320,25 +287,25 @@ export function SecurityDashboard() {
           )}
 
           {/* Severity & Health Overview */}
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
             <Card>
               <CardHeader className="pb-2">
-                <CardDescription className="text-xs">Active Findings</CardDescription>
-                <CardTitle className="text-2xl font-mono">{summary.openFindingsTotal}</CardTitle>
+                <CardDescription className="text-xs">Active findings</CardDescription>
+                <CardTitle className="text-2xl">{summary.openFindingsTotal}</CardTitle>
               </CardHeader>
-              <CardContent className="text-[11px] text-muted-foreground">
+              <CardContent className="text-xs text-muted-foreground">
                 Open ({summary.statusCounts.OPEN}) · Confirmed ({summary.statusCounts.CONFIRMED})
               </CardContent>
             </Card>
 
             <Card>
               <CardHeader className="pb-2">
-                <CardDescription className="text-xs text-red-300">Critical / High</CardDescription>
-                <CardTitle className="text-2xl font-mono text-red-300">
+                <CardDescription className="text-xs text-danger">Critical / High</CardDescription>
+                <CardTitle className="text-2xl text-danger">
                   {summary.severityCounts.CRITICAL + summary.severityCounts.HIGH}
                 </CardTitle>
               </CardHeader>
-              <CardContent className="text-[11px] text-muted-foreground">
+              <CardContent className="text-xs text-muted-foreground">
                 {summary.severityCounts.CRITICAL} critical · {summary.severityCounts.HIGH} high
               </CardContent>
             </Card>
@@ -346,44 +313,36 @@ export function SecurityDashboard() {
             <Card>
               <CardHeader className="pb-2">
                 <CardDescription className="flex items-center gap-1.5 text-xs">
-                  <ShieldAlert className="h-3.5 w-3.5 text-cyan-400" />
-                  Static Security
+                  <ShieldAlert className="h-3.5 w-3.5 text-primary" />
+                  Risky code
                 </CardDescription>
-                <CardTitle className="text-2xl font-mono">
-                  {summary.categoryCounts.SECURITY}
-                </CardTitle>
+                <CardTitle className="text-2xl">{summary.categoryCounts.SECURITY}</CardTitle>
               </CardHeader>
-              <CardContent className="text-[11px] text-muted-foreground">Semgrep SAST</CardContent>
+              <CardContent className="text-xs text-muted-foreground">From Semgrep</CardContent>
             </Card>
 
             <Card>
               <CardHeader className="pb-2">
                 <CardDescription className="flex items-center gap-1.5 text-xs">
-                  <KeyRound className="h-3.5 w-3.5 text-amber-400" />
+                  <KeyRound className="h-3.5 w-3.5 text-warning" />
                   Secrets
                 </CardDescription>
-                <CardTitle className="text-2xl font-mono">
-                  {summary.categoryCounts.SECRET}
-                </CardTitle>
+                <CardTitle className="text-2xl">{summary.categoryCounts.SECRET}</CardTitle>
               </CardHeader>
-              <CardContent className="text-[11px] text-muted-foreground">
-                Masked credentials
-              </CardContent>
+              <CardContent className="text-xs text-muted-foreground">Values are masked</CardContent>
             </Card>
 
             <Card>
               <CardHeader className="pb-2">
                 <CardDescription className="flex items-center gap-1.5 text-xs">
-                  <PackageOpen className="h-3.5 w-3.5 text-emerald-400" />
-                  Dependency CVEs
+                  <PackageOpen className="h-3.5 w-3.5 text-success" />
+                  Vulnerable packages
                 </CardDescription>
-                <CardTitle className="text-2xl font-mono">
+                <CardTitle className="text-2xl">
                   {summary.categoryCounts.DEPENDENCY_VULNERABILITY}
                 </CardTitle>
               </CardHeader>
-              <CardContent className="text-[11px] text-muted-foreground">
-                OSV.dev advisories
-              </CardContent>
+              <CardContent className="text-xs text-muted-foreground">From OSV.dev</CardContent>
             </Card>
           </div>
 
@@ -391,18 +350,18 @@ export function SecurityDashboard() {
           <div className="flex flex-wrap items-center gap-2 border-b border-border pb-2">
             {(
               [
-                { id: "all", label: "All Findings" },
-                { id: "security", label: "Security Rules" },
+                { id: "all", label: "All findings" },
+                { id: "security", label: "Risky code" },
                 { id: "secrets", label: "Secrets" },
-                { id: "vulnerabilities", label: "Dependency CVEs" },
-                { id: "history", label: "Scan History" },
+                { id: "vulnerabilities", label: "Vulnerable packages" },
+                { id: "history", label: "Scan history" },
               ] as Array<{ id: SecurityTab; label: string }>
             ).map((tab) => (
               <Button
                 key={tab.id}
                 type="button"
                 size="sm"
-                variant={activeTab === tab.id ? "default" : "ghost"}
+                variant={activeTab === tab.id ? "tabActive" : "tab"}
                 onClick={() => {
                   setActiveTab(tab.id);
                   setPage(1);
@@ -417,9 +376,9 @@ export function SecurityDashboard() {
           {activeTab === "history" ? (
             <Card>
               <CardHeader>
-                <CardTitle className="text-sm">Repository Scan History</CardTitle>
+                <CardTitle className="text-sm">Scan history</CardTitle>
                 <CardDescription className="text-xs">
-                  Recent static analysis runs, scanner stage statuses, and finding totals.
+                  Past scans and what each one found.
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-3">
@@ -432,12 +391,12 @@ export function SecurityDashboard() {
                     {(scansQuery.data ?? []).map((scan) => (
                       <div
                         key={scan.id}
-                        className="flex flex-col gap-2 rounded-md border border-border bg-[#070b12] p-3 text-xs sm:flex-row sm:items-center sm:justify-between"
+                        className="flex flex-col gap-2 rounded-md border border-border bg-subtle p-3 text-xs sm:flex-row sm:items-center sm:justify-between"
                       >
                         <div>
                           <div className="flex items-center gap-2">
                             <ScanStatusBadge status={scan.status} />
-                            <span className="font-mono text-[11px] text-muted-foreground">
+                            <span className="text-xs text-muted-foreground">
                               {formatRelativeDate(scan.createdAt)}
                             </span>
                           </div>
@@ -448,10 +407,10 @@ export function SecurityDashboard() {
                             <ScannerStageBadge label="Quality" status={scan.qualityStatus} />
                           </div>
                         </div>
-                        <div className="flex flex-wrap items-center gap-3 font-mono text-[11px] text-slate-300">
+                        <div className="flex flex-wrap items-center gap-3 text-xs text-foreground">
                           <span>Total: {scan.totalFindings}</span>
-                          <span className="text-red-300">Crit: {scan.criticalCount}</span>
-                          <span className="text-amber-300">High: {scan.highCount}</span>
+                          <span className="text-danger">Crit: {scan.criticalCount}</span>
+                          <span className="text-warning">High: {scan.highCount}</span>
                           <span>Med: {scan.mediumCount}</span>
                         </div>
                       </div>
@@ -461,7 +420,7 @@ export function SecurityDashboard() {
               </CardContent>
             </Card>
           ) : (
-            <div className="grid gap-6 lg:grid-cols-12">
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
               <div className="space-y-4 lg:col-span-7">
                 {/* Filter Bar */}
                 <Card>
@@ -474,7 +433,7 @@ export function SecurityDashboard() {
                           setSearchInput(e.target.value);
                           setPage(1);
                         }}
-                        placeholder="Search rule, title, or file path..."
+                        placeholder="Search title or path…"
                         className="h-8 pl-8 text-xs"
                       />
                     </div>
@@ -485,7 +444,7 @@ export function SecurityDashboard() {
                         setSeverityFilter(e.target.value as FindingSeverity | "");
                         setPage(1);
                       }}
-                      className="h-8 rounded-md border border-input bg-[#070b12] px-2 text-xs text-foreground"
+                      className="h-8 rounded-md border border-input bg-subtle px-2 text-xs text-foreground"
                     >
                       <option value="">All Severities</option>
                       <option value="CRITICAL">Critical</option>
@@ -501,7 +460,7 @@ export function SecurityDashboard() {
                         setStatusFilter(e.target.value as FindingStatus | "");
                         setPage(1);
                       }}
-                      className="h-8 rounded-md border border-input bg-[#070b12] px-2 text-xs text-foreground"
+                      className="h-8 rounded-md border border-input bg-subtle px-2 text-xs text-foreground"
                     >
                       <option value="">All Statuses</option>
                       <option value="OPEN">Open</option>
@@ -518,7 +477,7 @@ export function SecurityDashboard() {
                     <div className="flex items-center justify-between">
                       <CardTitle className="text-sm">Findings</CardTitle>
                       {findingsQuery.data && (
-                        <Badge variant="secondary" className="font-mono text-[11px]">
+                        <Badge variant="secondary" className="text-xs">
                           {findingsQuery.data.pagination.totalItems} matched
                         </Badge>
                       )}
@@ -526,7 +485,7 @@ export function SecurityDashboard() {
                   </CardHeader>
                   <CardContent className="space-y-2">
                     {findingsQuery.isLoading ? (
-                      <LoadingState label="Querying normalized repository findings..." />
+                      <LoadingState label="Loading findings…" />
                     ) : findingItems.length === 0 ? (
                       <p className="py-8 text-center text-xs text-muted-foreground">
                         No findings match the current filters.
@@ -541,22 +500,22 @@ export function SecurityDashboard() {
                             onClick={() => setSelectedFindingId(finding.id)}
                             className={`w-full rounded-md border p-3 text-left transition-colors ${
                               isSelected
-                                ? "border-emerald-500/50 bg-emerald-500/5"
-                                : "border-border bg-[#070b12] hover:bg-secondary/40"
+                                ? "border-success/30 bg-success/8"
+                                : "border-border bg-subtle hover:bg-secondary/40"
                             }`}
                           >
                             <div className="flex flex-wrap items-center gap-1.5">
                               <SeverityBadge severity={finding.severity} />
                               <CategoryBadge category={finding.category} />
                               <FindingStatusBadge status={finding.status} />
-                              <span className="ml-auto font-mono text-[10px] text-muted-foreground">
+                              <span className="ml-auto text-xs text-muted-foreground">
                                 {finding.tool}
                               </span>
                             </div>
                             <div className="mt-1.5 text-xs font-medium text-foreground">
                               {finding.title}
                             </div>
-                            <div className="mt-1 font-mono text-[11px] text-cyan-300 truncate">
+                            <div className="mt-1 font-mono text-xs text-primary truncate">
                               {finding.relativePath}:{finding.startLine}
                             </div>
                           </button>
@@ -566,7 +525,7 @@ export function SecurityDashboard() {
 
                     {findingsQuery.data && findingsQuery.data.pagination.totalPages > 1 && (
                       <div className="flex items-center justify-between border-t border-border pt-3 text-xs">
-                        <span className="font-mono text-muted-foreground">
+                        <span className="text-muted-foreground">
                           Page {findingsQuery.data.pagination.page} of{" "}
                           {findingsQuery.data.pagination.totalPages}
                         </span>

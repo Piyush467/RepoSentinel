@@ -7,7 +7,7 @@ export default function SecurityPage() {
     <React.Suspense
       fallback={
         <div className="mx-auto max-w-6xl">
-          <LoadingState label="Loading Security Analytics & Scanner workspace..." />
+          <LoadingState label="Loading security…" />
         </div>
       }
     >

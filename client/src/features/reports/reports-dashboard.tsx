@@ -1,11 +1,11 @@
 "use client";
 
+import { PageHeader } from "@/components/layout/page-header";
 import * as React from "react";
 import { useSearchParams } from "next/navigation";
 import type { ReportFormat, ReportType } from "@reposentinel/shared";
-import { CheckCircle2, Download, FileText, ShieldCheck } from "lucide-react";
+import { CheckCircle2, Download, FileText } from "lucide-react";
 import { ErrorState } from "@/components/layout/state-views";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -22,35 +22,31 @@ const REPORT_TYPES: Array<{
 }> = [
   {
     value: "COMBINED_INTELLIGENCE",
-    label: "Combined Repository Intelligence Report",
+    label: "Everything",
     description:
-      "Executive health breakdown, code composition, AST dependencies, static security findings, AI reviews, refactoring advice, methodology, and limitations.",
+      "Health, code structure, security findings, AI reviews and refactoring ideas, with notes on method and limits.",
     requiresRepoForPdf: true,
   },
   {
     value: "REPOSITORY_HEALTH",
-    label: "Repository Health Report",
-    description:
-      "Composite 0–100 health score (or 'Not enough data'), factor deductions, coverage %, and pipeline history.",
+    label: "Health",
+    description: "The health score, what lowered it and how much has been analysed.",
     requiresRepoForPdf: true,
   },
   {
     value: "SECURITY",
-    label: "Security Posture & Findings Report",
-    description:
-      "Deduplicated ScanFinding summary (Semgrep, secrets, OSV CVEs, quality) across one repository or all owned repositories.",
+    label: "Security findings",
+    description: "Scan findings for one repository or all of them.",
   },
   {
     value: "AI_CODE_REVIEW",
-    label: "AI Code Review Report",
-    description:
-      "Review sessions, verified findings, refactoring recommendations, and patch safety summaries.",
+    label: "AI reviews",
+    description: "Past reviews, their findings and suggested fixes.",
   },
   {
     value: "REFACTORING_RECOMMENDATIONS",
-    label: "Refactoring Recommendations Export (CSV)",
-    description:
-      "Structured CSV table of persisted refactoring opportunities, risk levels, and affected files.",
+    label: "Refactoring ideas (CSV)",
+    description: "A table of ideas with risk level and affected files.",
     csvOnly: true,
   },
 ];
@@ -99,46 +95,26 @@ export function ReportsDashboard() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
-      <div>
-        <Badge variant="cyan" className="font-mono text-[10px]">
-          PART 10 · REPORTS &amp; EXPORTS
-        </Badge>
-        <h1 className="mt-1 text-xl font-semibold text-foreground">
-          Technical Intelligence Reports (PDF &amp; CSV)
-        </h1>
-        <p className="text-xs text-muted-foreground">
-          Generate owner-scoped PDF executive reports and formula-safe CSV exports directly from
-          persisted RepoSentinel analytics.
-        </p>
-      </div>
-
-      <div className="rounded-lg border border-emerald-500/30 bg-emerald-950/15 px-4 py-3 text-xs text-emerald-100">
-        <div className="flex items-center gap-2 font-semibold text-emerald-300">
-          <ShieldCheck className="h-4 w-4" />
-          Export Security &amp; Data Hygiene Guarantees
-        </div>
-        <p className="mt-1 text-emerald-200/85">
-          Reports enforce strict repository ownership, omit raw private source code and credential
-          values, sanitize spreadsheets against formula injection (=, +, -, @), and cap tabular
-          exports at 500 rows per file.
-        </p>
-      </div>
+      <PageHeader
+        title="Reports"
+        description="Export a PDF or CSV summary. Source code and secret values are left out."
+      />
 
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
-            <FileText className="h-4 w-4 text-cyan-400" />
-            Configure Report Export
+            <FileText className="h-4 w-4 text-primary" />
+            New report
           </CardTitle>
           <CardDescription className="text-xs">
-            Choose report template, scope, date window, and export format.
+            Pick what to include and the file format.
           </CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
             <div className="space-y-1.5">
-              <label className="font-mono text-xs text-muted-foreground" htmlFor="report-type">
-                Report Type
+              <label className="text-xs text-muted-foreground" htmlFor="report-type">
+                Report
               </label>
               <select
                 id="report-type"
@@ -148,7 +124,7 @@ export function ReportsDashboard() {
                   setReportType(next);
                   if (next === "REFACTORING_RECOMMENDATIONS") setFormat("CSV");
                 }}
-                className="h-9 w-full rounded-md border border-border bg-background px-3 font-mono text-xs"
+                className="h-9 w-full rounded-md border border-border bg-background px-3 text-xs"
               >
                 {REPORT_TYPES.map((rt) => (
                   <option key={rt.value} value={rt.value}>
@@ -161,17 +137,17 @@ export function ReportsDashboard() {
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <label className="font-mono text-xs text-muted-foreground" htmlFor="report-repo">
-                  Repository Scope
+                <label className="text-xs text-muted-foreground" htmlFor="report-repo">
+                  Repository
                 </label>
                 <select
                   id="report-repo"
                   value={effectiveRepoId}
                   onChange={(e) => setSelectedRepoId(e.target.value)}
-                  className="h-9 w-full rounded-md border border-border bg-background px-3 font-mono text-xs"
+                  className="h-9 w-full rounded-md border border-border bg-background px-3 text-xs"
                 >
                   {!(effectiveFormat === "PDF" && selectedConfig.requiresRepoForPdf) && (
-                    <option value="">All Owned Repositories</option>
+                    <option value="">All repositories</option>
                   )}
                   {repositories.map((repo) => (
                     <option key={repo.id} value={repo.id}>
@@ -182,8 +158,8 @@ export function ReportsDashboard() {
               </div>
 
               <div className="space-y-1.5">
-                <label className="font-mono text-xs text-muted-foreground" htmlFor="report-format">
-                  Export Format
+                <label className="text-xs text-muted-foreground" htmlFor="report-format">
+                  Format
                 </label>
                 <div className="flex gap-2">
                   <Button
@@ -194,7 +170,7 @@ export function ReportsDashboard() {
                     onClick={() => setFormat("PDF")}
                     className="flex-1"
                   >
-                    PDF Document
+                    PDF
                   </Button>
                   <Button
                     type="button"
@@ -203,7 +179,7 @@ export function ReportsDashboard() {
                     onClick={() => setFormat("CSV")}
                     className="flex-1"
                   >
-                    CSV Table
+                    CSV
                   </Button>
                 </div>
               </div>
@@ -211,38 +187,36 @@ export function ReportsDashboard() {
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <label className="font-mono text-xs text-muted-foreground" htmlFor="report-from">
-                  Optional From Date
+                <label className="text-xs text-muted-foreground" htmlFor="report-from">
+                  From (optional)
                 </label>
                 <Input
                   id="report-from"
                   type="date"
                   value={fromDate}
                   onChange={(e) => setFromDate(e.target.value)}
-                  className="h-9 font-mono text-xs"
+                  className="h-9 text-xs"
                 />
               </div>
               <div className="space-y-1.5">
-                <label className="font-mono text-xs text-muted-foreground" htmlFor="report-to">
-                  Optional To Date
+                <label className="text-xs text-muted-foreground" htmlFor="report-to">
+                  To (optional)
                 </label>
                 <Input
                   id="report-to"
                   type="date"
                   value={toDate}
                   onChange={(e) => setToDate(e.target.value)}
-                  className="h-9 font-mono text-xs"
+                  className="h-9 text-xs"
                 />
               </div>
             </div>
 
             {dateInvalid && (
-              <p className="text-xs text-red-400">
-                From Date must be earlier than or equal to To Date.
-              </p>
+              <p className="text-xs text-danger">“From” must be on or before “To”.</p>
             )}
             {missingRequiredRepo && (
-              <p className="text-xs text-amber-300">
+              <p className="text-xs text-warning">
                 Select or import a repository before generating a single-repository PDF report.
               </p>
             )}
@@ -254,7 +228,7 @@ export function ReportsDashboard() {
               >
                 <Download className="h-4 w-4" />
                 {generateMutation.isPending
-                  ? "Generating Report..."
+                  ? "Generating…"
                   : `Generate & Download ${effectiveFormat}`}
               </Button>
             </div>
@@ -267,17 +241,17 @@ export function ReportsDashboard() {
                 description={
                   generateMutation.error instanceof ApiClientError
                     ? generateMutation.error.message
-                    : "Unable to generate report export."
+                    : "Please try again."
                 }
               />
             </div>
           )}
 
           {lastDownloadedFilename && (
-            <div className="mt-4 flex items-center gap-2 rounded-md border border-emerald-500/40 bg-emerald-950/20 px-3 py-2 text-xs text-emerald-200">
-              <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+            <div className="mt-4 flex items-center gap-2 rounded-md border border-success/30 bg-success/5 px-3 py-2 text-xs text-success">
+              <CheckCircle2 className="h-4 w-4 text-success" />
               <span>
-                Downloaded <span className="font-mono font-semibold">{lastDownloadedFilename}</span>
+                Downloaded <span className="font-semibold">{lastDownloadedFilename}</span>
               </span>
             </div>
           )}

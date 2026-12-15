@@ -52,7 +52,7 @@ export function ChangePasswordForm() {
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <KeyRound className="h-4 w-4 text-cyan-400" />
+          <KeyRound className="h-4 w-4 text-primary" />
           <span>Change Password</span>
         </CardTitle>
         <CardDescription>
@@ -64,9 +64,9 @@ export function ChangePasswordForm() {
           {serverError && (
             <div
               role="alert"
-              className="flex items-start gap-2 rounded-md border border-red-500/30 bg-red-500/10 px-3 py-2.5 text-xs text-red-200"
+              className="flex items-start gap-2 rounded-md border border-danger/30 bg-danger/8 px-3 py-2.5 text-xs text-danger"
             >
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-400" />
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-danger" />
               <span>{serverError}</span>
             </div>
           )}
@@ -74,9 +74,9 @@ export function ChangePasswordForm() {
           {successMessage && (
             <div
               role="status"
-              className="flex items-start gap-2 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-3 py-2.5 text-xs text-emerald-200"
+              className="flex items-start gap-2 rounded-md border border-success/30 bg-success/8 px-3 py-2.5 text-xs text-success"
             >
-              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" />
               <span>{successMessage}</span>
             </div>
           )}
@@ -90,7 +90,7 @@ export function ChangePasswordForm() {
               {...register("currentPassword")}
             />
             {errors.currentPassword && (
-              <p className="text-[11px] text-red-400">{errors.currentPassword.message}</p>
+              <p className="text-xs text-danger">{errors.currentPassword.message}</p>
             )}
           </div>
 
@@ -103,7 +103,7 @@ export function ChangePasswordForm() {
               {...register("newPassword")}
             />
             {errors.newPassword && (
-              <p className="text-[11px] text-red-400">{errors.newPassword.message}</p>
+              <p className="text-xs text-danger">{errors.newPassword.message}</p>
             )}
           </div>
 
@@ -116,7 +116,7 @@ export function ChangePasswordForm() {
               {...register("confirmPassword")}
             />
             {errors.confirmPassword && (
-              <p className="text-[11px] text-red-400">{errors.confirmPassword.message}</p>
+              <p className="text-xs text-danger">{errors.confirmPassword.message}</p>
             )}
           </div>
 

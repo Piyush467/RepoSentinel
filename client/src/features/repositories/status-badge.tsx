@@ -29,21 +29,21 @@ export function IngestionStatusBadge({ status }: { status: IngestionStatus }) {
       return (
         <Badge variant="default">
           <CheckCircle2 className="h-3 w-3" />
-          COMPLETED
+          Ready
         </Badge>
       );
     case "FAILED":
       return (
         <Badge variant="destructive">
           <XCircle className="h-3 w-3" />
-          FAILED
+          Failed
         </Badge>
       );
     case "PENDING":
       return (
         <Badge variant="secondary">
           <Clock className="h-3 w-3" />
-          PENDING
+          Queued
         </Badge>
       );
     case "DOWNLOADING":
@@ -52,7 +52,11 @@ export function IngestionStatusBadge({ status }: { status: IngestionStatus }) {
       return (
         <Badge variant="cyan">
           <Loader2 className="h-3 w-3 animate-spin" />
-          {status}
+          {status === "INDEXING_FILES"
+            ? "Reading files"
+            : status === "DOWNLOADING"
+              ? "Downloading"
+              : "Extracting"}
         </Badge>
       );
   }
@@ -62,15 +66,15 @@ export function SourceTypeBadge({ sourceType }: { sourceType: RepositorySourceTy
   if (sourceType === "GITHUB") {
     return (
       <Badge variant="secondary">
-        <GitBranch className="h-3 w-3 text-cyan-400" />
-        GITHUB
+        <GitBranch className="h-3 w-3 text-primary" />
+        GitHub
       </Badge>
     );
   }
 
   return (
     <Badge variant="secondary">
-      <FileArchive className="h-3 w-3 text-emerald-400" />
+      <FileArchive className="h-3 w-3 text-success" />
       ZIP
     </Badge>
   );

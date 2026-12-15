@@ -25,13 +25,13 @@ export function FileInspectorPanel({
       <EmptyState
         icon={<Code2 className="h-5 w-5" />}
         title="No file selected"
-        description="Select a module in the dependency graph, symbol explorer, or circular dependency list to inspect its symbols, imports, and blast-radius impact."
+        description="Pick a file from the graph, symbols or cycles to see what it defines and what depends on it."
       />
     );
   }
 
   if (fileIntelQuery.isLoading || impactQuery.isLoading) {
-    return <LoadingState label="Loading file symbols and impact graph..." />;
+    return <LoadingState label="Loading file…" />;
   }
 
   if (fileIntelQuery.isError || !fileIntelQuery.data) {
@@ -39,9 +39,7 @@ export function FileInspectorPanel({
       <ErrorState
         title="Failed to load file details"
         description={
-          fileIntelQuery.error instanceof Error
-            ? fileIntelQuery.error.message
-            : "Unable to inspect selected file."
+          fileIntelQuery.error instanceof Error ? fileIntelQuery.error.message : "Please try again."
         }
         onRetry={() => {
           void fileIntelQuery.refetch();
@@ -58,35 +56,29 @@ export function FileInspectorPanel({
       <Card>
         <CardHeader className="pb-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <CardTitle className="font-mono text-sm text-emerald-300">
-              {file.relativePath}
-            </CardTitle>
+            <CardTitle className="font-mono text-sm text-success">{file.relativePath}</CardTitle>
             <div className="flex items-center gap-1.5">
               <Badge variant="cyan">{file.language}</Badge>
               <Badge variant="secondary">{file.lineCount ?? 0} lines</Badge>
               <Badge variant="secondary">{symbols.length} symbols</Badge>
             </div>
           </div>
-          <CardDescription>
-            AST declarations, outgoing imports, and dependency impact traversal.
-          </CardDescription>
+          <CardDescription>What this file defines, imports and affects.</CardDescription>
         </CardHeader>
 
         <CardContent className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           {/* Direct & Transitive Dependents (Impact) */}
-          <div className="rounded-md border border-border bg-[#070b12] p-3 space-y-2.5">
+          <div className="rounded-md border border-border bg-subtle p-3 space-y-2.5">
             <div className="flex items-center justify-between">
               <span className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
-                <Layers className="h-3.5 w-3.5 text-cyan-400" />
-                Impact: Dependents (Who imports this file)
+                <Layers className="h-3.5 w-3.5 text-primary" />
+                Who imports this file
               </span>
-              <Badge variant="cyan">{impact?.transitiveDependents.length ?? 0} transitive</Badge>
+              <Badge variant="cyan">{impact?.transitiveDependents.length ?? 0} indirect</Badge>
             </div>
 
             {!impact || impact.transitiveDependents.length === 0 ? (
-              <p className="text-[11px] text-muted-foreground">
-                No internal repository modules import this file.
-              </p>
+              <p className="text-xs text-muted-foreground">No other file imports this one.</p>
             ) : (
               <div className="max-h-44 space-y-1 overflow-y-auto pr-1">
                 {impact.transitiveDependents.map((dep) => (
@@ -94,9 +86,9 @@ export function FileInspectorPanel({
                     key={dep.fileId}
                     type="button"
                     onClick={() => onSelectFile?.(dep.fileId)}
-                    className="flex w-full items-center justify-between rounded border border-border/70 bg-card/60 px-2.5 py-1.5 text-left text-[11px] hover:border-cyan-500/40 cursor-pointer"
+                    className="flex w-full items-center justify-between rounded border border-border/70 bg-card/60 px-2.5 py-1.5 text-left text-xs hover:border-primary/50 cursor-pointer"
                   >
-                    <span className="truncate font-mono text-slate-200">{dep.relativePath}</span>
+                    <span className="truncate font-mono text-foreground">{dep.relativePath}</span>
                     <Badge variant={dep.depth === 1 ? "default" : "secondary"}>
                       {dep.depth === 1 ? "direct" : `hop ${dep.depth}`}
                     </Badge>
@@ -107,19 +99,17 @@ export function FileInspectorPanel({
           </div>
 
           {/* Direct & Transitive Dependencies */}
-          <div className="rounded-md border border-border bg-[#070b12] p-3 space-y-2.5">
+          <div className="rounded-md border border-border bg-subtle p-3 space-y-2.5">
             <div className="flex items-center justify-between">
               <span className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
-                <Waypoints className="h-3.5 w-3.5 text-emerald-400" />
-                Dependencies (What this file imports)
+                <Waypoints className="h-3.5 w-3.5 text-success" />
+                What this file imports
               </span>
               <Badge variant="default">{impact?.transitiveDependencies.length ?? 0} internal</Badge>
             </div>
 
             {!impact || impact.transitiveDependencies.length === 0 ? (
-              <p className="text-[11px] text-muted-foreground">
-                No resolved internal module dependencies.
-              </p>
+              <p className="text-xs text-muted-foreground">It imports no other files here.</p>
             ) : (
               <div className="max-h-44 space-y-1 overflow-y-auto pr-1">
                 {impact.transitiveDependencies.map((dep) => (
@@ -127,9 +117,9 @@ export function FileInspectorPanel({
                     key={dep.fileId}
                     type="button"
                     onClick={() => onSelectFile?.(dep.fileId)}
-                    className="flex w-full items-center justify-between rounded border border-border/70 bg-card/60 px-2.5 py-1.5 text-left text-[11px] hover:border-emerald-500/40 cursor-pointer"
+                    className="flex w-full items-center justify-between rounded border border-border/70 bg-card/60 px-2.5 py-1.5 text-left text-xs hover:border-primary/50 cursor-pointer"
                   >
-                    <span className="truncate font-mono text-slate-200">{dep.relativePath}</span>
+                    <span className="truncate font-mono text-foreground">{dep.relativePath}</span>
                     <Badge variant={dep.depth === 1 ? "default" : "secondary"}>
                       {dep.depth === 1 ? "direct" : `hop ${dep.depth}`}
                     </Badge>
@@ -145,19 +135,19 @@ export function FileInspectorPanel({
       <Card>
         <CardHeader className="pb-2">
           <CardTitle className="flex items-center gap-2 text-sm font-semibold">
-            <ArrowDownLeft className="h-4 w-4 text-emerald-400" />
-            <span>Declared Symbols ({symbols.length})</span>
+            <ArrowDownLeft className="h-4 w-4 text-success" />
+            <span>Symbols ({symbols.length})</span>
           </CardTitle>
         </CardHeader>
         <CardContent>
           {symbols.length === 0 ? (
-            <p className="text-xs text-muted-foreground">No symbols extracted for this file.</p>
+            <p className="text-xs text-muted-foreground">No symbols in this file.</p>
           ) : (
             <div className="overflow-x-auto rounded-md border border-border">
               <table className="w-full text-left text-xs">
-                <thead className="border-b border-border bg-[#070b12] font-mono text-[11px] text-muted-foreground">
+                <thead className="border-b border-border bg-subtle text-xs text-muted-foreground">
                   <tr>
-                    <th className="px-3 py-2">Qualified Name</th>
+                    <th className="px-3 py-2">Name</th>
                     <th className="px-3 py-2">Kind</th>
                     <th className="px-3 py-2">Lines</th>
                     <th className="px-3 py-2">Exported</th>
@@ -167,13 +157,11 @@ export function FileInspectorPanel({
                 <tbody className="divide-y divide-border">
                   {symbols.map((sym) => (
                     <tr key={sym.id} className="hover:bg-secondary/40">
-                      <td className="px-3 py-2 font-mono text-[11px] text-slate-100">
-                        {sym.qualifiedName}
-                      </td>
+                      <td className="px-3 py-2 text-xs text-foreground">{sym.qualifiedName}</td>
                       <td className="px-3 py-2">
                         <Badge variant="cyan">{sym.kind}</Badge>
                       </td>
-                      <td className="px-3 py-2 font-mono text-[11px] text-muted-foreground">
+                      <td className="px-3 py-2 font-mono text-xs text-muted-foreground">
                         L{sym.startLine}:{sym.startColumn}–{sym.endLine}
                       </td>
                       <td className="px-3 py-2">
@@ -185,7 +173,7 @@ export function FileInspectorPanel({
                           <Badge variant="secondary">internal</Badge>
                         )}
                       </td>
-                      <td className="max-w-xs truncate px-3 py-2 font-mono text-[11px] text-muted-foreground">
+                      <td className="max-w-xs truncate px-3 py-2 font-mono text-xs text-muted-foreground">
                         {sym.signature ?? "—"}
                       </td>
                     </tr>
@@ -201,21 +189,21 @@ export function FileInspectorPanel({
       <Card>
         <CardHeader className="pb-2">
           <CardTitle className="flex items-center gap-2 text-sm font-semibold">
-            <ArrowUpRight className="h-4 w-4 text-cyan-400" />
-            <span>Import &amp; Re-export Statements ({dependencies.length})</span>
+            <ArrowUpRight className="h-4 w-4 text-primary" />
+            <span>Imports ({dependencies.length})</span>
           </CardTitle>
         </CardHeader>
         <CardContent>
           {dependencies.length === 0 ? (
-            <p className="text-xs text-muted-foreground">No import declarations in this file.</p>
+            <p className="text-xs text-muted-foreground">This file has no imports.</p>
           ) : (
             <div className="overflow-x-auto rounded-md border border-border">
               <table className="w-full text-left text-xs">
-                <thead className="border-b border-border bg-[#070b12] font-mono text-[11px] text-muted-foreground">
+                <thead className="border-b border-border bg-subtle font-mono text-xs text-muted-foreground">
                   <tr>
-                    <th className="px-3 py-2">Specifier</th>
+                    <th className="px-3 py-2">Import</th>
                     <th className="px-3 py-2">Status</th>
-                    <th className="px-3 py-2">Resolved Target</th>
+                    <th className="px-3 py-2">Resolves to</th>
                     <th className="px-3 py-2">Names</th>
                     <th className="px-3 py-2">Line</th>
                   </tr>
@@ -223,7 +211,7 @@ export function FileInspectorPanel({
                 <tbody className="divide-y divide-border">
                   {dependencies.map((dep) => (
                     <tr key={dep.id} className="hover:bg-secondary/40">
-                      <td className="px-3 py-2 font-mono text-[11px] text-slate-200">
+                      <td className="px-3 py-2 font-mono text-xs text-foreground">
                         {dep.rawSpecifier}
                       </td>
                       <td className="px-3 py-2">
@@ -241,12 +229,12 @@ export function FileInspectorPanel({
                           {dep.resolutionStatus}
                         </Badge>
                       </td>
-                      <td className="px-3 py-2 font-mono text-[11px] text-muted-foreground">
+                      <td className="px-3 py-2 font-mono text-xs text-muted-foreground">
                         {dep.targetFileId && dep.targetPath ? (
                           <button
                             type="button"
                             onClick={() => onSelectFile?.(dep.targetFileId!)}
-                            className="text-emerald-300 hover:underline cursor-pointer"
+                            className="text-success hover:underline cursor-pointer"
                           >
                             {dep.targetPath}
                           </button>
@@ -254,10 +242,10 @@ export function FileInspectorPanel({
                           "—"
                         )}
                       </td>
-                      <td className="px-3 py-2 font-mono text-[11px] text-muted-foreground">
+                      <td className="px-3 py-2 text-xs text-muted-foreground">
                         {dep.importedNames.length > 0 ? dep.importedNames.join(", ") : "—"}
                       </td>
-                      <td className="px-3 py-2 font-mono text-[11px] text-muted-foreground">
+                      <td className="px-3 py-2 font-mono text-xs text-muted-foreground">
                         L{dep.startLine}
                       </td>
                     </tr>

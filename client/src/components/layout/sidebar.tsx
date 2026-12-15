@@ -2,8 +2,10 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { APP_NAVIGATION_ITEMS } from "@reposentinel/shared";
-import { Terminal, X } from "lucide-react";
+import { APP_NAVIGATION_ITEMS, type NavItemId } from "@reposentinel/shared";
+import { LogOut, X } from "lucide-react";
+import { Logo } from "@/components/brand/logo";
+import { useAuth } from "@/components/providers/auth-provider";
 import { cn } from "@/lib/utils";
 import { NavIcon } from "./nav-icons";
 
@@ -12,111 +14,124 @@ interface SidebarProps {
   onCloseMobile: () => void;
 }
 
+const NAV_GROUPS: ReadonlyArray<{ label?: string; ids: NavItemId[] }> = [
+  { ids: ["overview", "repositories", "dashboard"] },
+  {
+    label: "Analyse",
+    ids: [
+      "code-intelligence",
+      "ai-assistant",
+      "security",
+      "code-quality",
+      "code-review",
+      "impact-analysis",
+    ],
+  },
+  { label: "Workspace", ids: ["reports", "settings", "developer-setup"] },
+];
+
 export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
   const pathname = usePathname();
+  const { user, logout, isLoggingOut } = useAuth();
 
   const navContent = (
-    <div className="flex h-full flex-col bg-[#090e17] border-r border-border">
-      <div className="flex h-14 items-center justify-between px-4 border-b border-border">
-        <Link
-          href="/"
-          onClick={onCloseMobile}
-          className="flex items-center gap-2.5 text-sm font-semibold tracking-tight text-foreground"
-        >
-          <span className="flex h-7 w-7 items-center justify-center rounded-md border border-emerald-500/30 bg-emerald-500/10 text-emerald-400">
-            <Terminal className="h-4 w-4" />
-          </span>
-          <span className="flex flex-col leading-none">
-            <span>RepoSentinel</span>
-            <span className="mt-0.5 font-mono text-[10px] font-normal text-muted-foreground">
-              v0.1.0 · foundation
-            </span>
-          </span>
+    <div className="flex h-full flex-col bg-background">
+      <div className="flex h-16 shrink-0 items-center justify-between px-4">
+        <Link href="/" onClick={onCloseMobile} className="rounded-lg">
+          <Logo />
         </Link>
-
         <button
           type="button"
           onClick={onCloseMobile}
-          className="rounded-md p-1 text-muted-foreground hover:bg-secondary hover:text-foreground lg:hidden"
+          className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted lg:hidden"
           aria-label="Close navigation menu"
         >
           <X className="h-4 w-4" />
         </button>
       </div>
 
-      <div className="flex-1 overflow-y-auto px-2.5 py-3">
-        <div className="px-2 pb-2 text-[10px] font-mono uppercase tracking-wider text-muted-foreground">
-          Platform Modules
-        </div>
-        <nav className="space-y-0.5" aria-label="Primary navigation">
-          {APP_NAVIGATION_ITEMS.map((item) => {
-            const isActive = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+      <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-2" aria-label="Primary navigation">
+        {NAV_GROUPS.map((group, index) => (
+          <div key={group.label ?? index}>
+            {group.label && (
+              <div className="px-3 pb-1.5 text-xs font-semibold text-muted-foreground/80">
+                {group.label}
+              </div>
+            )}
+            <ul className="space-y-0.5">
+              {group.ids.map((id) => {
+                const item = APP_NAVIGATION_ITEMS.find((entry) => entry.id === id);
+                if (!item) return null;
+                const isActive =
+                  item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
 
-            return (
-              <Link
-                key={item.id}
-                href={item.href}
-                onClick={onCloseMobile}
-                className={cn(
-                  "group flex items-center justify-between rounded-md px-2.5 py-2 text-xs font-medium transition-colors",
-                  isActive
-                    ? "bg-emerald-500/10 text-emerald-300 border border-emerald-500/25"
-                    : "text-muted-foreground border border-transparent hover:bg-secondary/70 hover:text-foreground",
-                )}
-              >
-                <span className="flex items-center gap-2.5 truncate">
-                  <NavIcon
-                    id={item.id}
-                    className={cn(
-                      "h-4 w-4 shrink-0",
-                      isActive
-                        ? "text-emerald-400"
-                        : "text-muted-foreground group-hover:text-foreground",
-                    )}
-                  />
-                  <span className="truncate">{item.label}</span>
-                </span>
-                {item.phase !== "Phase 1" && (
-                  <span className="ml-2 shrink-0 rounded bg-slate-800/80 px-1.5 py-0.5 font-mono text-[10px] text-slate-400">
-                    {item.phase.replace("Phase ", "P")}
-                  </span>
-                )}
-              </Link>
-            );
-          })}
-        </nav>
-      </div>
-
-      <div className="border-t border-border p-3">
-        <div className="rounded-md border border-border bg-card/60 px-2.5 py-2">
-          <div className="flex items-center justify-between text-[11px]">
-            <span className="font-mono text-muted-foreground">Stack Target</span>
-            <span className="font-mono text-cyan-400">Part 1</span>
+                return (
+                  <li key={item.id}>
+                    <Link
+                      href={item.href}
+                      onClick={onCloseMobile}
+                      aria-current={isActive ? "page" : undefined}
+                      className={cn(
+                        "flex items-center gap-3 rounded-[10px] px-3 py-2 text-sm font-medium transition-colors",
+                        isActive
+                          ? "bg-card text-foreground shadow-[0_1px_2px_rgb(17_20_28/0.08),0_0_0_1px_var(--border)]"
+                          : "text-muted-foreground hover:bg-card/60 hover:text-foreground",
+                      )}
+                    >
+                      <NavIcon
+                        id={item.id}
+                        className={cn("h-4 w-4 shrink-0", isActive && "text-primary")}
+                      />
+                      {item.label}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
           </div>
-          <p className="mt-1 text-[11px] leading-snug text-muted-foreground">
-            Monorepo shell, PostgreSQL, Redis, and Qdrant runtime.
-          </p>
+        ))}
+      </nav>
+
+      {user && (
+        <div className="flex shrink-0 items-center gap-3 px-4 py-4">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-foreground text-sm font-semibold text-card">
+            {user.name.charAt(0).toUpperCase()}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-[13px] font-semibold">{user.name}</span>
+            <span className="block truncate text-xs text-muted-foreground">{user.email}</span>
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              void logout();
+            }}
+            disabled={isLoggingOut}
+            className="rounded-lg p-2 text-muted-foreground hover:bg-card hover:text-foreground disabled:opacity-50"
+            aria-label="Sign out"
+            title="Sign out"
+          >
+            <LogOut className="h-4 w-4" />
+          </button>
         </div>
-      </div>
+      )}
     </div>
   );
 
   return (
     <>
-      {/* Desktop fixed sidebar */}
-      <aside className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:block lg:w-64">
+      <aside className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:block lg:w-60">
         {navContent}
       </aside>
 
-      {/* Mobile drawer */}
       {mobileOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div
-            className="fixed inset-0 bg-black/70 backdrop-blur-xs"
+            className="fixed inset-0 bg-black/40 backdrop-blur-xs"
             onClick={onCloseMobile}
             aria-hidden="true"
           />
-          <aside className="relative z-10 w-64 max-w-[80vw] h-full">{navContent}</aside>
+          <aside className="relative z-10 h-full w-64 max-w-[80vw] shadow-2xl">{navContent}</aside>
         </div>
       )}
     </>

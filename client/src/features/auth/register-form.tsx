@@ -39,22 +39,22 @@ export function RegisterForm() {
 
     try {
       const user = await registerAccount(values);
-      setSuccessMessage("Account created. Redirecting to workspace...");
+      setSuccessMessage("Account created. Opening your workspace…");
       setAuthenticatedUser(user);
       router.replace("/");
     } catch (error) {
       if (error instanceof ApiClientError) {
         setServerError(error.message);
       } else {
-        setServerError("Unable to reach authentication server. Please try again.");
+        setServerError("We couldn't reach the server. Please try again.");
       }
     }
   };
 
   return (
     <AuthCardShell
-      title="Create your RepoSentinel account"
-      description="Register with your name, email address, and a strong password."
+      title="Create your account"
+      description="Add your first repository a minute from now."
       footerPrompt="Already have an account?"
       footerLinkLabel="Sign in"
       footerLinkHref="/login"
@@ -63,9 +63,9 @@ export function RegisterForm() {
         {serverError && (
           <div
             role="alert"
-            className="flex items-start gap-2 rounded-md border border-red-500/30 bg-red-500/10 px-3 py-2.5 text-xs text-red-200"
+            className="flex items-start gap-2 rounded-md border border-danger/30 bg-danger/8 px-3 py-2.5 text-xs text-danger"
           >
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-400" />
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-danger" />
             <span>{serverError}</span>
           </div>
         )}
@@ -73,15 +73,15 @@ export function RegisterForm() {
         {successMessage && (
           <div
             role="status"
-            className="flex items-start gap-2 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-3 py-2.5 text-xs text-emerald-200"
+            className="flex items-start gap-2 rounded-md border border-success/30 bg-success/8 px-3 py-2.5 text-xs text-success"
           >
-            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" />
             <span>{successMessage}</span>
           </div>
         )}
 
         <div className="space-y-1.5">
-          <Label htmlFor="register-name">Full Name</Label>
+          <Label htmlFor="register-name">Full name</Label>
           <Input
             id="register-name"
             type="text"
@@ -90,7 +90,7 @@ export function RegisterForm() {
             aria-invalid={Boolean(errors.name)}
             {...register("name")}
           />
-          {errors.name && <p className="text-[11px] text-red-400">{errors.name.message}</p>}
+          {errors.name && <p className="text-xs text-danger">{errors.name.message}</p>}
         </div>
 
         <div className="space-y-1.5">
@@ -99,11 +99,11 @@ export function RegisterForm() {
             id="register-email"
             type="email"
             autoComplete="email"
-            placeholder="developer@reposentinel.local"
+            placeholder="you@company.com"
             aria-invalid={Boolean(errors.email)}
             {...register("email")}
           />
-          {errors.email && <p className="text-[11px] text-red-400">{errors.email.message}</p>}
+          {errors.email && <p className="text-xs text-danger">{errors.email.message}</p>}
         </div>
 
         <div className="space-y-1.5">
@@ -111,20 +111,20 @@ export function RegisterForm() {
           <PasswordInput
             id="register-password"
             autoComplete="new-password"
-            placeholder="Min 8 chars, upper/lower/number"
+            placeholder="Choose a password"
             aria-invalid={Boolean(errors.password)}
             {...register("password")}
           />
           {errors.password ? (
-            <p className="text-[11px] text-red-400">{errors.password.message}</p>
+            <p className="text-xs text-danger">{errors.password.message}</p>
           ) : (
-            <p className="font-mono text-[10px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               At least 8 characters including uppercase, lowercase, and a number.
             </p>
           )}
         </div>
 
-        <Button type="submit" className="w-full" disabled={isSubmitting}>
+        <Button type="submit" size="lg" className="w-full" disabled={isSubmitting}>
           {isSubmitting ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin" />

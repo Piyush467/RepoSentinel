@@ -1,5 +1,6 @@
 "use client";
 
+import { PageHeader } from "@/components/layout/page-header";
 import * as React from "react";
 import { Bot, RefreshCw, ShieldCheck, User as UserIcon } from "lucide-react";
 import { useAuth } from "@/components/providers/auth-provider";
@@ -8,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ChangePasswordForm } from "@/features/auth/change-password-form";
 import { GitHubConnectionSettings } from "@/features/github/github-connection-settings";
+import { AppearanceSettings } from "@/features/settings/appearance-settings";
 import { useAiHealth } from "@/hooks/use-ai-health";
 
 function providerStatusBadgeVariant(
@@ -30,30 +32,32 @@ export default function SettingsPage() {
   const aiHealthQuery = useAiHealth(Boolean(user));
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
+    <div className="animate-rise mx-auto max-w-4xl space-y-6">
+      <PageHeader
+        title="Settings"
+        description="Your account, theme, AI providers and GitHub connection."
+      />
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <UserIcon className="h-4 w-4 text-emerald-400" />
-            <span>Authenticated Account</span>
+            <UserIcon className="h-4 w-4 text-success" />
+            <span>Account</span>
           </CardTitle>
-          <CardDescription>
-            Session profile retrieved from GET /api/v1/auth/me using HTTP-only cookie credentials.
-          </CardDescription>
+          <CardDescription>Who you are signed in as.</CardDescription>
         </CardHeader>
         <CardContent>
           {user && (
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div className="rounded-md border border-border bg-[#070b12] px-3 py-2.5">
-                <div className="font-mono text-[11px] text-muted-foreground">Name</div>
+              <div className="rounded-md border border-border bg-subtle px-3 py-2.5">
+                <div className="text-xs text-muted-foreground">Name</div>
                 <div className="mt-0.5 text-sm font-medium text-foreground">{user.name}</div>
               </div>
-              <div className="rounded-md border border-border bg-[#070b12] px-3 py-2.5">
-                <div className="font-mono text-[11px] text-muted-foreground">Email</div>
-                <div className="mt-0.5 font-mono text-xs text-foreground">{user.email}</div>
+              <div className="rounded-md border border-border bg-subtle px-3 py-2.5">
+                <div className="text-xs text-muted-foreground">Email</div>
+                <div className="mt-0.5 text-xs text-foreground">{user.email}</div>
               </div>
-              <div className="rounded-md border border-border bg-[#070b12] px-3 py-2.5">
-                <div className="font-mono text-[11px] text-muted-foreground">Role</div>
+              <div className="rounded-md border border-border bg-subtle px-3 py-2.5">
+                <div className="text-xs text-muted-foreground">Role</div>
                 <div className="mt-1 flex items-center gap-2">
                   <Badge variant="cyan">
                     <ShieldCheck className="h-3 w-3" />
@@ -61,10 +65,10 @@ export default function SettingsPage() {
                   </Badge>
                 </div>
               </div>
-              <div className="rounded-md border border-border bg-[#070b12] px-3 py-2.5">
-                <div className="font-mono text-[11px] text-muted-foreground">Last Login</div>
-                <div className="mt-0.5 font-mono text-xs text-slate-300">
-                  {user.lastLoginAt ?? "Current session"}
+              <div className="rounded-md border border-border bg-subtle px-3 py-2.5">
+                <div className="text-xs text-muted-foreground">Last Login</div>
+                <div className="mt-0.5 text-xs text-foreground">
+                  {user.lastLoginAt ? new Date(user.lastLoginAt).toLocaleString() : "This session"}
                 </div>
               </div>
             </div>
@@ -72,17 +76,18 @@ export default function SettingsPage() {
         </CardContent>
       </Card>
 
+      <AppearanceSettings />
+
       <Card>
         <CardHeader className="pb-3">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <CardTitle className="flex items-center gap-2">
-                <Bot className="h-4 w-4 text-cyan-400" />
-                <span>AI Generation Providers</span>
+                <Bot className="h-4 w-4 text-primary" />
+                <span>AI providers</span>
               </CardTitle>
               <CardDescription>
-                Server-side LLM provider readiness (Gemini primary, optional Ollama fallback). API
-                credentials are never exposed to the browser.
+                Used for answers and reviews. Keys stay on the server.
               </CardDescription>
             </div>
             <Button
@@ -99,11 +104,9 @@ export default function SettingsPage() {
         </CardHeader>
         <CardContent className="space-y-3">
           {aiHealthQuery.isLoading ? (
-            <div className="font-mono text-xs text-muted-foreground">
-              Checking configured AI providers...
-            </div>
+            <div className="text-xs text-muted-foreground">Checking configured AI providers...</div>
           ) : aiHealthQuery.isError ? (
-            <div className="rounded-md border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-200">
+            <div className="rounded-md border border-danger/30 bg-danger/8 px-3 py-2 text-xs text-danger">
               {aiHealthQuery.error.message}
             </div>
           ) : aiHealthQuery.data ? (
@@ -118,9 +121,9 @@ export default function SettingsPage() {
                         : "secondary"
                   }
                 >
-                  OVERALL: {aiHealthQuery.data.overallStatus.toUpperCase()}
+                  Status: {aiHealthQuery.data.overallStatus.toUpperCase()}
                 </Badge>
-                <span className="font-mono text-[11px] text-muted-foreground">
+                <span className="text-xs text-muted-foreground">
                   Primary: {aiHealthQuery.data.primaryProvider} · Fallback:{" "}
                   {aiHealthQuery.data.fallbackEnabled
                     ? aiHealthQuery.data.fallbackProvider
@@ -132,22 +135,20 @@ export default function SettingsPage() {
                 {aiHealthQuery.data.providers.map((provider) => (
                   <div
                     key={provider.provider}
-                    className="space-y-1.5 rounded-md border border-border bg-[#070b12] px-3 py-2.5 text-xs"
+                    className="space-y-1.5 rounded-md border border-border bg-subtle px-3 py-2.5 text-xs"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono font-semibold uppercase text-foreground">
+                      <span className="font-semibold text-foreground">
                         {provider.provider} ({provider.role})
                       </span>
                       <Badge variant={providerStatusBadgeVariant(provider.status)}>
                         {provider.status.toUpperCase()}
                       </Badge>
                     </div>
-                    <div className="font-mono text-[11px] text-cyan-300">
-                      Model: {provider.modelName}
-                    </div>
-                    <p className="text-[11px] text-muted-foreground">{provider.message}</p>
+                    <div className="text-xs text-primary">Model: {provider.modelName}</div>
+                    <p className="text-xs text-muted-foreground">{provider.message}</p>
                     {provider.latencyMs !== null && (
-                      <div className="font-mono text-[10px] text-slate-400">
+                      <div className="text-xs text-muted-foreground">
                         Check latency: {provider.latencyMs} ms
                       </div>
                     )}
@@ -161,9 +162,7 @@ export default function SettingsPage() {
 
       <React.Suspense
         fallback={
-          <div className="font-mono text-xs text-muted-foreground">
-            Loading GitHub integration panel...
-          </div>
+          <div className="text-xs text-muted-foreground">Loading GitHub integration panel...</div>
         }
       >
         <GitHubConnectionSettings />

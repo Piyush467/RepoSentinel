@@ -39,3 +39,6 @@ server/src/generated/
 # Local repository ingestion storage & temp uploads
 storage/
 .reposentinel-storage/
+
+# Local AI assistant memory (never commit)
+CLAUDE.md

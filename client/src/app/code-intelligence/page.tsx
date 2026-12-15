@@ -7,7 +7,7 @@ export default function CodeIntelligencePage() {
     <React.Suspense
       fallback={
         <div className="mx-auto max-w-6xl">
-          <LoadingState label="Loading Code Intelligence workspace..." />
+          <LoadingState label="Loading code map…" />
         </div>
       }
     >
