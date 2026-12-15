@@ -74,7 +74,7 @@ export function PatchViewerPanel({
     return (
       <Card className="border-dashed border-border bg-card/40">
         <CardContent className="flex flex-col items-center justify-center px-6 py-12 text-center">
-          <div className="flex h-11 w-11 items-center justify-center rounded-lg border border-border bg-secondary/70 text-cyan-400">
+          <div className="flex h-11 w-11 items-center justify-center rounded-lg border border-border bg-secondary/70 text-primary">
             <Code2 className="h-5 w-5" />
           </div>
           <h3 className="mt-3 text-base font-semibold text-foreground">No proposed patches yet</h3>
@@ -94,20 +94,17 @@ export function PatchViewerPanel({
 
   return (
     <div className="space-y-4">
-      <div className="rounded-lg border border-amber-500/40 bg-amber-950/20 px-4 py-3 text-xs text-amber-100">
+      <div className="rounded-lg border border-warning/30 bg-warning/5 px-4 py-3 text-xs text-warning">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2 font-semibold text-amber-200">
-            <ShieldCheck className="h-4 w-4 text-amber-400" />
+          <div className="flex items-center gap-2 font-semibold text-warning">
+            <ShieldCheck className="h-4 w-4 text-warning" />
             NOT APPLIED — Proposal Only
           </div>
-          <Badge
-            variant="warning"
-            className="border-amber-500/40 font-mono text-[10px] text-amber-200"
-          >
+          <Badge variant="warning" className="border-warning/30 text-xs text-warning">
             applied: false
           </Badge>
         </div>
-        <p className="mt-1 leading-relaxed text-amber-200/90">
+        <p className="mt-1 leading-relaxed text-warning">
           Proposed patches are read-only engineering suggestions. RepoSentinel never modifies
           imported repository files on disk, never applies patches automatically, and never executes
           code.
@@ -139,7 +136,7 @@ export function PatchViewerPanel({
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <CardTitle className="flex items-center gap-2 font-mono text-sm">
-                <FileCode2 className="h-4 w-4 text-cyan-400" />
+                <FileCode2 className="h-4 w-4 text-primary" />
                 {patch.relativePath} (L{patch.startLine}–L{patch.endLine})
               </CardTitle>
               <CardDescription className="mt-1 text-xs">{patch.explanation}</CardDescription>
@@ -164,15 +161,11 @@ export function PatchViewerPanel({
         <CardContent className="space-y-4">
           <div className="grid grid-cols-1 gap-2 rounded-md border border-border bg-secondary/30 p-3 text-xs sm:grid-cols-3">
             <div>
-              <span className="font-mono text-[11px] text-muted-foreground">
-                Validation Message
-              </span>
+              <span className="font-mono text-xs text-muted-foreground">Validation Message</span>
               <p className="mt-0.5 text-foreground">{patch.validationMessage}</p>
             </div>
             <div>
-              <span className="font-mono text-[11px] text-muted-foreground">
-                Tree-sitter Syntax
-              </span>
+              <span className="text-xs text-muted-foreground">Tree-sitter Syntax</span>
               <p className="mt-0.5 font-mono text-foreground">
                 {!patch.syntaxChecked
                   ? "Not checked / N/A"
@@ -182,15 +175,15 @@ export function PatchViewerPanel({
               </p>
             </div>
             <div>
-              <span className="font-mono text-[11px] text-muted-foreground">Source SHA-256</span>
-              <p className="mt-0.5 truncate font-mono text-[11px] text-muted-foreground">
+              <span className="font-mono text-xs text-muted-foreground">Source SHA-256</span>
+              <p className="mt-0.5 truncate font-mono text-xs text-muted-foreground">
                 {patch.originalContentHash}
               </p>
             </div>
           </div>
 
           {validateMutation.error && (
-            <p className="text-xs text-red-400">
+            <p className="text-xs text-danger">
               {validateMutation.error instanceof ApiClientError
                 ? validateMutation.error.message
                 : "Patch validation failed."}
@@ -198,13 +191,13 @@ export function PatchViewerPanel({
           )}
 
           {isStaleOrRejected ? (
-            <div className="rounded-md border border-red-500/40 bg-red-950/20 p-4 text-xs text-red-200">
+            <div className="rounded-md border border-danger/30 bg-danger/5 p-4 text-xs text-danger">
               <p className="font-semibold">
                 {patch.validationStatus === "STALE"
                   ? "Patch cannot be presented as applicable because the underlying file changed or was removed (STALE)."
                   : "Patch was rejected by safety guardrails."}
               </p>
-              <p className="mt-1 text-red-200/80">{patch.validationMessage}</p>
+              <p className="mt-1 text-danger">{patch.validationMessage}</p>
             </div>
           ) : (
             <>
@@ -229,40 +222,38 @@ export function PatchViewerPanel({
                     Unified Diff
                   </Button>
                 </div>
-                <span className="font-mono text-[11px] text-muted-foreground">
-                  Status: NOT APPLIED
-                </span>
+                <span className="text-xs text-muted-foreground">Status: NOT APPLIED</span>
               </div>
 
               {viewMode === "split" ? (
                 <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-                  <div className="overflow-hidden rounded-md border border-red-500/30 bg-background">
-                    <div className="border-b border-red-500/20 bg-red-950/20 px-3 py-1.5 font-mono text-[11px] font-medium text-red-300">
+                  <div className="overflow-hidden rounded-md border border-danger/30 bg-background">
+                    <div className="border-b border-danger/30 bg-danger/5 px-3 py-1.5 font-mono text-xs font-medium text-danger">
                       Original (L{patch.startLine}–L{patch.endLine})
                     </div>
                     <pre className="max-h-96 overflow-auto p-3 font-mono text-xs leading-5">
                       {originalLines.map((line, index) => (
-                        <div key={index} className="flex gap-3 bg-red-950/10 px-1">
+                        <div key={index} className="flex gap-3 bg-danger/5 px-1">
                           <span className="w-8 shrink-0 select-none text-right text-muted-foreground">
                             {patch.startLine + index}
                           </span>
-                          <span className="whitespace-pre text-red-200">{line}</span>
+                          <span className="whitespace-pre text-danger">{line}</span>
                         </div>
                       ))}
                     </pre>
                   </div>
 
-                  <div className="overflow-hidden rounded-md border border-emerald-500/30 bg-background">
-                    <div className="border-b border-emerald-500/20 bg-emerald-950/20 px-3 py-1.5 font-mono text-[11px] font-medium text-emerald-300">
+                  <div className="overflow-hidden rounded-md border border-success/30 bg-background">
+                    <div className="border-b border-success/30 bg-success/5 px-3 py-1.5 font-mono text-xs font-medium text-success">
                       Proposed Replacement (Not Applied)
                     </div>
                     <pre className="max-h-96 overflow-auto p-3 font-mono text-xs leading-5">
                       {proposedLines.map((line, index) => (
-                        <div key={index} className="flex gap-3 bg-emerald-950/10 px-1">
+                        <div key={index} className="flex gap-3 bg-success/5 px-1">
                           <span className="w-8 shrink-0 select-none text-right text-muted-foreground">
                             {patch.startLine + index}
                           </span>
-                          <span className="whitespace-pre text-emerald-200">{line}</span>
+                          <span className="whitespace-pre text-success">{line}</span>
                         </div>
                       ))}
                     </pre>
@@ -270,18 +261,18 @@ export function PatchViewerPanel({
                 </div>
               ) : (
                 <div className="overflow-hidden rounded-md border border-border bg-background">
-                  <div className="border-b border-border bg-secondary/40 px-3 py-1.5 font-mono text-[11px] text-muted-foreground">
+                  <div className="border-b border-border bg-secondary/40 px-3 py-1.5 font-mono text-xs text-muted-foreground">
                     Unified Diff
                   </div>
                   <pre className="max-h-96 overflow-auto p-3 font-mono text-xs leading-5">
                     {patch.unifiedDiff.split("\n").map((line, index) => {
                       const cls =
                         line.startsWith("+") && !line.startsWith("+++")
-                          ? "bg-emerald-950/25 text-emerald-200"
+                          ? "bg-success/5 text-success"
                           : line.startsWith("-") && !line.startsWith("---")
-                            ? "bg-red-950/25 text-red-200"
+                            ? "bg-danger/5 text-danger"
                             : line.startsWith("@@")
-                              ? "text-cyan-300"
+                              ? "text-primary"
                               : "text-muted-foreground";
                       return (
                         <div key={index} className={`whitespace-pre px-1 ${cls}`}>

@@ -10,11 +10,11 @@ export interface ChartDatum {
 }
 
 const TONE_CLASS: Record<NonNullable<ChartDatum["tone"]>, string> = {
-  emerald: "bg-emerald-500",
-  cyan: "bg-cyan-400",
-  amber: "bg-amber-400",
-  red: "bg-red-500",
-  slate: "bg-slate-400",
+  emerald: "bg-primary",
+  cyan: "bg-primary",
+  amber: "bg-warning",
+  red: "bg-danger",
+  slate: "bg-muted-foreground",
 };
 
 export function BarDistributionChart({
@@ -60,7 +60,7 @@ export function BarDistributionChart({
           <h3 className="text-sm font-semibold text-foreground">{title}</h3>
           {subtitle && <p className="mt-0.5 text-xs text-muted-foreground">{subtitle}</p>}
         </div>
-        <span className="font-mono text-xs text-muted-foreground">Total: {total}</span>
+        <span className="text-xs text-muted-foreground">Total: {total}</span>
       </div>
 
       <div className="space-y-2.5">
@@ -71,8 +71,8 @@ export function BarDistributionChart({
           return (
             <div key={item.label} className="space-y-1">
               <div className="flex items-center justify-between gap-2 text-xs">
-                <span className="truncate font-mono text-foreground">{item.label}</span>
-                <span className="shrink-0 font-mono text-muted-foreground">
+                <span className="truncate text-foreground">{item.label}</span>
+                <span className="shrink-0 text-muted-foreground">
                   {item.value}
                   {item.sublabel ? ` (${item.sublabel})` : ""}
                 </span>
@@ -153,14 +153,14 @@ export function TrendTimelineChart({
           <h3 className="text-sm font-semibold text-foreground">{title}</h3>
           {subtitle && <p className="mt-0.5 text-xs text-muted-foreground">{subtitle}</p>}
         </div>
-        <div className="flex items-center gap-3 font-mono text-[11px] text-muted-foreground">
+        <div className="flex items-center gap-3 font-mono text-xs text-muted-foreground">
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-sm bg-cyan-400" />
+            <span className="h-2.5 w-2.5 rounded-sm bg-primary" />
             {primaryLabel}
           </span>
           {secondaryLabel && (
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-sm bg-amber-400" />
+              <span className="h-2.5 w-2.5 rounded-sm bg-warning" />
               {secondaryLabel}
             </span>
           )}
@@ -188,18 +188,18 @@ export function TrendTimelineChart({
               >
                 <div className="flex items-end gap-1">
                   <div
-                    className="w-3.5 rounded-t bg-cyan-400/90 transition-all sm:w-4"
+                    className="w-3.5 rounded-t bg-primary/8 transition-all sm:w-4"
                     style={{ height: `${pHeight}px` }}
                   />
                   {secondaryLabel && pt.secondary !== undefined && (
                     <div
-                      className="w-3.5 rounded-t bg-amber-400/90 transition-all sm:w-4"
+                      className="w-3.5 rounded-t bg-warning/8 transition-all sm:w-4"
                       style={{ height: `${sHeight}px` }}
                     />
                   )}
                 </div>
-                <span className="font-mono text-[10px] text-foreground">{pt.primary}</span>
-                <span className="max-w-full truncate font-mono text-[9px] text-muted-foreground">
+                <span className="text-xs text-foreground">{pt.primary}</span>
+                <span className="max-w-full truncate text-[9px] text-muted-foreground">
                   {pt.label}
                 </span>
               </div>

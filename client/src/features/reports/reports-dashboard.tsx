@@ -100,7 +100,7 @@ export function ReportsDashboard() {
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <div>
-        <Badge variant="cyan" className="font-mono text-[10px]">
+        <Badge variant="cyan" className="text-xs">
           PART 10 · REPORTS &amp; EXPORTS
         </Badge>
         <h1 className="mt-1 text-xl font-semibold text-foreground">
@@ -112,12 +112,12 @@ export function ReportsDashboard() {
         </p>
       </div>
 
-      <div className="rounded-lg border border-emerald-500/30 bg-emerald-950/15 px-4 py-3 text-xs text-emerald-100">
-        <div className="flex items-center gap-2 font-semibold text-emerald-300">
+      <div className="rounded-lg border border-success/30 bg-success/5 px-4 py-3 text-xs text-success">
+        <div className="flex items-center gap-2 font-semibold text-success">
           <ShieldCheck className="h-4 w-4" />
           Export Security &amp; Data Hygiene Guarantees
         </div>
-        <p className="mt-1 text-emerald-200/85">
+        <p className="mt-1 text-success">
           Reports enforce strict repository ownership, omit raw private source code and credential
           values, sanitize spreadsheets against formula injection (=, +, -, @), and cap tabular
           exports at 500 rows per file.
@@ -127,7 +127,7 @@ export function ReportsDashboard() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
-            <FileText className="h-4 w-4 text-cyan-400" />
+            <FileText className="h-4 w-4 text-primary" />
             Configure Report Export
           </CardTitle>
           <CardDescription className="text-xs">
@@ -137,7 +137,7 @@ export function ReportsDashboard() {
         <CardContent>
           <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
             <div className="space-y-1.5">
-              <label className="font-mono text-xs text-muted-foreground" htmlFor="report-type">
+              <label className="text-xs text-muted-foreground" htmlFor="report-type">
                 Report Type
               </label>
               <select
@@ -148,7 +148,7 @@ export function ReportsDashboard() {
                   setReportType(next);
                   if (next === "REFACTORING_RECOMMENDATIONS") setFormat("CSV");
                 }}
-                className="h-9 w-full rounded-md border border-border bg-background px-3 font-mono text-xs"
+                className="h-9 w-full rounded-md border border-border bg-background px-3 text-xs"
               >
                 {REPORT_TYPES.map((rt) => (
                   <option key={rt.value} value={rt.value}>
@@ -161,14 +161,14 @@ export function ReportsDashboard() {
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <label className="font-mono text-xs text-muted-foreground" htmlFor="report-repo">
+                <label className="text-xs text-muted-foreground" htmlFor="report-repo">
                   Repository Scope
                 </label>
                 <select
                   id="report-repo"
                   value={effectiveRepoId}
                   onChange={(e) => setSelectedRepoId(e.target.value)}
-                  className="h-9 w-full rounded-md border border-border bg-background px-3 font-mono text-xs"
+                  className="h-9 w-full rounded-md border border-border bg-background px-3 text-xs"
                 >
                   {!(effectiveFormat === "PDF" && selectedConfig.requiresRepoForPdf) && (
                     <option value="">All Owned Repositories</option>
@@ -182,7 +182,7 @@ export function ReportsDashboard() {
               </div>
 
               <div className="space-y-1.5">
-                <label className="font-mono text-xs text-muted-foreground" htmlFor="report-format">
+                <label className="text-xs text-muted-foreground" htmlFor="report-format">
                   Export Format
                 </label>
                 <div className="flex gap-2">
@@ -211,7 +211,7 @@ export function ReportsDashboard() {
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <label className="font-mono text-xs text-muted-foreground" htmlFor="report-from">
+                <label className="text-xs text-muted-foreground" htmlFor="report-from">
                   Optional From Date
                 </label>
                 <Input
@@ -219,11 +219,11 @@ export function ReportsDashboard() {
                   type="date"
                   value={fromDate}
                   onChange={(e) => setFromDate(e.target.value)}
-                  className="h-9 font-mono text-xs"
+                  className="h-9 text-xs"
                 />
               </div>
               <div className="space-y-1.5">
-                <label className="font-mono text-xs text-muted-foreground" htmlFor="report-to">
+                <label className="text-xs text-muted-foreground" htmlFor="report-to">
                   Optional To Date
                 </label>
                 <Input
@@ -231,18 +231,18 @@ export function ReportsDashboard() {
                   type="date"
                   value={toDate}
                   onChange={(e) => setToDate(e.target.value)}
-                  className="h-9 font-mono text-xs"
+                  className="h-9 text-xs"
                 />
               </div>
             </div>
 
             {dateInvalid && (
-              <p className="text-xs text-red-400">
+              <p className="text-xs text-danger">
                 From Date must be earlier than or equal to To Date.
               </p>
             )}
             {missingRequiredRepo && (
-              <p className="text-xs text-amber-300">
+              <p className="text-xs text-warning">
                 Select or import a repository before generating a single-repository PDF report.
               </p>
             )}
@@ -274,10 +274,10 @@ export function ReportsDashboard() {
           )}
 
           {lastDownloadedFilename && (
-            <div className="mt-4 flex items-center gap-2 rounded-md border border-emerald-500/40 bg-emerald-950/20 px-3 py-2 text-xs text-emerald-200">
-              <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+            <div className="mt-4 flex items-center gap-2 rounded-md border border-success/30 bg-success/5 px-3 py-2 text-xs text-success">
+              <CheckCircle2 className="h-4 w-4 text-success" />
               <span>
-                Downloaded <span className="font-mono font-semibold">{lastDownloadedFilename}</span>
+                Downloaded <span className="font-semibold">{lastDownloadedFilename}</span>
               </span>
             </div>
           )}

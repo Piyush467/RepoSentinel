@@ -100,7 +100,7 @@ export function ChangeImpactPanel({
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
-            <GitBranch className="h-4 w-4 text-cyan-400" />
+            <GitBranch className="h-4 w-4 text-primary" />
             Change Impact Analysis
           </CardTitle>
           <CardDescription>
@@ -112,7 +112,7 @@ export function ChangeImpactPanel({
         <CardContent>
           <form onSubmit={handleAnalyze} className="grid grid-cols-1 gap-3 md:grid-cols-3">
             <div className="space-y-1">
-              <label className="font-mono text-xs text-muted-foreground" htmlFor="impact-file">
+              <label className="text-xs text-muted-foreground" htmlFor="impact-file">
                 Target File
               </label>
               <select
@@ -122,7 +122,7 @@ export function ChangeImpactPanel({
                   setSelectedFileId(e.target.value);
                   setSelectedSymbolId("");
                 }}
-                className="h-9 w-full rounded-md border border-border bg-background px-3 font-mono text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-cyan-500"
+                className="h-9 w-full rounded-md border border-border bg-background px-3 font-mono text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary/40"
               >
                 <option value="">Select a file...</option>
                 {files.map((file) => (
@@ -142,7 +142,7 @@ export function ChangeImpactPanel({
                 value={selectedSymbolId}
                 onChange={(e) => setSelectedSymbolId(e.target.value)}
                 disabled={!effectiveFileId || symbols.length === 0}
-                className="h-9 w-full rounded-md border border-border bg-background px-3 font-mono text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-cyan-500 disabled:opacity-60"
+                className="h-9 w-full rounded-md border border-border bg-background px-3 font-mono text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary/40 disabled:opacity-60"
               >
                 <option value="">Entire file</option>
                 {symbols.map((sym) => (
@@ -187,7 +187,7 @@ export function ChangeImpactPanel({
         />
       ) : (
         <>
-          <Card className="border-cyan-500/30 bg-card/70">
+          <Card className="border-primary/30 bg-card/70">
             <CardHeader className="pb-3">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
@@ -203,13 +203,11 @@ export function ChangeImpactPanel({
                 </div>
                 <div className="flex items-center gap-3">
                   <div className="text-right">
-                    <div className="font-mono text-2xl font-bold text-foreground">
+                    <div className="text-2xl font-bold text-foreground">
                       {impactQuery.data.impactRisk.score}
                       <span className="text-xs font-normal text-muted-foreground">/100</span>
                     </div>
-                    <div className="font-mono text-[10px] text-muted-foreground">
-                      ESTIMATED RISK
-                    </div>
+                    <div className="text-xs text-muted-foreground">ESTIMATED RISK</div>
                   </div>
                   <ImpactRiskBadge level={impactQuery.data.impactRisk.level} />
                 </div>
@@ -229,11 +227,9 @@ export function ChangeImpactPanel({
                   >
                     <div className="flex items-center justify-between">
                       <span className="font-medium text-foreground">{item.factor}</span>
-                      <span className="font-mono font-semibold text-cyan-400">
-                        +{item.points} pts
-                      </span>
+                      <span className="font-semibold text-primary">+{item.points} pts</span>
                     </div>
-                    <p className="mt-1 text-[11px] text-muted-foreground">{item.description}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">{item.description}</p>
                   </div>
                 ))}
               </div>
@@ -244,7 +240,7 @@ export function ChangeImpactPanel({
             <Card>
               <CardHeader className="pb-2">
                 <CardTitle className="flex items-center gap-2 text-sm">
-                  <Layers className="h-4 w-4 text-cyan-400" />
+                  <Layers className="h-4 w-4 text-primary" />
                   Direct Dependents ({impactQuery.data.directDependents.length})
                 </CardTitle>
               </CardHeader>
@@ -270,7 +266,7 @@ export function ChangeImpactPanel({
             <Card>
               <CardHeader className="pb-2">
                 <CardTitle className="flex items-center gap-2 text-sm">
-                  <RefreshCw className="h-4 w-4 text-amber-400" />
+                  <RefreshCw className="h-4 w-4 text-warning" />
                   Transitive Dependents ({impactQuery.data.transitiveDependents.length})
                 </CardTitle>
               </CardHeader>
@@ -284,7 +280,7 @@ export function ChangeImpactPanel({
                       className="flex items-center justify-between rounded border border-border/70 px-2.5 py-1.5 font-mono"
                     >
                       <span className="truncate">{node.relativePath}</span>
-                      <span className="text-[11px] text-muted-foreground">depth {node.depth}</span>
+                      <span className="text-xs text-muted-foreground">depth {node.depth}</span>
                     </div>
                   ))
                 )}
@@ -294,7 +290,7 @@ export function ChangeImpactPanel({
             <Card>
               <CardHeader className="pb-2">
                 <CardTitle className="flex items-center gap-2 text-sm">
-                  <ShieldAlert className="h-4 w-4 text-red-400" />
+                  <ShieldAlert className="h-4 w-4 text-danger" />
                   Security Findings in Affected Files (
                   {impactQuery.data.affectedSecurityFindings.length})
                 </CardTitle>
@@ -319,7 +315,7 @@ export function ChangeImpactPanel({
                           {finding.severity}
                         </Badge>
                       </div>
-                      <p className="mt-1 font-mono text-[11px] text-muted-foreground">
+                      <p className="mt-1 font-mono text-xs text-muted-foreground">
                         {finding.relativePath}:L{finding.startLine} · {finding.status}
                       </p>
                     </div>
@@ -331,13 +327,13 @@ export function ChangeImpactPanel({
             <Card>
               <CardHeader className="pb-2">
                 <CardTitle className="flex items-center gap-2 text-sm">
-                  <FlaskConical className="h-4 w-4 text-emerald-400" />
+                  <FlaskConical className="h-4 w-4 text-success" />
                   Relevant Tests & Dependency Cycles
                 </CardTitle>
               </CardHeader>
               <CardContent className="max-h-64 space-y-3 overflow-auto text-xs">
                 <div>
-                  <div className="mb-1 font-mono text-[11px] text-muted-foreground">
+                  <div className="mb-1 font-mono text-xs text-muted-foreground">
                     Evidence-Identified Test Files ({impactQuery.data.relevantTestFiles.length})
                   </div>
                   {impactQuery.data.relevantTestFiles.length === 0 ? (
@@ -352,7 +348,7 @@ export function ChangeImpactPanel({
                           className="flex items-center justify-between rounded border border-border/70 px-2.5 py-1 font-mono"
                         >
                           <span className="truncate">{tf.relativePath}</span>
-                          <Badge variant="secondary" className="text-[10px]">
+                          <Badge variant="secondary" className="text-xs">
                             {tf.matchBasis === "IMPORT_GRAPH" ? "IMPORT GRAPH" : "FILENAME"}
                           </Badge>
                         </div>
@@ -362,7 +358,7 @@ export function ChangeImpactPanel({
                 </div>
 
                 <div>
-                  <div className="mb-1 font-mono text-[11px] text-muted-foreground">
+                  <div className="mb-1 text-xs text-muted-foreground">
                     Cycles Involving Target ({impactQuery.data.cyclesInvolvingTarget.length})
                   </div>
                   {impactQuery.data.cyclesInvolvingTarget.length === 0 ? (
@@ -374,7 +370,7 @@ export function ChangeImpactPanel({
                       {impactQuery.data.cyclesInvolvingTarget.map((cycle) => (
                         <div
                           key={cycle.id}
-                          className="rounded border border-amber-500/30 bg-amber-950/15 p-2 font-mono text-[11px] text-amber-200"
+                          className="rounded border border-warning/30 bg-warning/5 p-2 text-xs text-warning"
                         >
                           <div className="flex items-center gap-1 font-semibold">
                             <AlertTriangle className="h-3 w-3" />

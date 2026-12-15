@@ -288,7 +288,7 @@ export function RepositoryPullRequestsView({ repositoryId }: { repositoryId: str
             Back to {repo.name}
           </Link>
           <h2 className="flex items-center gap-2 text-lg font-semibold tracking-tight text-foreground">
-            <GitPullRequest className="h-5 w-5 text-cyan-400" />
+            <GitPullRequest className="h-5 w-5 text-primary" />
             <span>GitHub Integration & Pull Request Reviews</span>
           </h2>
           <p className="font-mono text-xs text-muted-foreground">
@@ -324,7 +324,7 @@ export function RepositoryPullRequestsView({ repositoryId }: { repositoryId: str
                 onClick={() => void handleDisconnectLink()}
                 disabled={disconnectLinkMutation.isPending}
               >
-                <Link2Off className="h-3.5 w-3.5 text-red-400" />
+                <Link2Off className="h-3.5 w-3.5 text-danger" />
                 Unlink GitHub
               </Button>
             </>
@@ -333,14 +333,14 @@ export function RepositoryPullRequestsView({ repositoryId }: { repositoryId: str
       </div>
 
       {bannerError && (
-        <div className="flex items-start gap-2 rounded-md border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-200">
+        <div className="flex items-start gap-2 rounded-md border border-danger/30 bg-danger/8 px-3 py-2 text-xs text-danger">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{bannerError}</span>
         </div>
       )}
 
       {bannerNotice && (
-        <div className="flex items-start gap-2 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-200">
+        <div className="flex items-start gap-2 rounded-md border border-success/30 bg-success/8 px-3 py-2 text-xs text-success">
           <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{bannerNotice}</span>
         </div>
@@ -357,7 +357,7 @@ export function RepositoryPullRequestsView({ repositoryId }: { repositoryId: str
           </CardHeader>
           <CardContent className="space-y-4">
             {!isConnectedAccount && (
-              <div className="rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-100">
+              <div className="rounded-md border border-warning/30 bg-warning/8 px-3 py-2 text-xs text-warning">
                 Connect your GitHub account on the{" "}
                 <Link href="/settings" className="underline">
                   Settings page
@@ -373,7 +373,7 @@ export function RepositoryPullRequestsView({ repositoryId }: { repositoryId: str
                     Accessible GitHub Repositories
                   </label>
                   <select
-                    className="w-full rounded-md border border-border bg-[#070b12] px-3 py-2 text-xs text-foreground"
+                    className="w-full rounded-md border border-border bg-subtle px-3 py-2 text-xs text-foreground"
                     value={selectedAccessibleFullName}
                     onChange={(e) => setSelectedAccessibleFullName(e.target.value)}
                   >
@@ -425,7 +425,7 @@ export function RepositoryPullRequestsView({ repositoryId }: { repositoryId: str
                     href={link.htmlUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1 font-mono text-xs text-cyan-300 hover:underline"
+                    className="inline-flex items-center gap-1 font-mono text-xs text-primary hover:underline"
                   >
                     {link.fullName}
                     <ExternalLink className="h-3 w-3" />
@@ -445,7 +445,7 @@ export function RepositoryPullRequestsView({ repositoryId }: { repositoryId: str
                 {link.branches.length > 0 && (
                   <div className="flex flex-wrap gap-1.5 pt-1">
                     {link.branches.slice(0, 8).map((b) => (
-                      <Badge key={b.name} variant="secondary" className="font-mono text-[10px]">
+                      <Badge key={b.name} variant="secondary" className="font-mono text-xs">
                         {b.name} ({b.sha.slice(0, 7)})
                       </Badge>
                     ))}
@@ -513,9 +513,9 @@ export function RepositoryPullRequestsView({ repositoryId }: { repositoryId: str
                 </div>
 
                 <div className="flex flex-wrap items-center gap-3">
-                  <span className="font-mono text-[11px] text-muted-foreground">Events:</span>
+                  <span className="text-xs text-muted-foreground">Events:</span>
                   {PR_EVENTS.map((ev) => (
-                    <label key={ev} className="flex items-center gap-1 font-mono text-[11px]">
+                    <label key={ev} className="flex items-center gap-1 text-xs">
                       <input
                         type="checkbox"
                         checked={reviewEvents.includes(ev)}
@@ -564,7 +564,7 @@ export function RepositoryPullRequestsView({ repositoryId }: { repositoryId: str
                         size="sm"
                         variant={prStateFilter === st ? "default" : "ghost"}
                         onClick={() => setPrStateFilter(st)}
-                        className="h-7 px-2 text-[11px] uppercase"
+                        className="h-7 px-2 text-xs"
                       >
                         {st}
                       </Button>
@@ -589,14 +589,12 @@ export function RepositoryPullRequestsView({ repositoryId }: { repositoryId: str
                       }}
                       className={`w-full rounded-md border px-3 py-2 text-left transition-colors ${
                         effectiveSelectedPrNumber === pr.prNumber
-                          ? "border-cyan-500/60 bg-cyan-500/10"
-                          : "border-border bg-[#070b12] hover:border-border/80"
+                          ? "border-primary/30 bg-primary/8"
+                          : "border-border bg-subtle hover:border-border/80"
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-mono text-xs font-semibold text-cyan-300">
-                          #{pr.prNumber}
-                        </span>
+                        <span className="text-xs font-semibold text-primary">#{pr.prNumber}</span>
                         <Badge variant={pr.state === "OPEN" ? "default" : "secondary"}>
                           {pr.state}
                         </Badge>
@@ -604,12 +602,12 @@ export function RepositoryPullRequestsView({ repositoryId }: { repositoryId: str
                       <div className="mt-1 line-clamp-2 text-xs font-medium text-foreground">
                         {pr.title}
                       </div>
-                      <div className="mt-1 flex flex-wrap items-center justify-between gap-1 font-mono text-[10px] text-muted-foreground">
+                      <div className="mt-1 flex flex-wrap items-center justify-between gap-1 font-mono text-xs text-muted-foreground">
                         <span>
                           {pr.headBranch} → {pr.baseBranch}
                         </span>
                         {pr.latestAnalysis && (
-                          <Badge variant="secondary" className="text-[10px]">
+                          <Badge variant="secondary" className="text-xs">
                             {pr.latestAnalysis.status}
                           </Badge>
                         )}
@@ -635,7 +633,7 @@ export function RepositoryPullRequestsView({ repositoryId }: { repositoryId: str
                         #{prDetailQuery.data.pullRequest.prNumber}:{" "}
                         {prDetailQuery.data.pullRequest.title}
                       </CardTitle>
-                      <CardDescription className="font-mono text-[11px]">
+                      <CardDescription className="font-mono text-xs">
                         @{prDetailQuery.data.pullRequest.authorLogin} · HEAD{" "}
                         {prDetailQuery.data.pullRequest.headSha.slice(0, 7)} ·{" "}
                         {prDetailQuery.data.files.length} changed files
@@ -667,7 +665,7 @@ export function RepositoryPullRequestsView({ repositoryId }: { repositoryId: str
                               )
                             }
                           >
-                            <XCircle className="h-3.5 w-3.5 text-red-400" />
+                            <XCircle className="h-3.5 w-3.5 text-danger" />
                             Cancel
                           </Button>
                         )}
@@ -713,20 +711,18 @@ export function RepositoryPullRequestsView({ repositoryId }: { repositoryId: str
                         {prDetailQuery.data.files.map((file) => (
                           <div
                             key={file.id}
-                            className="space-y-2 rounded-md border border-border bg-[#070b12] p-3"
+                            className="space-y-2 rounded-md border border-border bg-subtle p-3"
                           >
                             <div className="flex flex-wrap items-center justify-between gap-2">
-                              <span className="font-mono text-xs text-foreground">
-                                {file.filename}
-                              </span>
-                              <div className="flex items-center gap-2 font-mono text-[10px]">
+                              <span className="text-xs text-foreground">{file.filename}</span>
+                              <div className="flex items-center gap-2 text-xs">
                                 <Badge variant="secondary">{file.status}</Badge>
-                                <span className="text-emerald-400">+{file.additions}</span>
-                                <span className="text-red-400">-{file.deletions}</span>
+                                <span className="text-success">+{file.additions}</span>
+                                <span className="text-danger">-{file.deletions}</span>
                               </div>
                             </div>
                             {file.patchText && (
-                              <pre className="max-h-60 overflow-auto rounded border border-border/70 bg-black/40 p-2 font-mono text-[11px] text-slate-300">
+                              <pre className="max-h-60 overflow-auto rounded border border-border/70 bg-subtle p-2 font-mono text-xs text-foreground">
                                 {file.patchText}
                               </pre>
                             )}
@@ -735,11 +731,11 @@ export function RepositoryPullRequestsView({ repositoryId }: { repositoryId: str
                       </div>
                     ) : latestAnalysis ? (
                       <div className="space-y-4">
-                        <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-[#070b12] px-3 py-2 text-xs">
+                        <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-subtle px-3 py-2 text-xs">
                           <div className="flex flex-wrap items-center gap-2">
                             <Badge>{latestAnalysis.status}</Badge>
                             <Badge variant="cyan">{latestAnalysis.publishStatus}</Badge>
-                            <span className="font-mono text-[11px] text-muted-foreground">
+                            <span className="font-mono text-xs text-muted-foreground">
                               Revision {latestAnalysis.headSha.slice(0, 7)} ·{" "}
                               {latestAnalysis.mappedFindingsCount} mapped ·{" "}
                               {latestAnalysis.rejectedFindingsCount} unmapped excluded
@@ -747,7 +743,7 @@ export function RepositoryPullRequestsView({ repositoryId }: { repositoryId: str
                           </div>
                           {(latestAnalysis.status === "QUEUED" ||
                             latestAnalysis.status === "RUNNING") && (
-                            <span className="inline-flex items-center gap-1 font-mono text-[11px] text-cyan-300">
+                            <span className="inline-flex items-center gap-1 font-mono text-xs text-primary">
                               <Loader2 className="h-3 w-3 animate-spin" />
                               Running Part 9 AI Review...
                             </span>
@@ -755,7 +751,7 @@ export function RepositoryPullRequestsView({ repositoryId }: { repositoryId: str
                         </div>
 
                         {latestAnalysis.errorMessage && (
-                          <div className="rounded-md border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-200">
+                          <div className="rounded-md border border-danger/30 bg-danger/8 px-3 py-2 text-xs text-danger">
                             {latestAnalysis.errorMessage}
                           </div>
                         )}
@@ -767,7 +763,7 @@ export function RepositoryPullRequestsView({ repositoryId }: { repositoryId: str
                               return (
                                 <div
                                   key={comment.findingId}
-                                  className="space-y-1.5 rounded-md border border-border bg-[#070b12] p-3 text-xs"
+                                  className="space-y-1.5 rounded-md border border-border bg-subtle p-3 text-xs"
                                 >
                                   <div className="flex flex-wrap items-center justify-between gap-2">
                                     <label className="flex items-center gap-2 font-medium text-foreground">
@@ -793,14 +789,14 @@ export function RepositoryPullRequestsView({ repositoryId }: { repositoryId: str
                                       <Badge variant={severityBadgeVariant(comment.severity)}>
                                         {comment.severity}
                                       </Badge>
-                                      <Badge variant="secondary" className="font-mono text-[10px]">
+                                      <Badge variant="secondary" className="font-mono text-xs">
                                         {comment.path}:L{comment.line}
                                       </Badge>
                                     </div>
                                   </div>
                                   <p className="text-muted-foreground">{comment.explanation}</p>
-                                  <div className="rounded border border-border/60 bg-black/30 px-2.5 py-1.5 text-[11px] text-slate-200">
-                                    <span className="font-semibold text-cyan-300">
+                                  <div className="rounded border border-border/60 bg-subtle px-2.5 py-1.5 text-xs text-foreground">
+                                    <span className="font-semibold text-primary">
                                       Recommended Fix:{" "}
                                     </span>
                                     {comment.recommendedFix}
@@ -812,7 +808,7 @@ export function RepositoryPullRequestsView({ repositoryId }: { repositoryId: str
                         )}
 
                         {latestAnalysis.rejectedFindings.length > 0 && (
-                          <div className="rounded-md border border-border bg-[#070b12] px-3 py-2 text-[11px] text-muted-foreground">
+                          <div className="rounded-md border border-border bg-subtle px-3 py-2 text-xs text-muted-foreground">
                             <span className="font-semibold text-foreground">
                               Unmapped Findings Guard ({latestAnalysis.rejectedFindings.length}):
                             </span>{" "}
@@ -822,7 +818,7 @@ export function RepositoryPullRequestsView({ repositoryId }: { repositoryId: str
                         )}
 
                         {latestAnalysis.status === "COMPLETED" && (
-                          <div className="space-y-3 rounded-md border border-border bg-[#070b12] p-3">
+                          <div className="space-y-3 rounded-md border border-border bg-subtle p-3">
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <div className="text-xs font-semibold text-foreground">
                                 GitHub Review Dry-Run Preview & Explicit Publish
@@ -847,11 +843,11 @@ export function RepositoryPullRequestsView({ repositoryId }: { repositoryId: str
                             {latestAnalysis.publishPreview && (
                               <div className="space-y-2 text-xs">
                                 {latestAnalysis.publishPreview.stale && (
-                                  <div className="rounded border border-red-500/30 bg-red-500/10 px-2.5 py-1.5 text-red-200">
+                                  <div className="rounded border border-danger/30 bg-danger/8 px-2.5 py-1.5 text-danger">
                                     {latestAnalysis.publishPreview.staleReason}
                                   </div>
                                 )}
-                                <pre className="whitespace-pre-wrap rounded border border-border/60 bg-black/30 p-2 font-mono text-[11px] text-slate-300">
+                                <pre className="whitespace-pre-wrap rounded border border-border/60 bg-subtle p-2 font-mono text-xs text-foreground">
                                   {latestAnalysis.publishPreview.summaryMarkdown}
                                 </pre>
                               </div>

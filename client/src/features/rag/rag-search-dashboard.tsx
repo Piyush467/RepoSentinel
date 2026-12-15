@@ -90,7 +90,7 @@ function HighlightedSnippet({ snippet, query }: { snippet: string; query: string
         return isMatch ? (
           <mark
             key={idx}
-            className="rounded bg-emerald-500/25 px-0.5 text-emerald-200 underline decoration-emerald-400/50"
+            className="rounded bg-success/8 px-0.5 text-success underline decoration-success/50"
           >
             {part}
           </mark>
@@ -217,9 +217,7 @@ export function RagSearchDashboard() {
         <CardContent className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
             <div>
-              <div className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
-                Target Repository
-              </div>
+              <div className="text-xs text-muted-foreground">Target Repository</div>
               <select
                 aria-label="Select repository for RAG indexing and search"
                 value={selectedRepoId}
@@ -228,7 +226,7 @@ export function RagSearchDashboard() {
                   setChunkPage(1);
                   searchMutation.reset();
                 }}
-                className="mt-1 h-9 min-w-[240px] rounded-md border border-input bg-[#070b12] px-3 text-xs font-medium text-foreground"
+                className="mt-1 h-9 min-w-[240px] rounded-md border border-input bg-subtle px-3 text-xs font-medium text-foreground"
               >
                 {completedRepos.map((repo) => (
                   <option key={repo.id} value={repo.id}>
@@ -239,13 +237,11 @@ export function RagSearchDashboard() {
             </div>
 
             <div className="sm:pl-2">
-              <div className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
-                Index Status
-              </div>
+              <div className="text-xs text-muted-foreground">Index Status</div>
               <div className="mt-1.5 flex items-center gap-2">
                 <IndexingStatusBadge status={latestRun?.status} />
                 {latestRun && (
-                  <span className="font-mono text-[11px] text-muted-foreground">
+                  <span className="text-xs text-muted-foreground">
                     {latestRun.progress}% · {latestRun.currentStage ?? "Idle"}
                   </span>
                 )}
@@ -254,7 +250,7 @@ export function RagSearchDashboard() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="cyan" className="font-mono text-[10px]">
+            <Badge variant="cyan" className="text-xs">
               Part 6–8 · RAG Search &amp; Agentic Assistant
             </Badge>
             {selectedRepoId && (
@@ -296,7 +292,7 @@ export function RagSearchDashboard() {
       </Card>
 
       {actionError && (
-        <div className="flex items-start gap-2 rounded-md border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-200">
+        <div className="flex items-start gap-2 rounded-md border border-danger/30 bg-danger/8 p-3 text-xs text-danger">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{actionError}</span>
         </div>
@@ -307,14 +303,14 @@ export function RagSearchDashboard() {
         <Card>
           <CardHeader className="pb-2">
             <CardDescription className="flex items-center gap-1.5 text-xs">
-              <Cpu className="h-3.5 w-3.5 text-cyan-400" />
+              <Cpu className="h-3.5 w-3.5 text-primary" />
               Local Embedding Model
             </CardDescription>
-            <CardTitle className="truncate font-mono text-sm">
+            <CardTitle className="truncate text-sm">
               {health?.embeddingModel ?? "Xenova/all-MiniLM-L6-v2"}
             </CardTitle>
           </CardHeader>
-          <CardContent className="font-mono text-[11px] text-muted-foreground">
+          <CardContent className="text-xs text-muted-foreground">
             {health?.embeddingDimensions ?? 384}-d CPU ·{" "}
             {health?.embeddingModelReady ? "Loaded" : "Lazy / On-demand"}
           </CardContent>
@@ -323,14 +319,14 @@ export function RagSearchDashboard() {
         <Card>
           <CardHeader className="pb-2">
             <CardDescription className="flex items-center gap-1.5 text-xs">
-              <Database className="h-3.5 w-3.5 text-emerald-400" />
+              <Database className="h-3.5 w-3.5 text-success" />
               Qdrant Vector Store
             </CardDescription>
-            <CardTitle className="font-mono text-sm">
+            <CardTitle className="text-sm">
               {health?.qdrantReachable ? "Connected" : "Unavailable"}
             </CardTitle>
           </CardHeader>
-          <CardContent className="truncate font-mono text-[11px] text-muted-foreground">
+          <CardContent className="truncate text-xs text-muted-foreground">
             {health?.qdrantCollectionExists
               ? `${health.collectionName} (${health.qdrantVectorDimensions ?? 384}-d)`
               : "Collection created on first index"}
@@ -340,14 +336,12 @@ export function RagSearchDashboard() {
         <Card>
           <CardHeader className="pb-2">
             <CardDescription className="flex items-center gap-1.5 text-xs">
-              <Boxes className="h-3.5 w-3.5 text-amber-400" />
+              <Boxes className="h-3.5 w-3.5 text-warning" />
               Indexed Code Chunks
             </CardDescription>
-            <CardTitle className="font-mono text-2xl">
-              {embeddingIndex?.indexedChunkCount ?? 0}
-            </CardTitle>
+            <CardTitle className="text-2xl">{embeddingIndex?.indexedChunkCount ?? 0}</CardTitle>
           </CardHeader>
-          <CardContent className="font-mono text-[11px] text-muted-foreground">
+          <CardContent className="text-xs text-muted-foreground">
             {latestRun
               ? `${latestRun.embeddedChunks} embedded · ${latestRun.skippedUnchangedChunks} skipped`
               : "Run indexing to chunk AST"}
@@ -357,13 +351,13 @@ export function RagSearchDashboard() {
         <Card>
           <CardHeader className="pb-2">
             <CardDescription className="text-xs">Last Incremental Run</CardDescription>
-            <CardTitle className="font-mono text-sm">
+            <CardTitle className="text-sm">
               {embeddingIndex?.lastIndexedAt
                 ? formatRelativeDate(embeddingIndex.lastIndexedAt)
                 : "Never indexed"}
             </CardTitle>
           </CardHeader>
-          <CardContent className="font-mono text-[11px] text-muted-foreground">
+          <CardContent className="text-xs text-muted-foreground">
             {latestRun?.durationMs != null
               ? `Duration ${(latestRun.durationMs / 1000).toFixed(2)}s · Stale removed: ${latestRun.removedStaleChunks}`
               : "Secret files excluded automatically"}
@@ -377,15 +371,15 @@ export function RagSearchDashboard() {
           <Card>
             <CardContent className="space-y-2 p-4 text-xs">
               {isIndexing && (
-                <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
                   <div
-                    className="h-full bg-emerald-400 transition-all duration-300"
+                    className="h-full bg-primary transition-all duration-300"
                     style={{ width: `${latestRun.progress}%` }}
                   />
                 </div>
               )}
               {latestRun.errorMessage && (
-                <div className="rounded border border-red-500/30 bg-red-500/10 p-2.5 font-mono text-[11px] text-red-200">
+                <div className="rounded border border-danger/30 bg-danger/8 p-2.5 text-xs text-danger">
                   {latestRun.errorMessage}
                 </div>
               )}
@@ -448,7 +442,7 @@ export function RagSearchDashboard() {
                     aria-label="Max search results"
                     value={topK}
                     onChange={(e) => setTopK(Number(e.target.value))}
-                    className="h-10 rounded-md border border-input bg-[#070b12] px-3 text-xs text-foreground"
+                    className="h-10 rounded-md border border-input bg-subtle px-3 text-xs text-foreground"
                   >
                     <option value={5}>Top 5</option>
                     <option value={10}>Top 10</option>
@@ -463,7 +457,7 @@ export function RagSearchDashboard() {
           </Card>
 
           {searchResponse && !searchResponse.semanticAvailable && (
-            <div className="rounded-md border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-200">
+            <div className="rounded-md border border-warning/30 bg-warning/8 p-3 text-xs text-warning">
               <span className="font-semibold">Semantic search unavailable:</span>{" "}
               {searchResponse.semanticError ?? "Local embedding model or Qdrant unavailable."}{" "}
               Showing verified lexical matches only.
@@ -493,24 +487,19 @@ export function RagSearchDashboard() {
                 <Card key={hit.chunkId}>
                   <CardHeader className="pb-2">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-xs text-muted-foreground">#{idx + 1}</span>
+                      <span className="text-xs text-muted-foreground">#{idx + 1}</span>
                       <RetrievalMethodBadge method={hit.retrievalMethod} />
-                      <Badge variant="secondary" className="font-mono text-[10px]">
+                      <Badge variant="secondary" className="text-xs">
                         {hit.language} · {hit.chunkType}
                       </Badge>
-                      <span className="font-mono text-[11px] text-emerald-300">
+                      <span className="text-xs text-success">
                         RRF: {hit.combinedScore.toFixed(4)}
                         {hit.semanticScore !== null
                           ? ` · Sem: ${hit.semanticScore.toFixed(3)}`
                           : ""}
                         {hit.lexicalScore !== null ? ` · Lex: ${hit.lexicalScore.toFixed(3)}` : ""}
                       </span>
-                      <Button
-                        asChild
-                        size="sm"
-                        variant="outline"
-                        className="ml-auto h-7 text-[11px]"
-                      >
+                      <Button asChild size="sm" variant="outline" className="ml-auto h-7 text-xs">
                         <Link
                           href={`/code-intelligence?repoId=${encodeURIComponent(selectedRepoId)}&fileId=${encodeURIComponent(hit.fileId)}&tab=file`}
                         >
@@ -519,18 +508,18 @@ export function RagSearchDashboard() {
                         </Link>
                       </Button>
                     </div>
-                    <div className="mt-1.5 flex flex-wrap items-center gap-2 font-mono text-xs text-cyan-300">
+                    <div className="mt-1.5 flex flex-wrap items-center gap-2 font-mono text-xs text-primary">
                       <FileCode2 className="h-3.5 w-3.5 shrink-0" />
                       <span>
                         {hit.relativePath}:{hit.startLine}-{hit.endLine}
                       </span>
                       {hit.qualifiedName && (
-                        <span className="text-slate-300">· {hit.qualifiedName}</span>
+                        <span className="text-foreground">· {hit.qualifiedName}</span>
                       )}
                     </div>
                   </CardHeader>
                   <CardContent>
-                    <pre className="max-h-64 overflow-auto rounded-md border border-border bg-[#060a11] p-3 font-mono text-[11px] leading-relaxed text-slate-200">
+                    <pre className="max-h-64 overflow-auto rounded-md border border-border bg-subtle p-3 font-mono text-xs leading-relaxed text-foreground">
                       <HighlightedSnippet
                         snippet={hit.snippet}
                         query={searchResponse?.query ?? ""}
@@ -576,30 +565,28 @@ export function RagSearchDashboard() {
                   {(chunksQuery.data?.items ?? []).map((chunk) => (
                     <div
                       key={chunk.id}
-                      className="flex flex-col gap-1.5 rounded-md border border-border bg-[#070b12] p-3 text-xs sm:flex-row sm:items-center sm:justify-between"
+                      className="flex flex-col gap-1.5 rounded-md border border-border bg-subtle p-3 text-xs sm:flex-row sm:items-center sm:justify-between"
                     >
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <Badge variant="secondary" className="font-mono text-[10px]">
+                          <Badge variant="secondary" className="text-xs">
                             {chunk.chunkType}
                           </Badge>
                           <Badge
                             variant={chunk.indexingStatus === "INDEXED" ? "default" : "destructive"}
-                            className="font-mono text-[10px]"
+                            className="text-xs"
                           >
                             {chunk.indexingStatus}
                           </Badge>
-                          <span className="truncate font-mono text-cyan-300">
+                          <span className="truncate font-mono text-primary">
                             {chunk.relativePath}:{chunk.startLine}-{chunk.endLine}
                           </span>
                         </div>
                         {chunk.qualifiedName && (
-                          <div className="mt-1 font-mono text-[11px] text-slate-300">
-                            {chunk.qualifiedName}
-                          </div>
+                          <div className="mt-1 text-xs text-foreground">{chunk.qualifiedName}</div>
                         )}
                       </div>
-                      <div className="shrink-0 font-mono text-[11px] text-muted-foreground">
+                      <div className="shrink-0 text-xs text-muted-foreground">
                         ~{chunk.tokenEstimate} tok · #{chunk.contentHash.slice(0, 8)}
                       </div>
                     </div>
@@ -608,7 +595,7 @@ export function RagSearchDashboard() {
 
                 {chunksQuery.data && chunksQuery.data.pagination.totalPages > 1 && (
                   <div className="flex items-center justify-between border-t border-border pt-3 text-xs">
-                    <span className="font-mono text-muted-foreground">
+                    <span className="text-muted-foreground">
                       Page {chunksQuery.data.pagination.page} of{" "}
                       {chunksQuery.data.pagination.totalPages} (
                       {chunksQuery.data.pagination.totalItems} chunks)

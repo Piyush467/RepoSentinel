@@ -54,14 +54,14 @@ function CitationChip({
   return (
     <Link
       href={href}
-      className="inline-flex items-center gap-1.5 rounded border border-cyan-500/30 bg-cyan-500/10 px-2 py-0.5 font-mono text-[11px] text-cyan-200 transition-colors hover:border-cyan-400/60 hover:bg-cyan-500/20"
+      className="inline-flex items-center gap-1.5 rounded border border-primary/30 bg-primary/8 px-2 py-0.5 font-mono text-xs text-primary transition-colors hover:border-primary/50 hover:bg-primary/8"
     >
-      <span className="font-semibold text-emerald-300">[{citation.evidenceId}]</span>
+      <span className="font-semibold text-success">[{citation.evidenceId}]</span>
       <FileCode2 className="h-3 w-3 shrink-0" />
       <span>
         {citation.relativePath}:{citation.startLine}-{citation.endLine}
       </span>
-      {citation.symbolName && <span className="text-slate-300">· {citation.symbolName}</span>}
+      {citation.symbolName && <span className="text-foreground">· {citation.symbolName}</span>}
     </Link>
   );
 }
@@ -203,15 +203,12 @@ export function RepositoryAssistantWorkspace({ repositoryId }: { repositoryId: s
               Back to Repository
             </Link>
             <div className="flex flex-wrap items-center gap-2">
-              <FolderGit2 className="h-4 w-4 text-emerald-400" />
+              <FolderGit2 className="h-4 w-4 text-success" />
               <h2 className="text-base font-semibold text-foreground">{repo.name}</h2>
-              <Badge variant="secondary" className="font-mono text-[10px]">
+              <Badge variant="secondary" className="font-mono text-xs">
                 {repo.fullName} · {repo.defaultBranch}
               </Badge>
-              <Badge
-                variant={indexedChunks > 0 ? "default" : "warning"}
-                className="font-mono text-[10px]"
-              >
+              <Badge variant={indexedChunks > 0 ? "default" : "warning"} className="text-xs">
                 {indexedChunks > 0 ? `${indexedChunks} indexed chunks` : "RAG index not built"}
               </Badge>
             </div>
@@ -221,7 +218,7 @@ export function RepositoryAssistantWorkspace({ repositoryId }: { repositoryId: s
             {indexedChunks === 0 && (
               <Button asChild variant="outline" size="sm">
                 <Link href={`/ai-assistant?repoId=${encodeURIComponent(repo.id)}`}>
-                  <Sparkles className="h-3.5 w-3.5 text-cyan-400" />
+                  <Sparkles className="h-3.5 w-3.5 text-primary" />
                   Build RAG Index
                 </Link>
               </Button>
@@ -278,8 +275,8 @@ export function RepositoryAssistantWorkspace({ repositoryId }: { repositoryId: s
                       key={conv.id}
                       className={`group flex items-start justify-between gap-2 rounded-md border p-2.5 text-xs transition-colors ${
                         isActive
-                          ? "border-emerald-500/40 bg-emerald-500/10 text-foreground"
-                          : "border-border bg-[#070b12] text-muted-foreground hover:border-slate-700 hover:text-foreground"
+                          ? "border-success/30 bg-success/8 text-foreground"
+                          : "border-border bg-subtle text-muted-foreground hover:border-border-strong hover:text-foreground"
                       }`}
                     >
                       <button
@@ -291,7 +288,7 @@ export function RepositoryAssistantWorkspace({ repositoryId }: { repositoryId: s
                         className="min-w-0 flex-1 text-left"
                       >
                         <div className="truncate font-medium text-foreground">{conv.title}</div>
-                        <div className="mt-1 flex items-center gap-2 font-mono text-[10px] text-muted-foreground">
+                        <div className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
                           <span>{conv.messageCount} msgs</span>
                           <span>·</span>
                           <span>{formatRelativeDate(conv.updatedAt)}</span>
@@ -302,7 +299,7 @@ export function RepositoryAssistantWorkspace({ repositoryId }: { repositoryId: s
                         aria-label={`Delete conversation ${conv.title}`}
                         onClick={() => void handleDeleteConversation(conv.id)}
                         disabled={deleteConversationMutation.isPending}
-                        className="rounded p-1 text-muted-foreground opacity-70 hover:bg-red-500/15 hover:text-red-300 group-hover:opacity-100"
+                        className="rounded p-1 text-muted-foreground opacity-70 hover:bg-danger/8 hover:text-danger group-hover:opacity-100"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -320,7 +317,7 @@ export function RepositoryAssistantWorkspace({ repositoryId }: { repositoryId: s
             <div className="flex items-center justify-between gap-2">
               <div>
                 <CardTitle className="flex items-center gap-2 text-sm">
-                  <Bot className="h-4 w-4 text-cyan-400" />
+                  <Bot className="h-4 w-4 text-primary" />
                   <span>Agentic RAG Repository Assistant</span>
                 </CardTitle>
                 <CardDescription className="text-xs">
@@ -328,7 +325,7 @@ export function RepositoryAssistantWorkspace({ repositoryId }: { repositoryId: s
                 </CardDescription>
               </div>
               {conversationDetailQuery.data?.lastQuestionCategory && (
-                <Badge variant="cyan" className="font-mono text-[10px]">
+                <Badge variant="cyan" className="text-xs">
                   {conversationDetailQuery.data.lastQuestionCategory}
                 </Badge>
               )}
@@ -360,7 +357,7 @@ export function RepositoryAssistantWorkspace({ repositoryId }: { repositoryId: s
                         type="button"
                         onClick={() => void submitQuestion(sample)}
                         disabled={sendMessage.isPending || repo.status !== "COMPLETED"}
-                        className="rounded-md border border-border bg-[#070b12] p-2.5 text-left text-xs text-slate-300 transition-colors hover:border-cyan-500/40 hover:bg-cyan-500/5 hover:text-foreground"
+                        className="rounded-md border border-border bg-subtle p-2.5 text-left text-xs text-foreground transition-colors hover:border-primary/50 hover:bg-primary/8 hover:text-foreground"
                       >
                         {sample}
                       </button>
@@ -378,30 +375,30 @@ export function RepositoryAssistantWorkspace({ repositoryId }: { repositoryId: s
                       }}
                       className={`rounded-lg border p-3.5 text-xs ${
                         isUser
-                          ? "ml-6 border-emerald-500/25 bg-emerald-500/5"
-                          : `mr-2 cursor-pointer border-border bg-[#070b12] ${
-                              activeCitedMessage?.id === msg.id ? "ring-1 ring-cyan-500/40" : ""
+                          ? "ml-6 border-success/30 bg-success/8"
+                          : `mr-2 cursor-pointer border-border bg-subtle ${
+                              activeCitedMessage?.id === msg.id ? "ring-1 ring-primary/40" : ""
                             }`
                       }`}
                     >
                       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex items-center gap-2 font-mono text-[11px]">
+                        <div className="flex items-center gap-2 text-xs">
                           {isUser ? (
                             <>
-                              <UserIcon className="h-3.5 w-3.5 text-emerald-400" />
-                              <span className="font-semibold text-emerald-300">You</span>
+                              <UserIcon className="h-3.5 w-3.5 text-success" />
+                              <span className="font-semibold text-success">You</span>
                             </>
                           ) : (
                             <>
-                              <Bot className="h-3.5 w-3.5 text-cyan-400" />
-                              <span className="font-semibold text-cyan-300">Assistant</span>
+                              <Bot className="h-3.5 w-3.5 text-primary" />
+                              <span className="font-semibold text-primary">Assistant</span>
                               {msg.abstained && (
-                                <Badge variant="warning" className="text-[10px]">
+                                <Badge variant="warning" className="text-xs">
                                   Insufficient Evidence · Abstained
                                 </Badge>
                               )}
                               {msg.questionCategory && (
-                                <Badge variant="secondary" className="text-[10px]">
+                                <Badge variant="secondary" className="text-xs">
                                   {msg.questionCategory}
                                 </Badge>
                               )}
@@ -409,7 +406,7 @@ export function RepositoryAssistantWorkspace({ repositoryId }: { repositoryId: s
                           )}
                         </div>
                         {!isUser && (
-                          <span className="font-mono text-[10px] text-muted-foreground">
+                          <span className="text-xs text-muted-foreground">
                             {msg.provider ? `${msg.provider}/${msg.model ?? ""}` : "deterministic"}
                             {msg.fallbackUsed ? " (fallback)" : ""}
                             {msg.durationMs !== null
@@ -421,7 +418,7 @@ export function RepositoryAssistantWorkspace({ repositoryId }: { repositoryId: s
                       </div>
 
                       {msg.abstained && (
-                        <div className="mb-2 flex items-start gap-2 rounded border border-amber-500/30 bg-amber-500/10 px-2.5 py-2 text-[11px] text-amber-200">
+                        <div className="mb-2 flex items-start gap-2 rounded border border-warning/30 bg-warning/8 px-2.5 py-2 text-xs text-warning">
                           <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                           <span>
                             The assistant abstained rather than fabricating unverified repository
@@ -430,7 +427,7 @@ export function RepositoryAssistantWorkspace({ repositoryId }: { repositoryId: s
                         </div>
                       )}
 
-                      <div className="whitespace-pre-wrap leading-relaxed text-slate-200">
+                      <div className="whitespace-pre-wrap leading-relaxed text-foreground">
                         {msg.content}
                       </div>
 
@@ -447,8 +444,8 @@ export function RepositoryAssistantWorkspace({ repositoryId }: { repositoryId: s
               )}
 
               {sendMessage.isPending && (
-                <div className="flex items-center justify-between gap-3 rounded-md border border-cyan-500/30 bg-cyan-500/10 p-3 text-xs text-cyan-200">
-                  <div className="flex items-center gap-2 font-mono text-[11px]">
+                <div className="flex items-center justify-between gap-3 rounded-md border border-primary/30 bg-primary/8 p-3 text-xs text-primary">
+                  <div className="flex items-center gap-2 text-xs">
                     <Sparkles className="h-3.5 w-3.5 animate-pulse" />
                     <span>{sendMessage.workflowStage ?? "Running agentic RAG workflow..."}</span>
                   </div>
@@ -457,7 +454,7 @@ export function RepositoryAssistantWorkspace({ repositoryId }: { repositoryId: s
                     size="sm"
                     variant="outline"
                     onClick={() => sendMessage.cancel()}
-                    className="h-7 text-[11px]"
+                    className="h-7 text-xs"
                   >
                     <Square className="h-3 w-3" />
                     Cancel
@@ -467,7 +464,7 @@ export function RepositoryAssistantWorkspace({ repositoryId }: { repositoryId: s
             </div>
 
             {actionError && (
-              <div className="flex flex-col gap-2 rounded-md border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-200 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex flex-col gap-2 rounded-md border border-danger/30 bg-danger/8 p-3 text-xs text-danger sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-start gap-2">
                   <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                   <span>{actionError}</span>
@@ -507,7 +504,7 @@ export function RepositoryAssistantWorkspace({ repositoryId }: { repositoryId: s
                 rows={2}
                 disabled={sendMessage.isPending || repo.status !== "COMPLETED"}
                 placeholder="Ask about authentication, module dependencies, specific symbols, or security risks..."
-                className="flex-1 resize-none rounded-md border border-input bg-[#070b12] px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                className="flex-1 resize-none rounded-md border border-input bg-subtle px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
               />
               <Button
                 type="submit"
@@ -527,7 +524,7 @@ export function RepositoryAssistantWorkspace({ repositoryId }: { repositoryId: s
         <Card className="lg:col-span-3">
           <CardHeader className="pb-2">
             <CardTitle className="flex items-center gap-2 text-sm">
-              <FileCode2 className="h-4 w-4 text-emerald-400" />
+              <FileCode2 className="h-4 w-4 text-success" />
               <span>Validated Citations</span>
             </CardTitle>
             <CardDescription className="text-xs">
@@ -540,7 +537,7 @@ export function RepositoryAssistantWorkspace({ repositoryId }: { repositoryId: s
                 Citations for the active assistant answer will appear here.
               </p>
             ) : activeCitedMessage.citations.length === 0 ? (
-              <p className="rounded-md border border-border bg-[#070b12] p-3 text-xs text-muted-foreground">
+              <p className="rounded-md border border-border bg-subtle p-3 text-xs text-muted-foreground">
                 {activeCitedMessage.abstained
                   ? "No citations attached because the assistant abstained due to insufficient repository evidence."
                   : "No validated citations attached to this response."}
@@ -554,31 +551,31 @@ export function RepositoryAssistantWorkspace({ repositoryId }: { repositoryId: s
                 return (
                   <div
                     key={cit.id}
-                    className="space-y-1.5 rounded-md border border-border bg-[#070b12] p-3 text-xs"
+                    className="space-y-1.5 rounded-md border border-border bg-subtle p-3 text-xs"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <Badge variant="default" className="font-mono text-[10px]">
+                      <Badge variant="default" className="font-mono text-xs">
                         {cit.evidenceId}
                       </Badge>
                       {cit.retrievalMethod && (
-                        <Badge variant="secondary" className="font-mono text-[10px]">
+                        <Badge variant="secondary" className="text-xs">
                           {cit.retrievalMethod}
                         </Badge>
                       )}
                     </div>
-                    <div className="break-all font-mono text-[11px] text-cyan-300">
+                    <div className="break-all font-mono text-xs text-primary">
                       {cit.relativePath}:{cit.startLine}-{cit.endLine}
                     </div>
                     {cit.qualifiedName && (
-                      <div className="truncate font-mono text-[11px] text-slate-300">
+                      <div className="truncate font-mono text-xs text-foreground">
                         Symbol: {cit.qualifiedName}
                       </div>
                     )}
-                    <div className="flex items-center justify-between pt-1 font-mono text-[10px] text-muted-foreground">
+                    <div className="flex items-center justify-between pt-1 text-xs text-muted-foreground">
                       <span>{cit.language ?? "Source"}</span>
                       <Link
                         href={fileHref}
-                        className="inline-flex items-center gap-1 text-emerald-300 hover:underline"
+                        className="inline-flex items-center gap-1 text-success hover:underline"
                       >
                         Inspect File
                         <ExternalLink className="h-3 w-3" />

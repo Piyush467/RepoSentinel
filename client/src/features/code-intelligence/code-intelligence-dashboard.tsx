@@ -236,9 +236,7 @@ export function CodeIntelligenceDashboard() {
         <CardContent className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <div>
-              <div className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
-                Target Repository
-              </div>
+              <div className="text-xs text-muted-foreground">Target Repository</div>
               <select
                 aria-label="Select repository for code intelligence"
                 value={selectedRepoId}
@@ -248,7 +246,7 @@ export function CodeIntelligenceDashboard() {
                   setSymbolPage(1);
                   setDepPage(1);
                 }}
-                className="mt-1 h-9 min-w-[240px] rounded-md border border-input bg-[#070b12] px-3 text-xs font-medium text-foreground"
+                className="mt-1 h-9 min-w-[240px] rounded-md border border-input bg-subtle px-3 text-xs font-medium text-foreground"
               >
                 {completedRepos.map((repo) => (
                   <option key={repo.id} value={repo.id}>
@@ -259,15 +257,11 @@ export function CodeIntelligenceDashboard() {
             </div>
 
             <div className="sm:pl-4">
-              <div className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
-                Analysis Status
-              </div>
+              <div className="text-xs text-muted-foreground">Analysis Status</div>
               <div className="mt-1.5 flex items-center gap-2">
                 <StatusPill status={latestRun?.status} />
                 {latestRun && (
-                  <span className="font-mono text-[11px] text-muted-foreground">
-                    {latestRun.parserVersion}
-                  </span>
+                  <span className="text-xs text-muted-foreground">{latestRun.parserVersion}</span>
                 )}
               </div>
             </div>
@@ -322,8 +316,8 @@ export function CodeIntelligenceDashboard() {
       )}
 
       {latestRun?.status === "PARTIAL" && (
-        <div className="flex items-start gap-2.5 rounded-md border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-200">
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
+        <div className="flex items-start gap-2.5 rounded-md border border-warning/30 bg-warning/8 px-4 py-3 text-xs text-warning">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
           <div>
             <strong>Partial AST Parse:</strong> {latestRun.parseErrorCount} file(s) had syntax
             errors during Tree-sitter parsing. Valid declarations in remaining files were still
@@ -365,7 +359,7 @@ export function CodeIntelligenceDashboard() {
             onClick={() => setActiveTab(tab.id)}
             className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
               activeTab === tab.id
-                ? "border border-emerald-500/30 bg-emerald-500/15 text-emerald-300"
+                ? "border border-success/30 bg-success/8 text-success"
                 : "border border-transparent text-muted-foreground hover:bg-secondary/70 hover:text-foreground"
             }`}
           >
@@ -408,11 +402,11 @@ export function CodeIntelligenceDashboard() {
                 <Card>
                   <CardHeader className="pb-1">
                     <CardDescription>Files Parsed</CardDescription>
-                    <CardTitle className="font-mono text-lg text-emerald-400">
+                    <CardTitle className="text-lg text-success">
                       {latestRun?.filesParsed ?? 0}
                     </CardTitle>
                   </CardHeader>
-                  <CardContent className="font-mono text-[10px] text-muted-foreground">
+                  <CardContent className="text-xs text-muted-foreground">
                     {latestRun?.filesScanned ?? 0} scanned · {latestRun?.filesSkipped ?? 0} skipped
                   </CardContent>
                 </Card>
@@ -420,11 +414,11 @@ export function CodeIntelligenceDashboard() {
                 <Card>
                   <CardHeader className="pb-1">
                     <CardDescription>Symbols</CardDescription>
-                    <CardTitle className="font-mono text-lg text-cyan-300">
+                    <CardTitle className="font-mono text-lg text-primary">
                       {latestRun?.symbolCount ?? 0}
                     </CardTitle>
                   </CardHeader>
-                  <CardContent className="font-mono text-[10px] text-muted-foreground">
+                  <CardContent className="text-xs text-muted-foreground">
                     AST declarations
                   </CardContent>
                 </Card>
@@ -432,11 +426,11 @@ export function CodeIntelligenceDashboard() {
                 <Card>
                   <CardHeader className="pb-1">
                     <CardDescription>Internal Edges</CardDescription>
-                    <CardTitle className="font-mono text-lg text-foreground">
+                    <CardTitle className="text-lg text-foreground">
                       {summary.internalEdgeCount}
                     </CardTitle>
                   </CardHeader>
-                  <CardContent className="font-mono text-[10px] text-muted-foreground">
+                  <CardContent className="text-xs text-muted-foreground">
                     {summary.totalModules} modules
                   </CardContent>
                 </Card>
@@ -444,11 +438,11 @@ export function CodeIntelligenceDashboard() {
                 <Card>
                   <CardHeader className="pb-1">
                     <CardDescription>External Imports</CardDescription>
-                    <CardTitle className="font-mono text-lg text-foreground">
+                    <CardTitle className="text-lg text-foreground">
                       {summary.externalImportCount}
                     </CardTitle>
                   </CardHeader>
-                  <CardContent className="font-mono text-[10px] text-muted-foreground">
+                  <CardContent className="text-xs text-muted-foreground">
                     Third-party / stdlib
                   </CardContent>
                 </Card>
@@ -456,11 +450,11 @@ export function CodeIntelligenceDashboard() {
                 <Card>
                   <CardHeader className="pb-1">
                     <CardDescription>Unresolved</CardDescription>
-                    <CardTitle className="font-mono text-lg text-amber-300">
+                    <CardTitle className="text-lg text-warning">
                       {summary.unresolvedImportCount}
                     </CardTitle>
                   </CardHeader>
-                  <CardContent className="font-mono text-[10px] text-muted-foreground">
+                  <CardContent className="text-xs text-muted-foreground">
                     {summary.unsupportedImportCount} unsupported
                   </CardContent>
                 </Card>
@@ -469,14 +463,14 @@ export function CodeIntelligenceDashboard() {
                   <CardHeader className="pb-1">
                     <CardDescription>Cycles</CardDescription>
                     <CardTitle
-                      className={`font-mono text-lg ${
-                        (latestRun?.cycleCount ?? 0) > 0 ? "text-red-400" : "text-emerald-400"
+                      className={` text-lg ${
+                        (latestRun?.cycleCount ?? 0) > 0 ? "text-danger" : "text-success"
                       }`}
                     >
                       {latestRun?.cycleCount ?? 0}
                     </CardTitle>
                   </CardHeader>
-                  <CardContent className="font-mono text-[10px] text-muted-foreground">
+                  <CardContent className="text-xs text-muted-foreground">
                     {summary.orphanFileCount} orphan files
                   </CardContent>
                 </Card>
@@ -498,12 +492,12 @@ export function CodeIntelligenceDashboard() {
                       summary.languageBreakdown.map((item) => (
                         <div
                           key={item.language}
-                          className="flex items-center justify-between rounded-md border border-border bg-[#070b12] px-3 py-2 text-xs"
+                          className="flex items-center justify-between rounded-md border border-border bg-subtle px-3 py-2 text-xs"
                         >
                           <span className="font-medium text-foreground">{item.language}</span>
-                          <span className="font-mono text-[11px] text-muted-foreground">
+                          <span className="font-mono text-xs text-muted-foreground">
                             {item.parsedFiles} files ·{" "}
-                            <strong className="text-cyan-300">{item.symbolCount}</strong> symbols
+                            <strong className="text-primary">{item.symbolCount}</strong> symbols
                           </span>
                         </div>
                       ))
@@ -525,9 +519,9 @@ export function CodeIntelligenceDashboard() {
                           key={mod.fileId}
                           type="button"
                           onClick={() => openFileInspector(mod.fileId, true)}
-                          className="flex w-full items-center justify-between rounded-md border border-border bg-[#070b12] px-3 py-2 text-left text-xs hover:border-cyan-500/40 cursor-pointer"
+                          className="flex w-full items-center justify-between rounded-md border border-border bg-subtle px-3 py-2 text-left text-xs hover:border-primary/50 cursor-pointer"
                         >
-                          <span className="truncate font-mono text-[11px] text-slate-200">
+                          <span className="truncate font-mono text-xs text-foreground">
                             {mod.relativePath}
                           </span>
                           <Badge variant="cyan">{mod.incomingCount} in</Badge>
@@ -551,9 +545,9 @@ export function CodeIntelligenceDashboard() {
                           key={mod.fileId}
                           type="button"
                           onClick={() => openFileInspector(mod.fileId, true)}
-                          className="flex w-full items-center justify-between rounded-md border border-border bg-[#070b12] px-3 py-2 text-left text-xs hover:border-emerald-500/40 cursor-pointer"
+                          className="flex w-full items-center justify-between rounded-md border border-border bg-subtle px-3 py-2 text-left text-xs hover:border-primary/50 cursor-pointer"
                         >
-                          <span className="truncate font-mono text-[11px] text-slate-200">
+                          <span className="truncate font-mono text-xs text-foreground">
                             {mod.relativePath}
                           </span>
                           <Badge variant="default">{mod.outgoingCount} out</Badge>
@@ -573,7 +567,7 @@ export function CodeIntelligenceDashboard() {
                 <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                   <div>
                     <CardTitle className="flex items-center gap-2 text-sm font-semibold">
-                      <Code2 className="h-4 w-4 text-emerald-400" />
+                      <Code2 className="h-4 w-4 text-success" />
                       <span>Symbol Explorer</span>
                     </CardTitle>
                     <CardDescription>
@@ -602,7 +596,7 @@ export function CodeIntelligenceDashboard() {
                         setSymbolLanguage(e.target.value);
                         setSymbolPage(1);
                       }}
-                      className="h-9 rounded-md border border-input bg-[#070b12] px-2.5 text-xs text-foreground"
+                      className="h-9 rounded-md border border-input bg-subtle px-2.5 text-xs text-foreground"
                     >
                       <option value="">All languages</option>
                       <option value="TypeScript">TypeScript</option>
@@ -617,7 +611,7 @@ export function CodeIntelligenceDashboard() {
                         setSymbolKind(e.target.value as SymbolKind | "");
                         setSymbolPage(1);
                       }}
-                      className="h-9 rounded-md border border-input bg-[#070b12] px-2.5 text-xs text-foreground"
+                      className="h-9 rounded-md border border-input bg-subtle px-2.5 text-xs text-foreground"
                     >
                       <option value="">All kinds</option>
                       {ALL_SYMBOL_KINDS.map((kind) => (
@@ -666,7 +660,7 @@ export function CodeIntelligenceDashboard() {
                   <>
                     <div className="overflow-x-auto rounded-md border border-border">
                       <table className="w-full text-left text-xs">
-                        <thead className="border-b border-border bg-[#070b12] font-mono text-[11px] text-muted-foreground">
+                        <thead className="border-b border-border bg-subtle text-xs text-muted-foreground">
                           <tr>
                             <th className="px-3 py-2.5">Qualified Name</th>
                             <th className="px-3 py-2.5">Kind</th>
@@ -683,11 +677,11 @@ export function CodeIntelligenceDashboard() {
                               className="cursor-pointer hover:bg-secondary/50"
                             >
                               <td className="px-3 py-2">
-                                <div className="font-mono text-[11px] font-medium text-emerald-300">
+                                <div className="font-mono text-xs font-medium text-success">
                                   {sym.qualifiedName}
                                 </div>
                                 {sym.signature && (
-                                  <div className="max-w-md truncate font-mono text-[10px] text-muted-foreground">
+                                  <div className="max-w-md truncate font-mono text-xs text-muted-foreground">
                                     {sym.signature}
                                   </div>
                                 )}
@@ -698,7 +692,7 @@ export function CodeIntelligenceDashboard() {
                               <td className="px-3 py-2">
                                 <Badge variant="secondary">{sym.language}</Badge>
                               </td>
-                              <td className="px-3 py-2 font-mono text-[11px] text-slate-300">
+                              <td className="px-3 py-2 font-mono text-xs text-foreground">
                                 {sym.relativePath}:{sym.startLine}:{sym.startColumn}
                               </td>
                               <td className="px-3 py-2">
@@ -717,7 +711,7 @@ export function CodeIntelligenceDashboard() {
                     </div>
 
                     <div className="flex items-center justify-between text-xs text-muted-foreground">
-                      <span className="font-mono text-[11px]">
+                      <span className="font-mono text-xs">
                         Page {symbolsQuery.data.pagination.page} of{" "}
                         {Math.max(1, symbolsQuery.data.pagination.totalPages)} (
                         {symbolsQuery.data.pagination.totalItems} symbols)
@@ -759,7 +753,7 @@ export function CodeIntelligenceDashboard() {
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <div>
                       <CardTitle className="flex items-center gap-2 text-sm font-semibold">
-                        <Network className="h-4 w-4 text-cyan-400" />
+                        <Network className="h-4 w-4 text-primary" />
                         <span>Directed Module Dependency Graph</span>
                       </CardTitle>
                       <CardDescription>
@@ -815,7 +809,7 @@ export function CodeIntelligenceDashboard() {
                   ) : (
                     <>
                       {graphQuery.data.truncated && (
-                        <div className="rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
+                        <div className="rounded-md border border-warning/30 bg-warning/8 px-3 py-2 text-xs text-warning">
                           Graph truncated to top {graphQuery.data.nodes.length} of{" "}
                           {graphQuery.data.totalNodes} modules for interactive rendering
                           performance.
@@ -871,7 +865,7 @@ export function CodeIntelligenceDashboard() {
                           setDepStatusFilter(e.target.value as DependencyResolutionStatus | "");
                           setDepPage(1);
                         }}
-                        className="h-9 rounded-md border border-input bg-[#070b12] px-2.5 text-xs text-foreground"
+                        className="h-9 rounded-md border border-input bg-subtle px-2.5 text-xs text-foreground"
                       >
                         <option value="">All statuses</option>
                         <option value="INTERNAL_RESOLVED">INTERNAL_RESOLVED</option>
@@ -890,7 +884,7 @@ export function CodeIntelligenceDashboard() {
                     <>
                       <div className="overflow-x-auto rounded-md border border-border">
                         <table className="w-full text-left text-xs">
-                          <thead className="border-b border-border bg-[#070b12] font-mono text-[11px] text-muted-foreground">
+                          <thead className="border-b border-border bg-subtle font-mono text-xs text-muted-foreground">
                             <tr>
                               <th className="px-3 py-2">Source File</th>
                               <th className="px-3 py-2">Specifier</th>
@@ -902,24 +896,24 @@ export function CodeIntelligenceDashboard() {
                           <tbody className="divide-y divide-border">
                             {dependenciesQuery.data.items.map((dep) => (
                               <tr key={dep.id} className="hover:bg-secondary/40">
-                                <td className="px-3 py-2 font-mono text-[11px] text-slate-200">
+                                <td className="px-3 py-2 text-xs text-foreground">
                                   <button
                                     type="button"
                                     onClick={() => openFileInspector(dep.sourceFileId, true)}
-                                    className="hover:text-emerald-300 hover:underline cursor-pointer"
+                                    className="hover:text-success hover:underline cursor-pointer"
                                   >
                                     {dep.sourcePath}:{dep.startLine}
                                   </button>
                                 </td>
-                                <td className="px-3 py-2 font-mono text-[11px] text-cyan-300">
+                                <td className="px-3 py-2 font-mono text-xs text-primary">
                                   {dep.rawSpecifier}
                                 </td>
-                                <td className="px-3 py-2 font-mono text-[11px] text-muted-foreground">
+                                <td className="px-3 py-2 font-mono text-xs text-muted-foreground">
                                   {dep.targetFileId && dep.targetPath ? (
                                     <button
                                       type="button"
                                       onClick={() => openFileInspector(dep.targetFileId!, true)}
-                                      className="text-emerald-300 hover:underline cursor-pointer"
+                                      className="text-success hover:underline cursor-pointer"
                                     >
                                       {dep.targetPath}
                                     </button>
@@ -927,7 +921,7 @@ export function CodeIntelligenceDashboard() {
                                     "—"
                                   )}
                                 </td>
-                                <td className="px-3 py-2 font-mono text-[10px] text-muted-foreground">
+                                <td className="px-3 py-2 text-xs text-muted-foreground">
                                   {dep.dependencyType}
                                 </td>
                                 <td className="px-3 py-2">
@@ -952,7 +946,7 @@ export function CodeIntelligenceDashboard() {
                       </div>
 
                       <div className="flex items-center justify-between text-xs text-muted-foreground">
-                        <span className="font-mono text-[11px]">
+                        <span className="text-xs">
                           Page {dependenciesQuery.data.pagination.page} of{" "}
                           {Math.max(1, dependenciesQuery.data.pagination.totalPages)} (
                           {dependenciesQuery.data.pagination.totalItems} records)
@@ -997,7 +991,7 @@ export function CodeIntelligenceDashboard() {
             <Card>
               <CardHeader className="pb-3">
                 <CardTitle className="flex items-center gap-2 text-sm font-semibold">
-                  <GitBranch className="h-4 w-4 text-red-400" />
+                  <GitBranch className="h-4 w-4 text-danger" />
                   <span>Circular Dependencies (Tarjan Strongly Connected Components)</span>
                 </CardTitle>
                 <CardDescription>
@@ -1031,12 +1025,10 @@ export function CodeIntelligenceDashboard() {
                     {cyclesQuery.data.cycles.map((cycle) => (
                       <div
                         key={cycle.id}
-                        className="rounded-md border border-red-500/30 bg-red-950/10 p-4 space-y-2.5"
+                        className="rounded-md border border-danger/30 bg-danger/5 p-4 space-y-2.5"
                       >
                         <div className="flex items-center justify-between">
-                          <span className="font-mono text-xs font-semibold text-red-200">
-                            {cycle.id}
-                          </span>
+                          <span className="text-xs font-semibold text-danger">{cycle.id}</span>
                           <Badge variant="destructive">{cycle.length} modules in cycle</Badge>
                         </div>
                         <div className="flex flex-wrap gap-2">
@@ -1045,7 +1037,7 @@ export function CodeIntelligenceDashboard() {
                               key={file.fileId}
                               type="button"
                               onClick={() => openFileInspector(file.fileId, true)}
-                              className="rounded border border-red-500/30 bg-[#070b12] px-2.5 py-1 font-mono text-[11px] text-slate-200 hover:border-emerald-400 hover:text-emerald-300 cursor-pointer"
+                              className="rounded border border-danger/30 bg-subtle px-2.5 py-1 font-mono text-xs text-foreground hover:border-primary/50 hover:text-success cursor-pointer"
                             >
                               {file.relativePath}
                             </button>

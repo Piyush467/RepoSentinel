@@ -204,7 +204,7 @@ export function RepositoryDetail({ repositoryId }: { repositoryId: string }) {
         <div className="flex flex-wrap items-center gap-2">
           <Button asChild variant="outline" size="sm">
             <Link href={`/repositories/${repo.id}/pull-requests`}>
-              <GitPullRequest className="h-3.5 w-3.5 text-cyan-400" />
+              <GitPullRequest className="h-3.5 w-3.5 text-primary" />
               Pull Requests
             </Link>
           </Button>
@@ -239,8 +239,8 @@ export function RepositoryDetail({ repositoryId }: { repositoryId: string }) {
           </Button>
 
           {confirmDelete ? (
-            <div className="flex items-center gap-1.5 rounded-md border border-red-500/30 bg-red-500/10 px-2.5 py-1">
-              <span className="text-xs text-red-200">Delete repository?</span>
+            <div className="flex items-center gap-1.5 rounded-md border border-danger/30 bg-danger/8 px-2.5 py-1">
+              <span className="text-xs text-danger">Delete repository?</span>
               <Button
                 type="button"
                 variant="destructive"
@@ -269,7 +269,7 @@ export function RepositoryDetail({ repositoryId }: { repositoryId: string }) {
               size="sm"
               onClick={() => setConfirmDelete(true)}
             >
-              <Trash2 className="h-3.5 w-3.5 text-red-400" />
+              <Trash2 className="h-3.5 w-3.5 text-danger" />
               Delete
             </Button>
           )}
@@ -303,14 +303,14 @@ export function RepositoryDetail({ repositoryId }: { repositoryId: string }) {
               return (
                 <div
                   key={step}
-                  className={`rounded-md border px-3 py-2 font-mono text-[11px] ${
+                  className={`rounded-md border px-3 py-2 text-xs ${
                     isFailed
-                      ? "border-red-500/20 bg-red-950/10 text-red-300/70"
+                      ? "border-danger/30 bg-danger/5 text-danger"
                       : isCompleted
-                        ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
+                        ? "border-success/30 bg-success/8 text-success"
                         : isCurrent
-                          ? "border-cyan-500/40 bg-cyan-500/10 text-cyan-200"
-                          : "border-border bg-[#070b12] text-muted-foreground"
+                          ? "border-primary/30 bg-primary/8 text-primary"
+                          : "border-border bg-subtle text-muted-foreground"
                   }`}
                 >
                   {step}
@@ -320,16 +320,16 @@ export function RepositoryDetail({ repositoryId }: { repositoryId: string }) {
           </div>
 
           {repo.status === "FAILED" && (
-            <div className="flex flex-col gap-3 rounded-md border border-red-500/30 bg-red-500/10 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-3 rounded-md border border-danger/30 bg-danger/8 p-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-start gap-2.5">
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-400" />
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-danger" />
                 <div className="space-y-1 text-xs">
-                  <div className="font-semibold text-red-200">Ingestion failed</div>
-                  <p className="text-red-200/85">
+                  <div className="font-semibold text-danger">Ingestion failed</div>
+                  <p className="text-danger">
                     {repo.errorMessage || "An unexpected error occurred during ingestion."}
                   </p>
                   {repo.sourceType === "ZIP" && (
-                    <p className="text-[11px] text-red-300/80">
+                    <p className="text-xs text-danger">
                       Temporary ZIP uploads are deleted after processing for security. Re-upload a
                       valid ZIP archive from the Repositories page to try again.
                     </p>
@@ -356,29 +356,27 @@ export function RepositoryDetail({ repositoryId }: { repositoryId: string }) {
           )}
 
           <div className="grid grid-cols-2 gap-3 text-xs sm:grid-cols-4">
-            <div className="rounded-md border border-border bg-[#070b12] px-3 py-2">
-              <div className="font-mono text-[10px] text-muted-foreground">
-                Eligible Source Files
-              </div>
-              <div className="mt-0.5 font-mono text-sm font-semibold text-emerald-400">
+            <div className="rounded-md border border-border bg-subtle px-3 py-2">
+              <div className="text-xs text-muted-foreground">Eligible Source Files</div>
+              <div className="mt-0.5 text-sm font-semibold text-success">
                 {repo.eligibleFiles} / {repo.totalFiles}
               </div>
             </div>
-            <div className="rounded-md border border-border bg-[#070b12] px-3 py-2">
-              <div className="font-mono text-[10px] text-muted-foreground">Source / Repo Size</div>
-              <div className="mt-0.5 font-mono text-sm font-semibold text-foreground">
+            <div className="rounded-md border border-border bg-subtle px-3 py-2">
+              <div className="text-xs text-muted-foreground">Source / Repo Size</div>
+              <div className="mt-0.5 text-sm font-semibold text-foreground">
                 {formatBytes(repo.totalSourceSizeBytes)} / {formatBytes(repo.repositorySizeBytes)}
               </div>
             </div>
-            <div className="rounded-md border border-border bg-[#070b12] px-3 py-2">
-              <div className="font-mono text-[10px] text-muted-foreground">Directories</div>
-              <div className="mt-0.5 font-mono text-sm font-semibold text-foreground">
+            <div className="rounded-md border border-border bg-subtle px-3 py-2">
+              <div className="text-xs text-muted-foreground">Directories</div>
+              <div className="mt-0.5 text-sm font-semibold text-foreground">
                 {repo.directoryCount}
               </div>
             </div>
-            <div className="rounded-md border border-border bg-[#070b12] px-3 py-2">
-              <div className="font-mono text-[10px] text-muted-foreground">Completed At</div>
-              <div className="mt-0.5 font-mono text-[11px] text-slate-300">
+            <div className="rounded-md border border-border bg-subtle px-3 py-2">
+              <div className="text-xs text-muted-foreground">Completed At</div>
+              <div className="mt-0.5 text-xs text-foreground">
                 {repo.ingestionCompletedAt
                   ? formatRelativeDate(repo.ingestionCompletedAt)
                   : "In progress"}
@@ -395,7 +393,7 @@ export function RepositoryDetail({ repositoryId }: { repositoryId: string }) {
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <CardTitle className="flex items-center gap-2 text-sm font-semibold">
-                  <Network className="h-4 w-4 text-emerald-400" />
+                  <Network className="h-4 w-4 text-success" />
                   <span>Code Intelligence (AST &amp; Dependency Graph)</span>
                 </CardTitle>
                 <CardDescription>
@@ -429,8 +427,8 @@ export function RepositoryDetail({ repositoryId }: { repositoryId: string }) {
               <LoadingState label="Loading code intelligence summary..." />
             ) : codeIntelQuery.data?.hasAnalysis && codeIntelQuery.data.latestRun ? (
               <div className="grid grid-cols-2 gap-3 text-xs sm:grid-cols-5">
-                <div className="rounded-md border border-border bg-[#070b12] px-3 py-2">
-                  <div className="font-mono text-[10px] text-muted-foreground">Status</div>
+                <div className="rounded-md border border-border bg-subtle px-3 py-2">
+                  <div className="text-xs text-muted-foreground">Status</div>
                   <div className="mt-1">
                     <Badge
                       variant={
@@ -445,27 +443,27 @@ export function RepositoryDetail({ repositoryId }: { repositoryId: string }) {
                     </Badge>
                   </div>
                 </div>
-                <div className="rounded-md border border-border bg-[#070b12] px-3 py-2">
-                  <div className="font-mono text-[10px] text-muted-foreground">Parsed Files</div>
-                  <div className="mt-0.5 font-mono text-sm font-semibold text-foreground">
+                <div className="rounded-md border border-border bg-subtle px-3 py-2">
+                  <div className="text-xs text-muted-foreground">Parsed Files</div>
+                  <div className="mt-0.5 text-sm font-semibold text-foreground">
                     {codeIntelQuery.data.latestRun.filesParsed}
                   </div>
                 </div>
-                <div className="rounded-md border border-border bg-[#070b12] px-3 py-2">
-                  <div className="font-mono text-[10px] text-muted-foreground">Symbols</div>
-                  <div className="mt-0.5 font-mono text-sm font-semibold text-cyan-300">
+                <div className="rounded-md border border-border bg-subtle px-3 py-2">
+                  <div className="font-mono text-xs text-muted-foreground">Symbols</div>
+                  <div className="mt-0.5 font-mono text-sm font-semibold text-primary">
                     {codeIntelQuery.data.latestRun.symbolCount}
                   </div>
                 </div>
-                <div className="rounded-md border border-border bg-[#070b12] px-3 py-2">
-                  <div className="font-mono text-[10px] text-muted-foreground">Internal Edges</div>
-                  <div className="mt-0.5 font-mono text-sm font-semibold text-emerald-400">
+                <div className="rounded-md border border-border bg-subtle px-3 py-2">
+                  <div className="text-xs text-muted-foreground">Internal Edges</div>
+                  <div className="mt-0.5 text-sm font-semibold text-success">
                     {codeIntelQuery.data.internalEdgeCount}
                   </div>
                 </div>
-                <div className="rounded-md border border-border bg-[#070b12] px-3 py-2">
-                  <div className="font-mono text-[10px] text-muted-foreground">Cycles</div>
-                  <div className="mt-0.5 font-mono text-sm font-semibold text-foreground">
+                <div className="rounded-md border border-border bg-subtle px-3 py-2">
+                  <div className="text-xs text-muted-foreground">Cycles</div>
+                  <div className="mt-0.5 text-sm font-semibold text-foreground">
                     {codeIntelQuery.data.latestRun.cycleCount}
                   </div>
                 </div>
@@ -487,7 +485,7 @@ export function RepositoryDetail({ repositoryId }: { repositoryId: string }) {
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <CardTitle className="flex items-center gap-2 text-sm font-semibold">
-                  <ShieldAlert className="h-4 w-4 text-emerald-400" />
+                  <ShieldAlert className="h-4 w-4 text-success" />
                   <span>Static Security &amp; Quality Analysis</span>
                 </CardTitle>
                 <CardDescription>
@@ -524,34 +522,34 @@ export function RepositoryDetail({ repositoryId }: { repositoryId: string }) {
               <LoadingState label="Loading security scan summary..." />
             ) : securitySummaryQuery.data?.hasScan && securitySummaryQuery.data.latestScan ? (
               <div className="grid grid-cols-2 gap-3 text-xs sm:grid-cols-5">
-                <div className="rounded-md border border-border bg-[#070b12] px-3 py-2">
-                  <div className="font-mono text-[10px] text-muted-foreground">Scan Status</div>
+                <div className="rounded-md border border-border bg-subtle px-3 py-2">
+                  <div className="text-xs text-muted-foreground">Scan Status</div>
                   <div className="mt-1">
                     <ScanStatusBadge status={securitySummaryQuery.data.latestScan.status} />
                   </div>
                 </div>
-                <div className="rounded-md border border-border bg-[#070b12] px-3 py-2">
-                  <div className="font-mono text-[10px] text-muted-foreground">Active Findings</div>
-                  <div className="mt-0.5 font-mono text-sm font-semibold text-foreground">
+                <div className="rounded-md border border-border bg-subtle px-3 py-2">
+                  <div className="text-xs text-muted-foreground">Active Findings</div>
+                  <div className="mt-0.5 text-sm font-semibold text-foreground">
                     {securitySummaryQuery.data.openFindingsTotal}
                   </div>
                 </div>
-                <div className="rounded-md border border-border bg-[#070b12] px-3 py-2">
-                  <div className="font-mono text-[10px] text-muted-foreground">Critical / High</div>
-                  <div className="mt-0.5 font-mono text-sm font-semibold text-red-300">
+                <div className="rounded-md border border-border bg-subtle px-3 py-2">
+                  <div className="text-xs text-muted-foreground">Critical / High</div>
+                  <div className="mt-0.5 text-sm font-semibold text-danger">
                     {securitySummaryQuery.data.severityCounts.CRITICAL +
                       securitySummaryQuery.data.severityCounts.HIGH}
                   </div>
                 </div>
-                <div className="rounded-md border border-border bg-[#070b12] px-3 py-2">
-                  <div className="font-mono text-[10px] text-muted-foreground">Secrets</div>
-                  <div className="mt-0.5 font-mono text-sm font-semibold text-amber-300">
+                <div className="rounded-md border border-border bg-subtle px-3 py-2">
+                  <div className="text-xs text-muted-foreground">Secrets</div>
+                  <div className="mt-0.5 text-sm font-semibold text-warning">
                     {securitySummaryQuery.data.categoryCounts.SECRET}
                   </div>
                 </div>
-                <div className="rounded-md border border-border bg-[#070b12] px-3 py-2">
-                  <div className="font-mono text-[10px] text-muted-foreground">Deps CVEs</div>
-                  <div className="mt-0.5 font-mono text-sm font-semibold text-cyan-300">
+                <div className="rounded-md border border-border bg-subtle px-3 py-2">
+                  <div className="text-xs text-muted-foreground">Deps CVEs</div>
+                  <div className="mt-0.5 text-sm font-semibold text-primary">
                     {securitySummaryQuery.data.categoryCounts.DEPENDENCY_VULNERABILITY}
                   </div>
                 </div>
@@ -573,7 +571,7 @@ export function RepositoryDetail({ repositoryId }: { repositoryId: string }) {
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <CardTitle className="flex items-center gap-2 text-sm font-semibold">
-                  <Sparkles className="h-4 w-4 text-cyan-400" />
+                  <Sparkles className="h-4 w-4 text-primary" />
                   <span>RAG Vector Index &amp; Hybrid Search</span>
                 </CardTitle>
                 <CardDescription>
@@ -624,8 +622,8 @@ export function RepositoryDetail({ repositoryId }: { repositoryId: string }) {
               <LoadingState label="Loading RAG vector index status..." />
             ) : ragOverviewQuery.data?.hasIndex ? (
               <div className="grid grid-cols-2 gap-3 text-xs sm:grid-cols-4">
-                <div className="rounded-md border border-border bg-[#070b12] px-3 py-2">
-                  <div className="font-mono text-[10px] text-muted-foreground">Index Status</div>
+                <div className="rounded-md border border-border bg-subtle px-3 py-2">
+                  <div className="text-xs text-muted-foreground">Index Status</div>
                   <div className="mt-1">
                     <Badge
                       variant={
@@ -640,23 +638,21 @@ export function RepositoryDetail({ repositoryId }: { repositoryId: string }) {
                     </Badge>
                   </div>
                 </div>
-                <div className="rounded-md border border-border bg-[#070b12] px-3 py-2">
-                  <div className="font-mono text-[10px] text-muted-foreground">Indexed Chunks</div>
-                  <div className="mt-0.5 font-mono text-sm font-semibold text-foreground">
+                <div className="rounded-md border border-border bg-subtle px-3 py-2">
+                  <div className="text-xs text-muted-foreground">Indexed Chunks</div>
+                  <div className="mt-0.5 text-sm font-semibold text-foreground">
                     {ragOverviewQuery.data.embeddingIndex?.indexedChunkCount ?? 0}
                   </div>
                 </div>
-                <div className="rounded-md border border-border bg-[#070b12] px-3 py-2">
-                  <div className="font-mono text-[10px] text-muted-foreground">
-                    Skipped Unchanged
-                  </div>
-                  <div className="mt-0.5 font-mono text-sm font-semibold text-emerald-400">
+                <div className="rounded-md border border-border bg-subtle px-3 py-2">
+                  <div className="text-xs text-muted-foreground">Skipped Unchanged</div>
+                  <div className="mt-0.5 text-sm font-semibold text-success">
                     {ragOverviewQuery.data.latestRun?.skippedUnchangedChunks ?? 0}
                   </div>
                 </div>
-                <div className="rounded-md border border-border bg-[#070b12] px-3 py-2">
-                  <div className="font-mono text-[10px] text-muted-foreground">Model</div>
-                  <div className="mt-0.5 truncate font-mono text-[11px] text-cyan-300">
+                <div className="rounded-md border border-border bg-subtle px-3 py-2">
+                  <div className="text-xs text-muted-foreground">Model</div>
+                  <div className="mt-0.5 truncate text-xs text-primary">
                     {ragOverviewQuery.data.embeddingIndex?.modelName ?? "Xenova/all-MiniLM-L6-v2"}
                   </div>
                 </div>
@@ -676,7 +672,7 @@ export function RepositoryDetail({ repositoryId }: { repositoryId: string }) {
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-2 text-sm font-semibold">
-              <FolderTree className="h-4 w-4 text-cyan-400" />
+              <FolderTree className="h-4 w-4 text-primary" />
               <span>Language Distribution</span>
             </CardTitle>
             <CardDescription>
@@ -694,13 +690,13 @@ export function RepositoryDetail({ repositoryId }: { repositoryId: string }) {
                 return (
                   <div
                     key={language}
-                    className="rounded-md border border-border bg-[#070b12] px-3 py-2.5"
+                    className="rounded-md border border-border bg-subtle px-3 py-2.5"
                   >
                     <div className="flex items-center justify-between text-xs">
                       <span className="font-medium text-foreground">{language}</span>
-                      <span className="font-mono text-[11px] text-cyan-300">{percentage}%</span>
+                      <span className="text-xs text-primary">{percentage}%</span>
                     </div>
-                    <div className="mt-1 flex items-center justify-between font-mono text-[11px] text-muted-foreground">
+                    <div className="mt-1 flex items-center justify-between text-xs text-muted-foreground">
                       <span>{stats.fileCount} files</span>
                       <span>{formatBytes(stats.sizeBytes)}</span>
                     </div>
@@ -719,7 +715,7 @@ export function RepositoryDetail({ repositoryId }: { repositoryId: string }) {
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <CardTitle className="flex items-center gap-2 text-sm font-semibold">
-                  <FileCode2 className="h-4 w-4 text-emerald-400" />
+                  <FileCode2 className="h-4 w-4 text-success" />
                   <span>Discovered Files</span>
                 </CardTitle>
                 <CardDescription>
@@ -745,7 +741,7 @@ export function RepositoryDetail({ repositoryId }: { repositoryId: string }) {
                     setSelectedLanguage(e.target.value);
                     setPage(1);
                   }}
-                  className="h-9 rounded-md border border-input bg-[#070b12] px-2.5 text-xs text-foreground"
+                  className="h-9 rounded-md border border-input bg-subtle px-2.5 text-xs text-foreground"
                 >
                   <option value="">All languages</option>
                   {languagesSorted.map(([language]) => (
@@ -798,7 +794,7 @@ export function RepositoryDetail({ repositoryId }: { repositoryId: string }) {
               <>
                 <div className="overflow-x-auto rounded-md border border-border">
                   <table className="w-full text-left text-xs">
-                    <thead className="border-b border-border bg-[#070b12] font-mono text-[11px] text-muted-foreground">
+                    <thead className="border-b border-border bg-subtle font-mono text-xs text-muted-foreground">
                       <tr>
                         <th className="px-3 py-2.5">Path</th>
                         <th className="px-3 py-2.5">Language</th>
@@ -811,10 +807,10 @@ export function RepositoryDetail({ repositoryId }: { repositoryId: string }) {
                     <tbody className="divide-y divide-border">
                       {filesQuery.data.items.map((file) => (
                         <tr key={file.id} className="hover:bg-secondary/40">
-                          <td className="px-3 py-2 font-mono text-[11px] text-slate-200">
+                          <td className="px-3 py-2 font-mono text-xs text-foreground">
                             <Link
                               href={`/code-intelligence?repoId=${repo.id}&fileId=${file.id}&tab=file`}
-                              className="hover:text-emerald-300 hover:underline"
+                              className="hover:text-success hover:underline"
                             >
                               {file.relativePath}
                             </Link>
@@ -822,14 +818,14 @@ export function RepositoryDetail({ repositoryId }: { repositoryId: string }) {
                           <td className="px-3 py-2">
                             <Badge variant="secondary">{file.language}</Badge>
                           </td>
-                          <td className="px-3 py-2 font-mono text-[11px] text-muted-foreground">
+                          <td className="px-3 py-2 font-mono text-xs text-muted-foreground">
                             {file.lineCount ?? "—"}
                           </td>
-                          <td className="px-3 py-2 font-mono text-[11px] text-muted-foreground">
+                          <td className="px-3 py-2 text-xs text-muted-foreground">
                             {formatBytes(file.sizeBytes)}
                           </td>
                           <td
-                            className="px-3 py-2 font-mono text-[11px] text-muted-foreground"
+                            className="px-3 py-2 text-xs text-muted-foreground"
                             title={file.sha256Hash}
                           >
                             {file.sha256Hash.slice(0, 12)}…
@@ -851,7 +847,7 @@ export function RepositoryDetail({ repositoryId }: { repositoryId: string }) {
                 </div>
 
                 <div className="flex items-center justify-between text-xs text-muted-foreground">
-                  <span className="font-mono text-[11px]">
+                  <span className="text-xs">
                     Page {filesQuery.data.pagination.page} of{" "}
                     {Math.max(1, filesQuery.data.pagination.totalPages)} (
                     {filesQuery.data.pagination.totalItems} files)

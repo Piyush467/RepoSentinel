@@ -16,85 +16,73 @@ export interface NavItemConfig {
   label: string;
   href: string;
   description: string;
-  phase: string;
 }
 
 export const APP_NAVIGATION_ITEMS: readonly NavItemConfig[] = [
   {
     id: "overview",
-    label: "Overview",
+    label: "Home",
     href: "/",
-    description: "Platform foundation, runtime status, and workspace summary.",
-    phase: "Phase 1",
+    description: "Your repositories and what needs attention.",
   },
   {
     id: "dashboard",
-    label: "Executive Dashboard",
+    label: "Insights",
     href: "/dashboard",
-    description: "Global KPIs, repository health scores, security posture, and recent activity.",
-    phase: "Phase 10",
+    description: "Health, risk and activity across every repository.",
   },
   {
     id: "repositories",
     label: "Repositories",
     href: "/repositories",
-    description: "Connected Git repositories, sync state, and branch metadata.",
-    phase: "Phase 2",
+    description: "Add code and follow its analysis.",
   },
   {
     id: "code-intelligence",
-    label: "Code Intelligence",
+    label: "Code map",
     href: "/code-intelligence",
-    description: "AST parsing, Tree-sitter symbols, and module dependency graphs.",
-    phase: "Phase 3",
+    description: "Symbols and how your files depend on each other.",
   },
   {
     id: "ai-assistant",
-    label: "AI Assistant",
+    label: "Ask your code",
     href: "/ai-assistant",
-    description: "Repository-aware RAG conversations with file and line citations.",
-    phase: "Phase 4",
+    description: "Search and question a repository, with file and line references.",
   },
   {
     id: "security",
     label: "Security",
     href: "/security",
-    description: "Vulnerability detection, secret scanning, and risk posture.",
-    phase: "Phase 5",
+    description: "Vulnerabilities, leaked secrets and risky dependencies.",
   },
   {
     id: "code-quality",
-    label: "Code Quality",
+    label: "Quality",
     href: "/code-quality",
-    description: "Maintainability metrics, complexity hotspots, and anti-patterns.",
-    phase: "Phase 5",
+    description: "Complexity hotspots and code that is hard to maintain.",
   },
   {
     id: "code-review",
-    label: "Code Review",
+    label: "Review",
     href: "/code-review",
-    description: "Automated pull request analysis and evidence-backed review notes.",
-    phase: "Phase 6",
+    description: "AI review findings and proposed patches.",
   },
   {
     id: "impact-analysis",
-    label: "Impact Analysis",
+    label: "Change impact",
     href: "/impact-analysis",
-    description: "Cross-file blast radius and dependency change propagation.",
-    phase: "Phase 6",
+    description: "See what a change could break.",
   },
   {
     id: "reports",
     label: "Reports",
     href: "/reports",
-    description: "Exportable technical architecture and quality audit reports.",
-    phase: "Phase 7",
+    description: "Export PDF and CSV summaries.",
   },
   {
     id: "settings",
     label: "Settings",
     href: "/settings",
-    description: "Workspace preferences, AI provider routing, and runtime controls.",
-    phase: "Phase 1",
+    description: "Account, connections and service status.",
   },
 ] as const;

@@ -116,12 +116,10 @@ export function ExecutiveDashboard() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
-            <Badge variant="cyan" className="font-mono text-[10px]">
+            <Badge variant="cyan" className="text-xs">
               PART 10 · EXECUTIVE DASHBOARD
             </Badge>
-            <span className="font-mono text-xs text-muted-foreground">
-              Persisted PostgreSQL Aggregates
-            </span>
+            <span className="text-xs text-muted-foreground">Persisted PostgreSQL Aggregates</span>
           </div>
           <h1 className="mt-1 text-xl font-semibold tracking-tight text-foreground">
             Repository Intelligence & Risk Overview
@@ -155,14 +153,12 @@ export function ExecutiveDashboard() {
           <CardHeader className="pb-1.5">
             <CardDescription className="flex items-center justify-between text-xs">
               <span>Repositories</span>
-              <FolderGit2 className="h-3.5 w-3.5 text-cyan-400" />
+              <FolderGit2 className="h-3.5 w-3.5 text-primary" />
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="font-mono text-2xl font-bold text-foreground">
-              {kpis.totalRepositories}
-            </div>
-            <p className="mt-1 font-mono text-[11px] text-muted-foreground">
+            <div className="text-2xl font-bold text-foreground">{kpis.totalRepositories}</div>
+            <p className="mt-1 text-xs text-muted-foreground">
               {kpis.analyzedRepositories} analyzed · {kpis.totalSourceFiles} source files
             </p>
           </CardContent>
@@ -172,16 +168,14 @@ export function ExecutiveDashboard() {
           <CardHeader className="pb-1.5">
             <CardDescription className="flex items-center justify-between text-xs">
               <span>Indexed RAG Chunks</span>
-              <Sparkles className="h-3.5 w-3.5 text-emerald-400" />
+              <Sparkles className="h-3.5 w-3.5 text-success" />
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="font-mono text-2xl font-bold text-foreground">
+            <div className="text-2xl font-bold text-foreground">
               {kpis.totalIndexedChunks.toLocaleString()}
             </div>
-            <p className="mt-1 font-mono text-[11px] text-muted-foreground">
-              Local MiniLM 384-d vectors
-            </p>
+            <p className="mt-1 text-xs text-muted-foreground">Local MiniLM 384-d vectors</p>
           </CardContent>
         </Card>
 
@@ -189,17 +183,17 @@ export function ExecutiveDashboard() {
           <CardHeader className="pb-1.5">
             <CardDescription className="flex items-center justify-between text-xs">
               <span>Static Security Findings</span>
-              <ShieldAlert className="h-3.5 w-3.5 text-red-400" />
+              <ShieldAlert className="h-3.5 w-3.5 text-danger" />
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="font-mono text-2xl font-bold text-foreground">
+            <div className="text-2xl font-bold text-foreground">
               {kpis.securityFindingsOpen}
               <span className="ml-1.5 text-xs font-normal text-muted-foreground">
                 open / {kpis.securityFindingsTotal} total
               </span>
             </div>
-            <p className="mt-1 font-mono text-[11px] text-muted-foreground">
+            <p className="mt-1 text-xs text-muted-foreground">
               {kpis.securityCriticalHighOpen} crit/high open · {kpis.securityFindingsResolved}{" "}
               resolved
             </p>
@@ -210,15 +204,15 @@ export function ExecutiveDashboard() {
           <CardHeader className="pb-1.5">
             <CardDescription className="flex items-center justify-between text-xs">
               <span>AI Code Reviews</span>
-              <Bot className="h-3.5 w-3.5 text-amber-400" />
+              <Bot className="h-3.5 w-3.5 text-warning" />
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="font-mono text-2xl font-bold text-foreground">
+            <div className="text-2xl font-bold text-foreground">
               {kpis.codeReviewSessionsTotal}
               <span className="ml-1.5 text-xs font-normal text-muted-foreground">sessions</span>
             </div>
-            <p className="mt-1 font-mono text-[11px] text-muted-foreground">
+            <p className="mt-1 text-xs text-muted-foreground">
               {kpis.reviewFindingsUniqueCurrentOpen} open current findings (
               {kpis.reviewFindingsHistoricalTotal} historical)
             </p>
@@ -231,7 +225,7 @@ export function ExecutiveDashboard() {
         <Card className="lg:col-span-5">
           <CardHeader className="pb-2">
             <CardTitle className="flex items-center gap-2 text-sm">
-              <BarChart3 className="h-4 w-4 text-emerald-400" />
+              <BarChart3 className="h-4 w-4 text-success" />
               Composite Repository Health
             </CardTitle>
             <CardDescription className="text-xs">
@@ -242,10 +236,10 @@ export function ExecutiveDashboard() {
           <CardContent className="space-y-3">
             <div className="flex items-baseline justify-between rounded-md border border-border bg-secondary/30 p-3">
               <div>
-                <div className="font-mono text-[11px] text-muted-foreground">
+                <div className="text-xs text-muted-foreground">
                   WORKSPACE AVG ({healthSummary.scoredRepositoryCount} scored)
                 </div>
-                <div className="mt-1 font-mono text-3xl font-bold text-foreground">
+                <div className="mt-1 text-3xl font-bold text-foreground">
                   {healthSummary.averageScore !== null
                     ? `${healthSummary.averageScore}/100`
                     : "Not enough data"}
@@ -257,7 +251,7 @@ export function ExecutiveDashboard() {
                 </Badge>
               )}
             </div>
-            <p className="text-[11px] leading-relaxed text-muted-foreground">
+            <p className="text-xs leading-relaxed text-muted-foreground">
               Estimated composite indicator; repositories lacking completed analyses display
               &quot;Not enough data&quot; rather than a synthetic score.
             </p>
@@ -278,7 +272,7 @@ export function ExecutiveDashboard() {
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="flex items-center gap-2 text-sm">
-              <AlertTriangle className="h-4 w-4 text-amber-400" />
+              <AlertTriangle className="h-4 w-4 text-warning" />
               Repositories Requiring Attention
             </CardTitle>
           </CardHeader>
@@ -296,11 +290,11 @@ export function ExecutiveDashboard() {
                   <div className="min-w-0">
                     <Link
                       href={`/repositories/${item.repositoryId}/analytics`}
-                      className="font-mono font-semibold text-cyan-300 hover:underline"
+                      className="font-mono font-semibold text-primary hover:underline"
                     >
                       {item.fullName}
                     </Link>
-                    <p className="mt-0.5 font-mono text-[11px] text-muted-foreground">
+                    <p className="mt-0.5 text-xs text-muted-foreground">
                       {item.counts.criticalHighSecurityFindings} crit/high sec ·{" "}
                       {item.counts.openReviewFindings} open AI findings ·{" "}
                       {item.counts.dependencyCycles} cycles
@@ -316,7 +310,7 @@ export function ExecutiveDashboard() {
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="flex items-center gap-2 text-sm">
-              <FileCode2 className="h-4 w-4 text-cyan-400" />
+              <FileCode2 className="h-4 w-4 text-primary" />
               Latest Pipeline Status
             </CardTitle>
           </CardHeader>
@@ -328,11 +322,11 @@ export function ExecutiveDashboard() {
               >
                 <Link
                   href={`/repositories/${row.repositoryId}/analytics`}
-                  className="truncate font-mono text-foreground hover:text-cyan-300"
+                  className="truncate text-foreground hover:text-primary"
                 >
                   {row.repositoryName}
                 </Link>
-                <div className="flex flex-wrap gap-1 font-mono text-[10px]">
+                <div className="flex flex-wrap gap-1 text-xs">
                   <Badge variant="secondary">ING: {row.ingestionStatus}</Badge>
                   <Badge variant="secondary">CI: {row.codeIntelligenceStatus ?? "NONE"}</Badge>
                   <Badge variant="secondary">SEC: {row.securityScanStatus ?? "NONE"}</Badge>
@@ -366,10 +360,10 @@ export function ExecutiveDashboard() {
                     >
                       {f.severity}
                     </Badge>
-                    <span className="font-mono text-[10px] text-muted-foreground">{f.status}</span>
+                    <span className="text-xs text-muted-foreground">{f.status}</span>
                   </div>
                   <p className="mt-1 truncate font-medium text-foreground">{f.title}</p>
-                  <p className="mt-0.5 truncate font-mono text-[11px] text-muted-foreground">
+                  <p className="mt-0.5 truncate font-mono text-xs text-muted-foreground">
                     {f.repositoryName} · {f.relativePath}:L{f.startLine}
                   </p>
                 </div>
@@ -393,14 +387,12 @@ export function ExecutiveDashboard() {
                   className="block rounded border border-border/70 p-2 hover:bg-secondary/40"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono font-semibold text-cyan-300">
-                      {rev.repositoryName}
-                    </span>
+                    <span className="font-semibold text-primary">{rev.repositoryName}</span>
                     <Badge variant={rev.status === "COMPLETED" ? "default" : "secondary"}>
                       {rev.status}
                     </Badge>
                   </div>
-                  <p className="mt-1 font-mono text-[11px] text-muted-foreground">
+                  <p className="mt-1 text-xs text-muted-foreground">
                     {rev.scope} · {rev.findingsCount} findings · {rev.recommendationsCount}{" "}
                     refactors
                   </p>
@@ -413,7 +405,7 @@ export function ExecutiveDashboard() {
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="flex items-center gap-2 text-sm">
-              <Activity className="h-4 w-4 text-emerald-400" />
+              <Activity className="h-4 w-4 text-success" />
               Recent Persisted Activity
             </CardTitle>
           </CardHeader>
@@ -421,14 +413,12 @@ export function ExecutiveDashboard() {
             {recentActivity.map((act) => (
               <div key={act.id} className="rounded border border-border/70 p-2">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-[11px] font-semibold text-foreground">
-                    {act.title}
-                  </span>
-                  <span className="font-mono text-[10px] text-muted-foreground">
+                  <span className="text-xs font-semibold text-foreground">{act.title}</span>
+                  <span className="text-xs text-muted-foreground">
                     {formatRelativeDate(act.timestamp)}
                   </span>
                 </div>
-                <p className="mt-0.5 font-mono text-[11px] text-muted-foreground">
+                <p className="mt-0.5 text-xs text-muted-foreground">
                   {act.repositoryName} · {act.status} · {act.details}
                 </p>
               </div>

@@ -103,7 +103,7 @@ export function GitHubConnectionSettings() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <CardTitle className="flex items-center gap-2 text-sm font-semibold">
-              <GitBranch className="h-4 w-4 text-cyan-400" />
+              <GitBranch className="h-4 w-4 text-primary" />
               <span>GitHub Integration & App Automation</span>
             </CardTitle>
             <CardDescription>
@@ -128,45 +128,45 @@ export function GitHubConnectionSettings() {
 
       <CardContent className="space-y-4">
         {actionError && (
-          <div className="flex items-start gap-2 rounded-md border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-200">
+          <div className="flex items-start gap-2 rounded-md border border-danger/30 bg-danger/8 px-3 py-2 text-xs text-danger">
             <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
             <span>{actionError}</span>
           </div>
         )}
 
         {actionNotice && (
-          <div className="flex items-start gap-2 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-200">
+          <div className="flex items-start gap-2 rounded-md border border-success/30 bg-success/8 px-3 py-2 text-xs text-success">
             <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0" />
             <span>{actionNotice}</span>
           </div>
         )}
 
         {completeOAuthMutation.isPending && (
-          <div className="flex items-center gap-2 font-mono text-xs text-cyan-300">
+          <div className="flex items-center gap-2 text-xs text-primary">
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
             Completing GitHub OAuth authorization...
           </div>
         )}
 
         {overviewQuery.isLoading ? (
-          <div className="font-mono text-xs text-muted-foreground">
+          <div className="text-xs text-muted-foreground">
             Loading GitHub integration configuration...
           </div>
         ) : overviewQuery.isError ? (
-          <div className="rounded-md border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-200">
+          <div className="rounded-md border border-danger/30 bg-danger/8 px-3 py-2 text-xs text-danger">
             {overviewQuery.error.message}
           </div>
         ) : config ? (
           <>
             <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
-              <div className="rounded-md border border-border bg-[#070b12] px-3 py-2">
-                <div className="font-mono text-[10px] text-muted-foreground">OAuth</div>
+              <div className="rounded-md border border-border bg-subtle px-3 py-2">
+                <div className="text-xs text-muted-foreground">OAuth</div>
                 <Badge variant={config.oauthConfigured ? "default" : "secondary"} className="mt-1">
                   {config.oauthConfigured ? "CONFIGURED" : "UNCONFIGURED"}
                 </Badge>
               </div>
-              <div className="rounded-md border border-border bg-[#070b12] px-3 py-2">
-                <div className="font-mono text-[10px] text-muted-foreground">GitHub App</div>
+              <div className="rounded-md border border-border bg-subtle px-3 py-2">
+                <div className="text-xs text-muted-foreground">GitHub App</div>
                 <Badge
                   variant={config.githubAppConfigured ? "default" : "secondary"}
                   className="mt-1"
@@ -174,8 +174,8 @@ export function GitHubConnectionSettings() {
                   {config.githubAppConfigured ? "CONFIGURED" : "OPTIONAL"}
                 </Badge>
               </div>
-              <div className="rounded-md border border-border bg-[#070b12] px-3 py-2">
-                <div className="font-mono text-[10px] text-muted-foreground">Webhooks</div>
+              <div className="rounded-md border border-border bg-subtle px-3 py-2">
+                <div className="text-xs text-muted-foreground">Webhooks</div>
                 <Badge
                   variant={config.webhookConfigured ? "default" : "secondary"}
                   className="mt-1"
@@ -183,8 +183,8 @@ export function GitHubConnectionSettings() {
                   {config.webhookConfigured ? "HMAC READY" : "UNCONFIGURED"}
                 </Badge>
               </div>
-              <div className="rounded-md border border-border bg-[#070b12] px-3 py-2">
-                <div className="font-mono text-[10px] text-muted-foreground">Token Encryption</div>
+              <div className="rounded-md border border-border bg-subtle px-3 py-2">
+                <div className="text-xs text-muted-foreground">Token Encryption</div>
                 <Badge
                   variant={config.encryptionConfigured ? "default" : "warning"}
                   className="mt-1"
@@ -195,9 +195,9 @@ export function GitHubConnectionSettings() {
             </div>
 
             {!config.oauthConfigured && !config.githubAppConfigured && (
-              <div className="space-y-1.5 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2.5 text-xs text-amber-100">
+              <div className="space-y-1.5 rounded-md border border-warning/30 bg-warning/8 px-3 py-2.5 text-xs text-warning">
                 <div className="font-semibold">GitHub OAuth / App Setup Required</div>
-                <p className="text-[11px] text-amber-200/90">
+                <p className="text-xs text-warning">
                   Configure <code>GITHUB_TOKEN_ENCRYPTION_KEY</code>, <code>GITHUB_CLIENT_ID</code>,{" "}
                   <code>GITHUB_CLIENT_SECRET</code>, and <code>GITHUB_OAUTH_REDIRECT_URI</code> in
                   the backend <code>.env</code> to enable live GitHub authentication. Public GitHub
@@ -207,16 +207,16 @@ export function GitHubConnectionSettings() {
             )}
 
             {connection ? (
-              <div className="space-y-3 rounded-md border border-border bg-[#070b12] p-3">
+              <div className="space-y-3 rounded-md border border-border bg-subtle p-3">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-3">
-                    <ShieldCheck className="h-5 w-5 text-emerald-400" />
+                    <ShieldCheck className="h-5 w-5 text-success" />
                     <div>
                       <div className="text-sm font-medium text-foreground">
-                        Connected as <span className="font-mono">@{connection.githubLogin}</span>
+                        Connected as <span className="">@{connection.githubLogin}</span>
                         {connection.githubName ? ` (${connection.githubName})` : ""}
                       </div>
-                      <div className="font-mono text-[11px] text-muted-foreground">
+                      <div className="text-xs text-muted-foreground">
                         Mode: {connection.connectionType} · Scopes:{" "}
                         {connection.scopes.length > 0 ? connection.scopes.join(", ") : "default"}
                       </div>
@@ -243,7 +243,7 @@ export function GitHubConnectionSettings() {
                       onClick={() => void handleDisconnectGitHub()}
                       disabled={disconnectMutation.isPending}
                     >
-                      <Link2Off className="h-3.5 w-3.5 text-red-400" />
+                      <Link2Off className="h-3.5 w-3.5 text-danger" />
                       Disconnect
                     </Button>
                   </div>
@@ -251,12 +251,12 @@ export function GitHubConnectionSettings() {
 
                 {installations.length > 0 && (
                   <div className="space-y-1 border-t border-border pt-2">
-                    <div className="font-mono text-[10px] uppercase text-muted-foreground">
+                    <div className="text-xs text-muted-foreground">
                       GitHub App Installations ({installations.length})
                     </div>
                     <div className="flex flex-wrap gap-2">
                       {installations.map((inst) => (
-                        <Badge key={inst.id} variant="cyan" className="font-mono text-[11px]">
+                        <Badge key={inst.id} variant="cyan" className="text-xs">
                           @{inst.accountLogin} (#{inst.installationId} · {inst.repositorySelection}{" "}
                           · {inst.linkedReposCount} linked)
                         </Badge>
@@ -267,7 +267,7 @@ export function GitHubConnectionSettings() {
 
                 {accessibleReposQuery.data && accessibleReposQuery.data.items.length > 0 && (
                   <div className="space-y-1 border-t border-border pt-2">
-                    <div className="font-mono text-[10px] uppercase text-muted-foreground">
+                    <div className="text-xs text-muted-foreground">
                       Sample Accessible GitHub Repositories (
                       {accessibleReposQuery.data.items.length})
                     </div>
@@ -276,7 +276,7 @@ export function GitHubConnectionSettings() {
                         <Badge
                           key={repo.githubRepoId}
                           variant="secondary"
-                          className="font-mono text-[11px]"
+                          className="font-mono text-xs"
                         >
                           {repo.fullName} ({repo.defaultBranch})
                         </Badge>
@@ -286,12 +286,12 @@ export function GitHubConnectionSettings() {
                 )}
               </div>
             ) : (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-[#070b12] px-3 py-3">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-subtle px-3 py-3">
                 <div className="space-y-0.5">
                   <div className="text-xs font-medium text-foreground">
                     No GitHub Account Connected
                   </div>
-                  <div className="text-[11px] text-muted-foreground">
+                  <div className="text-xs text-muted-foreground">
                     Tokens are encrypted at rest with AES-256-GCM and never sent to the browser.
                   </div>
                 </div>
@@ -311,13 +311,11 @@ export function GitHubConnectionSettings() {
               </div>
             )}
 
-            <div className="space-y-1 rounded-md border border-border/70 bg-[#070b12]/60 px-3 py-2 text-[11px] text-muted-foreground">
-              <div className="font-mono text-[10px] uppercase text-foreground">
-                Least-Privilege GitHub Permissions
-              </div>
+            <div className="space-y-1 rounded-md border border-border/70 bg-subtle px-3 py-2 text-xs text-muted-foreground">
+              <div className="text-xs text-foreground">Least-Privilege GitHub Permissions</div>
               {config.requiredPermissions.map((perm) => (
                 <div key={perm.name} className="flex items-start gap-2">
-                  <Badge variant="secondary" className="shrink-0 font-mono text-[10px]">
+                  <Badge variant="secondary" className="shrink-0 text-xs">
                     {perm.name}: {perm.access}
                   </Badge>
                   <span>{perm.reason}</span>

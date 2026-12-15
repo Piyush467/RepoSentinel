@@ -259,7 +259,7 @@ export function CodeReviewDashboard({
                 </Link>
               </Button>
             )}
-            <Badge variant="cyan" className="font-mono text-[10px]">
+            <Badge variant="cyan" className="text-xs">
               PART 9 · CODE REVIEW & IMPACT
             </Badge>
           </div>
@@ -282,7 +282,7 @@ export function CodeReviewDashboard({
                 setSelectedReviewId(null);
                 setSelectedPatchId(null);
               }}
-              className="h-9 rounded-md border border-border bg-background px-3 font-mono text-xs text-foreground"
+              className="h-9 rounded-md border border-border bg-background px-3 text-xs text-foreground"
             >
               {completedRepos.map((repo) => (
                 <option key={repo.id} value={repo.id}>
@@ -307,7 +307,7 @@ export function CodeReviewDashboard({
       <Card>
         <CardHeader className="pb-3">
           <CardTitle className="flex items-center gap-2 text-sm">
-            <Sparkles className="h-4 w-4 text-cyan-400" />
+            <Sparkles className="h-4 w-4 text-primary" />
             Launch Bounded AI Code Review
           </CardTitle>
           <CardDescription className="text-xs">
@@ -321,14 +321,14 @@ export function CodeReviewDashboard({
             className="grid grid-cols-1 gap-3 md:grid-cols-4"
           >
             <div className="space-y-1">
-              <label className="font-mono text-xs text-muted-foreground" htmlFor="review-scope">
+              <label className="text-xs text-muted-foreground" htmlFor="review-scope">
                 Review Scope
               </label>
               <select
                 id="review-scope"
                 value={scope}
                 onChange={(e) => setScope(e.target.value as CodeReviewScope)}
-                className="h-9 w-full rounded-md border border-border bg-background px-3 font-mono text-xs text-foreground"
+                className="h-9 w-full rounded-md border border-border bg-background px-3 text-xs text-foreground"
               >
                 <option value="REPOSITORY">Entire Repository</option>
                 <option value="FILE">Selected File</option>
@@ -338,11 +338,11 @@ export function CodeReviewDashboard({
             </div>
 
             <div className="space-y-1 md:col-span-2">
-              <label className="font-mono text-xs text-muted-foreground" htmlFor="review-target">
+              <label className="text-xs text-muted-foreground" htmlFor="review-target">
                 Target Scope Parameter
               </label>
               {scope === "REPOSITORY" && (
-                <div className="flex h-9 items-center rounded-md border border-border bg-secondary/40 px-3 font-mono text-xs text-muted-foreground">
+                <div className="flex h-9 items-center rounded-md border border-border bg-secondary/40 px-3 text-xs text-muted-foreground">
                   Bounded priority source batch across repository
                 </div>
               )}
@@ -352,7 +352,7 @@ export function CodeReviewDashboard({
                   value={targetFileId}
                   onChange={(e) => setTargetFileId(e.target.value)}
                   required
-                  className="h-9 w-full rounded-md border border-border bg-background px-3 font-mono text-xs text-foreground"
+                  className="h-9 w-full rounded-md border border-border bg-background px-3 text-xs text-foreground"
                 >
                   <option value="">Choose file...</option>
                   {(filesQuery.data?.items ?? []).map((f) => (
@@ -399,7 +399,7 @@ export function CodeReviewDashboard({
           </form>
 
           {createReviewMutation.error && (
-            <p className="mt-2 text-xs text-red-400">
+            <p className="mt-2 text-xs text-danger">
               {createReviewMutation.error instanceof ApiClientError
                 ? createReviewMutation.error.message
                 : "Failed to queue code review."}
@@ -471,7 +471,7 @@ export function CodeReviewDashboard({
           <Card className="lg:col-span-4 h-fit">
             <CardHeader className="pb-2">
               <CardTitle className="flex items-center gap-2 text-sm">
-                <History className="h-4 w-4 text-cyan-400" />
+                <History className="h-4 w-4 text-primary" />
                 Review History ({reviews.length})
               </CardTitle>
             </CardHeader>
@@ -488,12 +488,12 @@ export function CodeReviewDashboard({
                     }}
                     className={`w-full rounded-md border p-3 text-left transition ${
                       selected
-                        ? "border-cyan-500/60 bg-cyan-950/20"
+                        ? "border-primary/30 bg-primary/5"
                         : "border-border bg-background/50 hover:border-border/80 hover:bg-secondary/40"
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <Badge variant="secondary" className="font-mono text-[10px]">
+                      <Badge variant="secondary" className="text-xs">
                         {item.scope}
                       </Badge>
                       <ReviewStatusBadge status={item.status} />
@@ -501,7 +501,7 @@ export function CodeReviewDashboard({
                     <p className="mt-1.5 truncate font-mono text-xs text-foreground">
                       {item.targetSymbolName || item.targetPath || "Entire Repository"}
                     </p>
-                    <div className="mt-2 flex items-center justify-between font-mono text-[11px] text-muted-foreground">
+                    <div className="mt-2 flex items-center justify-between text-xs text-muted-foreground">
                       <span>
                         {item.findingsCount} findings · {item.recommendationsCount} refactors
                       </span>
@@ -548,8 +548,8 @@ export function CodeReviewDashboard({
                 </CardHeader>
                 <CardContent className="space-y-4 text-xs">
                   {isActiveCodeReviewStatus(review.status) && (
-                    <div className="rounded-md border border-cyan-500/30 bg-cyan-950/20 p-3">
-                      <div className="flex items-center justify-between font-mono text-cyan-300">
+                    <div className="rounded-md border border-primary/30 bg-primary/5 p-3">
+                      <div className="flex items-center justify-between text-primary">
                         <span className="flex items-center gap-1.5">
                           <RefreshCw className="h-3.5 w-3.5 animate-spin" />
                           Stage: {review.currentStage ?? "RUNNING"}
@@ -558,7 +558,7 @@ export function CodeReviewDashboard({
                       </div>
                       <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-secondary">
                         <div
-                          className="h-full bg-cyan-400 transition-all"
+                          className="h-full bg-primary transition-all"
                           style={{ width: `${review.progress}%` }}
                         />
                       </div>
@@ -566,8 +566,8 @@ export function CodeReviewDashboard({
                   )}
 
                   {review.errorMessage && (
-                    <div className="rounded-md border border-red-500/40 bg-red-950/20 p-3 text-red-200">
-                      <AlertTriangle className="mb-1 inline h-3.5 w-3.5 text-red-400" />{" "}
+                    <div className="rounded-md border border-danger/30 bg-danger/5 p-3 text-danger">
+                      <AlertTriangle className="mb-1 inline h-3.5 w-3.5 text-danger" />{" "}
                       {review.errorMessage}
                     </div>
                   )}
@@ -580,27 +580,27 @@ export function CodeReviewDashboard({
 
                   <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
                     {[
-                      { label: "CRITICAL", count: review.criticalCount, cls: "text-red-400" },
-                      { label: "HIGH", count: review.highCount, cls: "text-orange-400" },
-                      { label: "MEDIUM", count: review.mediumCount, cls: "text-amber-300" },
-                      { label: "LOW", count: review.lowCount, cls: "text-cyan-400" },
+                      { label: "CRITICAL", count: review.criticalCount, cls: "text-danger" },
+                      { label: "HIGH", count: review.highCount, cls: "text-high" },
+                      { label: "MEDIUM", count: review.mediumCount, cls: "text-warning" },
+                      { label: "LOW", count: review.lowCount, cls: "text-primary" },
                       { label: "INFO", count: review.infoCount, cls: "text-muted-foreground" },
                     ].map((s) => (
                       <div key={s.label} className="rounded border border-border p-2.5 text-center">
-                        <div className={`font-mono text-lg font-bold ${s.cls}`}>{s.count}</div>
-                        <div className="font-mono text-[10px] text-muted-foreground">{s.label}</div>
+                        <div className={` text-lg font-bold ${s.cls}`}>{s.count}</div>
+                        <div className="text-xs text-muted-foreground">{s.label}</div>
                       </div>
                     ))}
                   </div>
 
                   {Object.keys(review.categoryCounts).length > 0 && (
                     <div>
-                      <div className="mb-2 font-mono text-[11px] text-muted-foreground">
+                      <div className="mb-2 text-xs text-muted-foreground">
                         Category Distribution
                       </div>
                       <div className="flex flex-wrap gap-2">
                         {Object.entries(review.categoryCounts).map(([cat, count]) => (
-                          <Badge key={cat} variant="secondary" className="font-mono text-xs">
+                          <Badge key={cat} variant="secondary" className="text-xs">
                             {cat}: {count}
                           </Badge>
                         ))}
@@ -608,7 +608,7 @@ export function CodeReviewDashboard({
                     </div>
                   )}
 
-                  <div className="grid grid-cols-2 gap-3 rounded border border-border/70 bg-background/50 p-3 font-mono text-[11px] sm:grid-cols-4">
+                  <div className="grid grid-cols-2 gap-3 rounded border border-border/70 bg-background/50 p-3 text-xs sm:grid-cols-4">
                     <div>
                       <span className="text-muted-foreground">Files Reviewed</span>
                       <div className="mt-0.5 text-foreground">{review.filesReviewed}</div>
@@ -651,7 +651,7 @@ export function CodeReviewDashboard({
                       aria-label="Filter by severity"
                       value={severityFilter}
                       onChange={(e) => setSeverityFilter(e.target.value as FindingSeverity | "")}
-                      className="h-8 rounded-md border border-border bg-background px-2 font-mono text-xs"
+                      className="h-8 rounded-md border border-border bg-background px-2 text-xs"
                     >
                       <option value="">All severities</option>
                       {SEVERITIES.map((s) => (
@@ -666,7 +666,7 @@ export function CodeReviewDashboard({
                       onChange={(e) =>
                         setCategoryFilter(e.target.value as ReviewFindingCategory | "")
                       }
-                      className="h-8 rounded-md border border-border bg-background px-2 font-mono text-xs"
+                      className="h-8 rounded-md border border-border bg-background px-2 text-xs"
                     >
                       <option value="">All categories</option>
                       {FINDING_CATEGORIES.map((c) => (
@@ -679,7 +679,7 @@ export function CodeReviewDashboard({
                       aria-label="Filter by status"
                       value={statusFilter}
                       onChange={(e) => setStatusFilter(e.target.value as ReviewFindingStatus | "")}
-                      className="h-8 rounded-md border border-border bg-background px-2 font-mono text-xs"
+                      className="h-8 rounded-md border border-border bg-background px-2 text-xs"
                     >
                       <option value="">All statuses</option>
                       {FINDING_STATUSES.map((st) => (
@@ -692,7 +692,7 @@ export function CodeReviewDashboard({
                 </Card>
 
                 {generatePatchMutation.error && (
-                  <p className="text-xs text-red-400">
+                  <p className="text-xs text-danger">
                     {generatePatchMutation.error instanceof ApiClientError
                       ? generatePatchMutation.error.message
                       : "Failed to generate patch proposal."}
@@ -717,18 +717,18 @@ export function CodeReviewDashboard({
                           <div className="space-y-1">
                             <div className="flex flex-wrap items-center gap-2">
                               <SeverityBadge severity={finding.severity} />
-                              <Badge variant="secondary" className="font-mono text-[10px]">
+                              <Badge variant="secondary" className="text-xs">
                                 {finding.category}
                               </Badge>
-                              <Badge variant="secondary" className="font-mono text-[10px]">
+                              <Badge variant="secondary" className="text-xs">
                                 {Math.round(finding.confidence * 100)}% conf
                               </Badge>
-                              <Badge variant="secondary" className="font-mono text-[10px]">
+                              <Badge variant="secondary" className="text-xs">
                                 {finding.status}
                               </Badge>
                             </div>
                             <CardTitle className="text-sm">{finding.title}</CardTitle>
-                            <p className="font-mono text-xs text-cyan-400">
+                            <p className="font-mono text-xs text-primary">
                               <FileCode2 className="mr-1 inline h-3.5 w-3.5" />
                               {finding.relativePath}:L{finding.startLine}-L{finding.endLine}
                               {finding.symbolName ? ` · ${finding.symbolName}` : ""}
@@ -746,7 +746,7 @@ export function CodeReviewDashboard({
                                   status: e.target.value as ReviewFindingStatus,
                                 })
                               }
-                              className="h-7 rounded border border-border bg-background px-2 font-mono text-[11px]"
+                              className="h-7 rounded border border-border bg-background px-2 text-xs"
                             >
                               {FINDING_STATUSES.map((st) => (
                                 <option key={st} value={st}>
@@ -788,30 +788,26 @@ export function CodeReviewDashboard({
                         <p className="leading-relaxed text-foreground">{finding.explanation}</p>
                         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                           <div className="rounded border border-border/70 bg-secondary/20 p-2.5">
-                            <span className="font-mono text-[10px] text-muted-foreground">
-                              WHY IT MATTERS
-                            </span>
+                            <span className="text-xs text-muted-foreground">WHY IT MATTERS</span>
                             <p className="mt-1 text-foreground">{finding.whyItMatters}</p>
                           </div>
                           <div className="rounded border border-border/70 bg-secondary/20 p-2.5">
-                            <span className="font-mono text-[10px] text-muted-foreground">
-                              RECOMMENDED FIX
-                            </span>
+                            <span className="text-xs text-muted-foreground">RECOMMENDED FIX</span>
                             <p className="mt-1 text-foreground">{finding.recommendedFix}</p>
                           </div>
                         </div>
 
                         {finding.evidenceRefs.length > 0 && (
                           <div className="space-y-1">
-                            <span className="font-mono text-[10px] text-muted-foreground">
+                            <span className="font-mono text-xs text-muted-foreground">
                               VERIFIED EVIDENCE
                             </span>
                             {finding.evidenceRefs.map((ref, idx) => (
                               <div
                                 key={idx}
-                                className="rounded border border-border/60 bg-background p-2 font-mono text-[11px]"
+                                className="rounded border border-border/60 bg-background p-2 font-mono text-xs"
                               >
-                                <div className="text-cyan-300">
+                                <div className="text-primary">
                                   {ref.relativePath}:L{ref.startLine}-L{ref.endLine}
                                 </div>
                                 {ref.snippetExcerpt && (
@@ -847,7 +843,7 @@ export function CodeReviewDashboard({
                               <RiskBadge level={rec.riskLevel} label="RISK" />
                             </div>
                             <CardTitle className="text-sm">{rec.title}</CardTitle>
-                            <p className="font-mono text-xs text-cyan-400">
+                            <p className="font-mono text-xs text-primary">
                               <Layers className="mr-1 inline h-3.5 w-3.5" />
                               {rec.relativePath}:L{rec.startLine}-L{rec.endLine}
                             </p>
@@ -885,20 +881,16 @@ export function CodeReviewDashboard({
                         <p className="text-foreground">{rec.problemDescription}</p>
                         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                           <div className="rounded border border-border/70 bg-secondary/20 p-2.5">
-                            <span className="font-mono text-[10px] text-muted-foreground">
-                              EXPECTED BENEFIT
-                            </span>
+                            <span className="text-xs text-muted-foreground">EXPECTED BENEFIT</span>
                             <p className="mt-1 text-foreground">{rec.expectedBenefit}</p>
                           </div>
                           <div className="rounded border border-border/70 bg-secondary/20 p-2.5">
-                            <span className="font-mono text-[10px] text-muted-foreground">
-                              PROPOSED SOLUTION
-                            </span>
+                            <span className="text-xs text-muted-foreground">PROPOSED SOLUTION</span>
                             <p className="mt-1 text-foreground">{rec.proposedSolution}</p>
                           </div>
                         </div>
                         {(rec.affectedFiles.length > 0 || rec.affectedSymbols.length > 0) && (
-                          <div className="flex flex-wrap gap-1.5 font-mono text-[11px] text-muted-foreground">
+                          <div className="flex flex-wrap gap-1.5 text-xs text-muted-foreground">
                             {rec.affectedFiles.map((f) => (
                               <Badge key={f} variant="secondary">
                                 file: {f}

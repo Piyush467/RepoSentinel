@@ -114,7 +114,7 @@ export function RepositoriesDashboard() {
               return (
                 <Card
                   key={repo.id}
-                  className="border-border bg-card/85 transition-colors hover:border-slate-700"
+                  className="border-border bg-card/85 transition-colors hover:border-border-strong"
                 >
                   <CardHeader className="pb-3">
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
@@ -122,7 +122,7 @@ export function RepositoriesDashboard() {
                         <div className="flex flex-wrap items-center gap-2">
                           <Link
                             href={`/repositories/${repo.id}`}
-                            className="truncate text-sm font-semibold text-foreground hover:text-emerald-300"
+                            className="truncate text-sm font-semibold text-foreground hover:text-success"
                           >
                             {repo.name}
                           </Link>
@@ -130,20 +130,20 @@ export function RepositoriesDashboard() {
                           <IngestionStatusBadge status={repo.status} />
                         </div>
 
-                        <CardDescription className="font-mono text-[11px]">
+                        <CardDescription className="font-mono text-xs">
                           {repo.fullName} · branch: {repo.defaultBranch}
                           {repo.commitSha ? ` · ${repo.commitSha.slice(0, 7)}` : ""}
                         </CardDescription>
 
                         {repo.description && (
-                          <p className="text-xs text-slate-300">{repo.description}</p>
+                          <p className="text-xs text-foreground">{repo.description}</p>
                         )}
                       </div>
 
                       <div className="flex shrink-0 items-center gap-2">
                         {isConfirming ? (
-                          <div className="flex items-center gap-1.5 rounded-md border border-red-500/30 bg-red-500/10 px-2 py-1">
-                            <span className="text-[11px] text-red-200">Delete?</span>
+                          <div className="flex items-center gap-1.5 rounded-md border border-danger/30 bg-danger/8 px-2 py-1">
+                            <span className="text-xs text-danger">Delete?</span>
                             <Button
                               type="button"
                               variant="destructive"
@@ -174,7 +174,7 @@ export function RepositoriesDashboard() {
                             title="Delete repository"
                             aria-label={`Delete repository ${repo.name}`}
                           >
-                            <Trash2 className="h-4 w-4 text-muted-foreground hover:text-red-400" />
+                            <Trash2 className="h-4 w-4 text-muted-foreground hover:text-danger" />
                           </Button>
                         )}
 
@@ -190,13 +190,13 @@ export function RepositoriesDashboard() {
 
                   <CardContent className="space-y-3">
                     {repo.status === "FAILED" && repo.errorMessage && (
-                      <div className="rounded-md border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-200">
+                      <div className="rounded-md border border-danger/30 bg-danger/8 px-3 py-2 text-xs text-danger">
                         {repo.errorMessage}
                       </div>
                     )}
 
                     <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3 text-xs">
-                      <div className="flex flex-wrap items-center gap-4 font-mono text-[11px] text-muted-foreground">
+                      <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
                         <span>
                           Files:{" "}
                           <strong className="text-foreground">

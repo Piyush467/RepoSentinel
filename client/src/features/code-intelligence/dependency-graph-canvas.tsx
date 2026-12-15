@@ -31,13 +31,13 @@ function ModuleNodeCard({ data }: NodeProps<ModuleFlowNode>) {
   const fileName = parts[parts.length - 1] ?? module.relativePath;
   const dirName = parts.slice(0, -1).join("/") || ".";
 
-  let borderClass = "border-slate-700/80 bg-[#0c121d]";
+  let borderClass = "border-border-strong bg-subtle";
   if (isSelected) {
-    borderClass = "border-emerald-400 bg-emerald-950/30 ring-1 ring-emerald-400/50";
+    borderClass = "border-success/30 bg-success/5 ring-1 ring-primary/40";
   } else if (module.inCycle) {
-    borderClass = "border-red-500/70 bg-red-950/20";
+    borderClass = "border-danger/30 bg-danger/5";
   } else if (isConnected) {
-    borderClass = "border-cyan-400/70 bg-cyan-950/25";
+    borderClass = "border-primary/30 bg-primary/5";
   }
 
   return (
@@ -49,20 +49,23 @@ function ModuleNodeCard({ data }: NodeProps<ModuleFlowNode>) {
       <Handle
         type="target"
         position={Position.Left}
-        className="!h-2 !w-2 !border-slate-600 !bg-cyan-400"
+        className="!h-2 !w-2 !border-border-strong !bg-primary"
       />
       <div className="flex items-center justify-between gap-2">
-        <span className="truncate text-xs font-semibold text-slate-100" title={module.relativePath}>
+        <span
+          className="truncate text-xs font-semibold text-foreground"
+          title={module.relativePath}
+        >
           {fileName}
         </span>
-        <span className="shrink-0 rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] text-cyan-300">
+        <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-xs text-primary">
           {module.language}
         </span>
       </div>
-      <div className="mt-0.5 truncate font-mono text-[10px] text-slate-400" title={dirName}>
+      <div className="mt-0.5 truncate text-xs text-muted-foreground" title={dirName}>
         {dirName}
       </div>
-      <div className="mt-1.5 flex items-center justify-between font-mono text-[10px] text-slate-400">
+      <div className="mt-1.5 flex items-center justify-between font-mono text-xs text-muted-foreground">
         <span>in:{module.incomingCount}</span>
         <span>out:{module.outgoingCount}</span>
         <span>sym:{module.symbolCount}</span>
@@ -70,7 +73,7 @@ function ModuleNodeCard({ data }: NodeProps<ModuleFlowNode>) {
       <Handle
         type="source"
         position={Position.Right}
-        className="!h-2 !w-2 !border-slate-600 !bg-emerald-400"
+        className="!h-2 !w-2 !border-border-strong !bg-primary"
       />
     </div>
   );
@@ -180,16 +183,16 @@ export function DependencyGraphCanvas({
       const isIn = incomingEdgeIds.has(edge.id);
       const hasFocus = Boolean(selectedFileId);
 
-      let stroke = "#334155";
+      let stroke = "#cfd3dc";
       let strokeWidth = 1.5;
       let opacity = hasFocus ? 0.2 : 0.75;
 
       if (isOut) {
-        stroke = "#10b981";
+        stroke = "#2536d4";
         strokeWidth = 2.2;
         opacity = 1;
       } else if (isIn) {
-        stroke = "#22d3ee";
+        stroke = "#b84a0b";
         strokeWidth = 2.2;
         opacity = 1;
       }
@@ -213,7 +216,7 @@ export function DependencyGraphCanvas({
   }, [graph, normalizedSearch, selectedFileId]);
 
   return (
-    <div className="h-[520px] w-full overflow-hidden rounded-lg border border-border bg-[#060a11]">
+    <div className="h-[520px] w-full overflow-hidden rounded-lg border border-border bg-subtle">
       <ReactFlow
         nodes={flowNodes}
         edges={flowEdges}
@@ -226,14 +229,14 @@ export function DependencyGraphCanvas({
           onSelectFile(node.id);
         }}
       >
-        <Background color="#1e293b" gap={20} size={1} />
+        <Background color="#e3e5ea" gap={20} size={1} />
         <Controls />
         <MiniMap
           nodeColor={(node) => {
             const data = node.data as ModuleNodeData | undefined;
-            if (data?.isSelected) return "#10b981";
-            if (data?.module?.inCycle) return "#ef4444";
-            return "#334155";
+            if (data?.isSelected) return "#2536d4";
+            if (data?.module?.inCycle) return "#bb1f34";
+            return "#cfd3dc";
           }}
           maskColor="rgba(6, 10, 17, 0.75)"
         />

@@ -71,7 +71,7 @@ export function RepositoryAnalyticsDashboard({ repositoryId }: { repositoryId: s
                 Repository
               </Link>
             </Button>
-            <Badge variant="cyan" className="font-mono text-[10px]">
+            <Badge variant="cyan" className="text-xs">
               PART 10 · REPOSITORY ANALYTICS
             </Badge>
           </div>
@@ -127,7 +127,7 @@ export function RepositoryAnalyticsDashboard({ repositoryId }: { repositoryId: s
       {/* Coverage / unavailable metrics disclosure */}
       <div className="rounded-md border border-border bg-secondary/25 px-4 py-3 text-xs text-muted-foreground">
         <div className="flex items-center gap-1.5 font-semibold text-foreground">
-          <Info className="h-3.5 w-3.5 text-cyan-400" />
+          <Info className="h-3.5 w-3.5 text-primary" />
           Data Coverage &amp; Measurement Boundaries ({data.health.analysisCoveragePercent}%
           pipelines complete)
         </div>
@@ -149,11 +149,11 @@ export function RepositoryAnalyticsDashboard({ repositoryId }: { repositoryId: s
                     {data.health.formulaDescription}
                   </CardDescription>
                 </div>
-                <div className="text-right font-mono">
+                <div className="text-right">
                   <div className="text-2xl font-bold text-foreground">
                     {data.health.score !== null ? `${data.health.score}/100` : "Not enough data"}
                   </div>
-                  <div className="text-[11px] text-muted-foreground">{data.health.label}</div>
+                  <div className="text-xs text-muted-foreground">{data.health.label}</div>
                 </div>
               </div>
             </CardHeader>
@@ -176,7 +176,7 @@ export function RepositoryAnalyticsDashboard({ repositoryId }: { repositoryId: s
                     </div>
                     <p className="mt-1 text-muted-foreground">{factor.summary}</p>
                     {factor.deductions.length > 0 && (
-                      <ul className="mt-1.5 list-disc pl-4 font-mono text-[11px] text-amber-300">
+                      <ul className="mt-1.5 list-disc pl-4 text-xs text-warning">
                         {factor.deductions.map((d, idx) => (
                           <li key={idx}>{d}</li>
                         ))}
@@ -185,7 +185,7 @@ export function RepositoryAnalyticsDashboard({ repositoryId }: { repositoryId: s
                   </div>
                 ))}
               </div>
-              <p className="text-[11px] text-muted-foreground">{data.health.disclaimer}</p>
+              <p className="text-xs text-muted-foreground">{data.health.disclaimer}</p>
             </CardContent>
           </Card>
         </div>
@@ -198,7 +198,7 @@ export function RepositoryAnalyticsDashboard({ repositoryId }: { repositoryId: s
               <CardHeader className="pb-1">
                 <CardDescription className="text-xs">Total / Eligible Files</CardDescription>
               </CardHeader>
-              <CardContent className="font-mono text-xl font-bold">
+              <CardContent className="text-xl font-bold">
                 {data.composition.eligibleFiles} / {data.composition.totalFiles}
               </CardContent>
             </Card>
@@ -206,7 +206,7 @@ export function RepositoryAnalyticsDashboard({ repositoryId }: { repositoryId: s
               <CardHeader className="pb-1">
                 <CardDescription className="text-xs">Analyzable Files</CardDescription>
               </CardHeader>
-              <CardContent className="font-mono text-xl font-bold">
+              <CardContent className="text-xl font-bold">
                 {data.composition.analyzableFilesCount}
               </CardContent>
             </Card>
@@ -214,7 +214,7 @@ export function RepositoryAnalyticsDashboard({ repositoryId }: { repositoryId: s
               <CardHeader className="pb-1">
                 <CardDescription className="text-xs">Indexed RAG Chunks</CardDescription>
               </CardHeader>
-              <CardContent className="font-mono text-xl font-bold">
+              <CardContent className="text-xl font-bold">
                 {data.composition.indexedChunkCount}
               </CardContent>
             </Card>
@@ -222,7 +222,7 @@ export function RepositoryAnalyticsDashboard({ repositoryId }: { repositoryId: s
               <CardHeader className="pb-1">
                 <CardDescription className="text-xs">Embedding Model</CardDescription>
               </CardHeader>
-              <CardContent className="truncate font-mono text-xs text-cyan-300">
+              <CardContent className="truncate text-xs text-primary">
                 {data.composition.embeddingModel ?? "Not indexed"}
               </CardContent>
             </Card>
@@ -267,7 +267,7 @@ export function RepositoryAnalyticsDashboard({ repositoryId }: { repositoryId: s
               <CardHeader className="pb-1">
                 <CardDescription className="text-xs">Internal / External Deps</CardDescription>
               </CardHeader>
-              <CardContent className="font-mono text-xl font-bold">
+              <CardContent className="text-xl font-bold">
                 {data.codeIntelligence.internalDependencies} /{" "}
                 {data.codeIntelligence.externalDependencies}
               </CardContent>
@@ -276,7 +276,7 @@ export function RepositoryAnalyticsDashboard({ repositoryId }: { repositoryId: s
               <CardHeader className="pb-1">
                 <CardDescription className="text-xs">Unresolved Imports</CardDescription>
               </CardHeader>
-              <CardContent className="font-mono text-xl font-bold text-amber-300">
+              <CardContent className="text-xl font-bold text-warning">
                 {data.codeIntelligence.unresolvedDependencies}
               </CardContent>
             </Card>
@@ -284,7 +284,7 @@ export function RepositoryAnalyticsDashboard({ repositoryId }: { repositoryId: s
               <CardHeader className="pb-1">
                 <CardDescription className="text-xs">Circular Cycles</CardDescription>
               </CardHeader>
-              <CardContent className="font-mono text-xl font-bold text-red-400">
+              <CardContent className="text-xl font-bold text-danger">
                 {data.codeIntelligence.cycleCount}
               </CardContent>
             </Card>
@@ -302,7 +302,7 @@ export function RepositoryAnalyticsDashboard({ repositoryId }: { repositoryId: s
             <Card>
               <CardHeader className="pb-2">
                 <CardTitle className="flex items-center gap-2 text-sm">
-                  <GitBranch className="h-4 w-4 text-cyan-400" />
+                  <GitBranch className="h-4 w-4 text-primary" />
                   Most Connected Files
                 </CardTitle>
               </CardHeader>
@@ -316,7 +316,7 @@ export function RepositoryAnalyticsDashboard({ repositoryId }: { repositoryId: s
                       className="flex items-center justify-between rounded border border-border/70 px-2.5 py-1.5 font-mono"
                     >
                       <span className="truncate">{f.relativePath}</span>
-                      <span className="shrink-0 text-[11px] text-cyan-300">
+                      <span className="shrink-0 text-xs text-primary">
                         {f.incomingCount} in · {f.outgoingCount} out
                       </span>
                     </div>
@@ -335,7 +335,7 @@ export function RepositoryAnalyticsDashboard({ repositoryId }: { repositoryId: s
               <CardHeader className="pb-1">
                 <CardDescription className="text-xs">Measured Files</CardDescription>
               </CardHeader>
-              <CardContent className="font-mono text-xl font-bold">
+              <CardContent className="text-xl font-bold">
                 {data.codeQuality.measuredFileCount}
               </CardContent>
             </Card>
@@ -343,7 +343,7 @@ export function RepositoryAnalyticsDashboard({ repositoryId }: { repositoryId: s
               <CardHeader className="pb-1">
                 <CardDescription className="text-xs">Avg Maintainability</CardDescription>
               </CardHeader>
-              <CardContent className="font-mono text-xl font-bold">
+              <CardContent className="text-xl font-bold">
                 {data.codeQuality.avgMaintainabilityIndex ?? "N/A"}
               </CardContent>
             </Card>
@@ -351,7 +351,7 @@ export function RepositoryAnalyticsDashboard({ repositoryId }: { repositoryId: s
               <CardHeader className="pb-1">
                 <CardDescription className="text-xs">Max Cyclomatic</CardDescription>
               </CardHeader>
-              <CardContent className="font-mono text-xl font-bold">
+              <CardContent className="text-xl font-bold">
                 {data.codeQuality.maxCyclomaticComplexity ?? "N/A"}
               </CardContent>
             </Card>
@@ -359,7 +359,7 @@ export function RepositoryAnalyticsDashboard({ repositoryId }: { repositoryId: s
               <CardHeader className="pb-1">
                 <CardDescription className="text-xs">Duplicate Blocks</CardDescription>
               </CardHeader>
-              <CardContent className="font-mono text-xl font-bold">
+              <CardContent className="text-xl font-bold">
                 {data.codeQuality.totalDuplicateBlocks}
               </CardContent>
             </Card>
@@ -392,7 +392,7 @@ export function RepositoryAnalyticsDashboard({ repositoryId }: { repositoryId: s
                       className="flex items-center justify-between rounded border border-border/70 px-2.5 py-1.5 font-mono"
                     >
                       <span className="truncate">{h.relativePath}</span>
-                      <span className="shrink-0 text-[11px] text-amber-300">
+                      <span className="shrink-0 text-xs text-warning">
                         CC {h.maxCyclomaticComplexity} · nest {h.maxNestingDepth} · dup{" "}
                         {h.duplicateBlockCount}
                       </span>
@@ -420,7 +420,7 @@ export function RepositoryAnalyticsDashboard({ repositoryId }: { repositoryId: s
             <CardHeader className="pb-2">
               <CardTitle className="text-sm">AI Code Review &amp; Patch Posture</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-2 text-xs font-mono">
+            <CardContent className="space-y-2 text-xs">
               <div className="flex justify-between rounded border border-border/70 p-2.5">
                 <span className="text-muted-foreground">Review Sessions (Completed / Total)</span>
                 <span>
@@ -469,7 +469,7 @@ export function RepositoryAnalyticsDashboard({ repositoryId }: { repositoryId: s
                     Security Scans ({historyQuery.data.securityScans.length})
                   </CardTitle>
                 </CardHeader>
-                <CardContent className="max-h-64 space-y-1.5 overflow-auto text-xs font-mono">
+                <CardContent className="max-h-64 space-y-1.5 overflow-auto text-xs">
                   {historyQuery.data.securityScans.length === 0 ? (
                     <p className="text-muted-foreground">No scans recorded.</p>
                   ) : (
@@ -495,7 +495,7 @@ export function RepositoryAnalyticsDashboard({ repositoryId }: { repositoryId: s
                     AI Code Reviews ({historyQuery.data.codeReviews.length})
                   </CardTitle>
                 </CardHeader>
-                <CardContent className="max-h-64 space-y-1.5 overflow-auto text-xs font-mono">
+                <CardContent className="max-h-64 space-y-1.5 overflow-auto text-xs">
                   {historyQuery.data.codeReviews.length === 0 ? (
                     <p className="text-muted-foreground">No reviews recorded.</p>
                   ) : (

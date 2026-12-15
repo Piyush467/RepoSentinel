@@ -79,7 +79,7 @@ export function CodeReviewAnalyticsDashboard() {
                 Code Review Workspace
               </Link>
             </Button>
-            <Badge variant="cyan" className="font-mono text-[10px]">
+            <Badge variant="cyan" className="text-xs">
               PART 10 · AI REVIEW ANALYTICS
             </Badge>
           </div>
@@ -95,14 +95,14 @@ export function CodeReviewAnalyticsDashboard() {
       <Card>
         <CardContent className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 lg:grid-cols-4">
           <div className="space-y-1">
-            <label className="font-mono text-xs text-muted-foreground" htmlFor="cr-repo-filter">
+            <label className="text-xs text-muted-foreground" htmlFor="cr-repo-filter">
               Repository
             </label>
             <select
               id="cr-repo-filter"
               value={repositoryId}
               onChange={(e) => setRepositoryId(e.target.value)}
-              className="h-9 w-full rounded-md border border-border bg-background px-3 font-mono text-xs"
+              className="h-9 w-full rounded-md border border-border bg-background px-3 text-xs"
             >
               <option value="">All Owned Repositories</option>
               {repositories.map((r) => (
@@ -113,7 +113,7 @@ export function CodeReviewAnalyticsDashboard() {
             </select>
           </div>
           <div className="space-y-1">
-            <label className="font-mono text-xs text-muted-foreground" htmlFor="cr-from">
+            <label className="text-xs text-muted-foreground" htmlFor="cr-from">
               From Date
             </label>
             <Input
@@ -121,11 +121,11 @@ export function CodeReviewAnalyticsDashboard() {
               type="date"
               value={fromDate}
               onChange={(e) => setFromDate(e.target.value)}
-              className="h-9 font-mono text-xs"
+              className="h-9 text-xs"
             />
           </div>
           <div className="space-y-1">
-            <label className="font-mono text-xs text-muted-foreground" htmlFor="cr-to">
+            <label className="text-xs text-muted-foreground" htmlFor="cr-to">
               To Date
             </label>
             <Input
@@ -133,18 +133,18 @@ export function CodeReviewAnalyticsDashboard() {
               type="date"
               value={toDate}
               onChange={(e) => setToDate(e.target.value)}
-              className="h-9 font-mono text-xs"
+              className="h-9 text-xs"
             />
           </div>
           <div className="space-y-1">
-            <label className="font-mono text-xs text-muted-foreground" htmlFor="cr-interval">
+            <label className="text-xs text-muted-foreground" htmlFor="cr-interval">
               Trend Interval
             </label>
             <select
               id="cr-interval"
               value={interval}
               onChange={(e) => setInterval(e.target.value as AnalyticsInterval)}
-              className="h-9 w-full rounded-md border border-border bg-background px-3 font-mono text-xs"
+              className="h-9 w-full rounded-md border border-border bg-background px-3 text-xs"
             >
               <option value="day">Daily</option>
               <option value="week">Weekly</option>
@@ -160,12 +160,12 @@ export function CodeReviewAnalyticsDashboard() {
           <CardHeader className="pb-1">
             <CardDescription className="flex items-center justify-between text-xs">
               <span>Review Sessions</span>
-              <GitPullRequest className="h-3.5 w-3.5 text-cyan-400" />
+              <GitPullRequest className="h-3.5 w-3.5 text-primary" />
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="font-mono text-2xl font-bold">{summary.sessions.total}</div>
-            <p className="mt-1 font-mono text-[11px] text-muted-foreground">
+            <div className="text-2xl font-bold">{summary.sessions.total}</div>
+            <p className="mt-1 text-xs text-muted-foreground">
               {summary.sessions.completed} done · {summary.sessions.failed} failed ·{" "}
               {summary.sessions.cancelled} cancelled
             </p>
@@ -176,17 +176,17 @@ export function CodeReviewAnalyticsDashboard() {
           <CardHeader className="pb-1">
             <CardDescription className="flex items-center justify-between text-xs">
               <span>Latest Active Findings</span>
-              <Sparkles className="h-3.5 w-3.5 text-amber-400" />
+              <Sparkles className="h-3.5 w-3.5 text-warning" />
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="font-mono text-2xl font-bold">
+            <div className="text-2xl font-bold">
               {summary.uniqueCurrentFindings.open}
               <span className="ml-1.5 text-xs font-normal text-muted-foreground">
                 open / {summary.uniqueCurrentFindings.total} latest
               </span>
             </div>
-            <p className="mt-1 font-mono text-[11px] text-muted-foreground">
+            <p className="mt-1 text-xs text-muted-foreground">
               {summary.historicalFindingsCount} historical rows across all runs
             </p>
           </CardContent>
@@ -196,12 +196,12 @@ export function CodeReviewAnalyticsDashboard() {
           <CardHeader className="pb-1">
             <CardDescription className="flex items-center justify-between text-xs">
               <span>Refactoring Ideas</span>
-              <Wrench className="h-3.5 w-3.5 text-emerald-400" />
+              <Wrench className="h-3.5 w-3.5 text-success" />
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="font-mono text-2xl font-bold">{summary.recommendations.total}</div>
-            <p className="mt-1 font-mono text-[11px] text-muted-foreground">
+            <div className="text-2xl font-bold">{summary.recommendations.total}</div>
+            <p className="mt-1 text-xs text-muted-foreground">
               Actionable refactoring recommendations
             </p>
           </CardContent>
@@ -211,12 +211,12 @@ export function CodeReviewAnalyticsDashboard() {
           <CardHeader className="pb-1">
             <CardDescription className="flex items-center justify-between text-xs">
               <span>Proposed Patches</span>
-              <Code2 className="h-3.5 w-3.5 text-cyan-400" />
+              <Code2 className="h-3.5 w-3.5 text-primary" />
             </CardDescription>
           </CardHeader>
           <CardContent>
             <div className="font-mono text-2xl font-bold">{summary.patches.total}</div>
-            <p className="mt-1 font-mono text-[11px] text-muted-foreground">
+            <p className="mt-1 font-mono text-xs text-muted-foreground">
               {summary.patches.appliedCount} applied (proposal-only safeguard)
             </p>
           </CardContent>
@@ -288,7 +288,7 @@ export function CodeReviewAnalyticsDashboard() {
       <Card>
         <CardHeader className="pb-2">
           <CardTitle className="flex items-center gap-2 text-sm">
-            <Layers className="h-4 w-4 text-cyan-400" />
+            <Layers className="h-4 w-4 text-primary" />
             Recent Review Sessions
           </CardTitle>
         </CardHeader>
@@ -305,11 +305,9 @@ export function CodeReviewAnalyticsDashboard() {
                 className="flex flex-wrap items-center justify-between gap-2 rounded border border-border/80 bg-background/50 p-3 hover:bg-secondary/30"
               >
                 <div>
-                  <span className="font-mono font-semibold text-cyan-300">
-                    {rev.repositoryName}
-                  </span>{" "}
-                  <span className="font-mono text-muted-foreground">({rev.scope})</span>
-                  <div className="mt-0.5 font-mono text-[11px] text-muted-foreground">
+                  <span className="font-semibold text-primary">{rev.repositoryName}</span>{" "}
+                  <span className="text-muted-foreground">({rev.scope})</span>
+                  <div className="mt-0.5 text-xs text-muted-foreground">
                     {rev.findingsCount} findings · {rev.recommendationsCount} recommendations ·{" "}
                     {formatRelativeDate(rev.createdAt)}
                   </div>

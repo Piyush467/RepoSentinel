@@ -14,7 +14,7 @@ export function SecurityHubView() {
     <div className="mx-auto max-w-6xl space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
         <div>
-          <Badge variant="cyan" className="font-mono text-[10px]">
+          <Badge variant="cyan" className="text-xs">
             PART 5 &amp; PART 10 · SECURITY POSTURE
           </Badge>
           <h1 className="mt-1 text-xl font-semibold text-foreground">

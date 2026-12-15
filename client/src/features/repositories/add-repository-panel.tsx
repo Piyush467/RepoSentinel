@@ -154,7 +154,7 @@ export function AddRepositoryPanel({ onRepositoryQueued }: AddRepositoryPanelPro
           <div
             role="tablist"
             aria-label="Repository ingestion method"
-            className="inline-flex rounded-md border border-border bg-[#070b12] p-0.5"
+            className="inline-flex rounded-md border border-border bg-subtle p-0.5"
           >
             <button
               type="button"
@@ -163,7 +163,7 @@ export function AddRepositoryPanel({ onRepositoryQueued }: AddRepositoryPanelPro
               onClick={() => setActiveTab("zip")}
               className={`inline-flex items-center gap-1.5 rounded px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                 activeTab === "zip"
-                  ? "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
+                  ? "bg-success/8 text-success border border-success/30"
                   : "text-muted-foreground hover:text-foreground border border-transparent"
               }`}
             >
@@ -177,7 +177,7 @@ export function AddRepositoryPanel({ onRepositoryQueued }: AddRepositoryPanelPro
               onClick={() => setActiveTab("github")}
               className={`inline-flex items-center gap-1.5 rounded px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                 activeTab === "github"
-                  ? "bg-cyan-500/15 text-cyan-300 border border-cyan-500/30"
+                  ? "bg-primary/8 text-primary border border-primary/30"
                   : "text-muted-foreground hover:text-foreground border border-transparent"
               }`}
             >
@@ -194,9 +194,9 @@ export function AddRepositoryPanel({ onRepositoryQueued }: AddRepositoryPanelPro
             {zipError && (
               <div
                 role="alert"
-                className="flex items-start gap-2 rounded-md border border-red-500/30 bg-red-500/10 px-3 py-2.5 text-xs text-red-200"
+                className="flex items-start gap-2 rounded-md border border-danger/30 bg-danger/8 px-3 py-2.5 text-xs text-danger"
               >
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-400" />
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-danger" />
                 <span>{zipError}</span>
               </div>
             )}
@@ -204,9 +204,9 @@ export function AddRepositoryPanel({ onRepositoryQueued }: AddRepositoryPanelPro
             {zipSuccess && (
               <div
                 role="status"
-                className="flex items-start gap-2 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-3 py-2.5 text-xs text-emerald-200"
+                className="flex items-start gap-2 rounded-md border border-success/30 bg-success/8 px-3 py-2.5 text-xs text-success"
               >
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" />
                 <span>{zipSuccess}</span>
               </div>
             )}
@@ -225,16 +225,16 @@ export function AddRepositoryPanel({ onRepositoryQueued }: AddRepositoryPanelPro
               }}
               className={`flex flex-col items-center justify-center rounded-lg border border-dashed px-4 py-6 text-center transition-colors ${
                 isDragging
-                  ? "border-emerald-400 bg-emerald-500/10"
-                  : "border-border bg-[#070b12]/80 hover:border-slate-600"
+                  ? "border-success/30 bg-success/8"
+                  : "border-border bg-subtle hover:border-border-strong"
               }`}
             >
-              <Upload className="h-6 w-6 text-emerald-400" />
+              <Upload className="h-6 w-6 text-success" />
               <p className="mt-2 text-xs font-medium text-foreground">
-                Drag and drop a <span className="font-mono text-emerald-300">.zip</span> archive
-                here, or browse your filesystem
+                Drag and drop a <span className="text-success">.zip</span> archive here, or browse
+                your filesystem
               </p>
-              <p className="mt-1 font-mono text-[11px] text-muted-foreground">
+              <p className="mt-1 font-mono text-xs text-muted-foreground">
                 Symlinks, traversal paths, binary artifacts, and ZIP bombs are automatically
                 rejected.
               </p>
@@ -259,16 +259,14 @@ export function AddRepositoryPanel({ onRepositoryQueued }: AddRepositoryPanelPro
               </Button>
 
               {selectedFile && (
-                <div className="mt-3 flex items-center gap-2 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs text-emerald-200">
+                <div className="mt-3 flex items-center gap-2 rounded-md border border-success/30 bg-success/8 px-3 py-1.5 text-xs text-success">
                   <FileArchive className="h-3.5 w-3.5" />
-                  <span className="font-mono">{selectedFile.name}</span>
-                  <span className="font-mono text-emerald-300/80">
-                    ({formatBytes(selectedFile.size)})
-                  </span>
+                  <span className="">{selectedFile.name}</span>
+                  <span className="text-success">({formatBytes(selectedFile.size)})</span>
                   <button
                     type="button"
                     onClick={() => handleSelectFile(null)}
-                    className="ml-1 rounded p-0.5 hover:bg-emerald-500/20"
+                    className="ml-1 rounded p-0.5 hover:bg-success/8"
                     aria-label="Clear selected ZIP file"
                   >
                     <X className="h-3 w-3" />
@@ -279,13 +277,13 @@ export function AddRepositoryPanel({ onRepositoryQueued }: AddRepositoryPanelPro
 
             {uploadZipMutation.isPending && (
               <div className="space-y-1.5">
-                <div className="flex items-center justify-between font-mono text-[11px] text-muted-foreground">
+                <div className="flex items-center justify-between text-xs text-muted-foreground">
                   <span>Uploading archive...</span>
                   <span>{uploadProgress}%</span>
                 </div>
                 <div className="h-1.5 w-full overflow-hidden rounded-full bg-secondary">
                   <div
-                    className="h-full bg-emerald-400 transition-all duration-150"
+                    className="h-full bg-primary transition-all duration-150"
                     style={{ width: `${uploadProgress}%` }}
                   />
                 </div>
@@ -336,9 +334,9 @@ export function AddRepositoryPanel({ onRepositoryQueued }: AddRepositoryPanelPro
             {githubError && (
               <div
                 role="alert"
-                className="flex items-start gap-2 rounded-md border border-red-500/30 bg-red-500/10 px-3 py-2.5 text-xs text-red-200"
+                className="flex items-start gap-2 rounded-md border border-danger/30 bg-danger/8 px-3 py-2.5 text-xs text-danger"
               >
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-400" />
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-danger" />
                 <span>{githubError}</span>
               </div>
             )}
@@ -346,9 +344,9 @@ export function AddRepositoryPanel({ onRepositoryQueued }: AddRepositoryPanelPro
             {githubSuccess && (
               <div
                 role="status"
-                className="flex items-start gap-2 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-3 py-2.5 text-xs text-emerald-200"
+                className="flex items-start gap-2 rounded-md border border-success/30 bg-success/8 px-3 py-2.5 text-xs text-success"
               >
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" />
                 <span>{githubSuccess}</span>
               </div>
             )}
@@ -363,9 +361,9 @@ export function AddRepositoryPanel({ onRepositoryQueued }: AddRepositoryPanelPro
                 {...register("githubUrl")}
               />
               {githubErrors.githubUrl ? (
-                <p className="text-[11px] text-red-400">{githubErrors.githubUrl.message}</p>
+                <p className="text-xs text-danger">{githubErrors.githubUrl.message}</p>
               ) : (
-                <p className="font-mono text-[10px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   Only public HTTPS GitHub repository URLs are accepted. Private repositories
                   require a later phase.
                 </p>
@@ -382,7 +380,7 @@ export function AddRepositoryPanel({ onRepositoryQueued }: AddRepositoryPanelPro
                   {...register("name")}
                 />
                 {githubErrors.name && (
-                  <p className="text-[11px] text-red-400">{githubErrors.name.message}</p>
+                  <p className="text-xs text-danger">{githubErrors.name.message}</p>
                 )}
               </div>
 
@@ -395,7 +393,7 @@ export function AddRepositoryPanel({ onRepositoryQueued }: AddRepositoryPanelPro
                   {...register("description")}
                 />
                 {githubErrors.description && (
-                  <p className="text-[11px] text-red-400">{githubErrors.description.message}</p>
+                  <p className="text-xs text-danger">{githubErrors.description.message}</p>
                 )}
               </div>
             </div>
