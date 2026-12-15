@@ -9,7 +9,8 @@ export type NavItemId =
   | "code-review"
   | "impact-analysis"
   | "reports"
-  | "settings";
+  | "settings"
+  | "developer-setup";
 
 export interface NavItemConfig {
   id: NavItemId;
@@ -84,5 +85,11 @@ export const APP_NAVIGATION_ITEMS: readonly NavItemConfig[] = [
     label: "Settings",
     href: "/settings",
     description: "Account, connections and service status.",
+  },
+  {
+    id: "developer-setup",
+    label: "Developer setup",
+    href: "/developer-setup",
+    description: "Server status and local services.",
   },
 ] as const;

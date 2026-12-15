@@ -27,7 +27,7 @@ const NAV_GROUPS: ReadonlyArray<{ label?: string; ids: NavItemId[] }> = [
       "impact-analysis",
     ],
   },
-  { label: "Workspace", ids: ["reports", "settings"] },
+  { label: "Workspace", ids: ["reports", "settings", "developer-setup"] },
 ];
 
 export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {

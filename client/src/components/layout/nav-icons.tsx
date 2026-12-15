@@ -11,6 +11,7 @@ import {
   Settings,
   ShieldAlert,
   Sparkles,
+  SquareTerminal,
 } from "lucide-react";
 
 interface NavIconProps {
@@ -42,5 +43,7 @@ export function NavIcon({ id, className }: NavIconProps) {
       return <FileText className={className} />;
     case "settings":
       return <Settings className={className} />;
+    case "developer-setup":
+      return <SquareTerminal className={className} />;
   }
 }
