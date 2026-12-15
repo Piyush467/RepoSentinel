@@ -37,7 +37,7 @@ export function Header({ onOpenMobileMenu }: HeaderProps) {
       {problem && (
         <p
           role="alert"
-          className="bg-danger px-4 py-2 text-center text-[13px] font-medium text-white"
+          className="bg-danger px-4 py-2 text-center text-[13px] font-medium text-destructive-foreground"
         >
           {problem}
         </p>

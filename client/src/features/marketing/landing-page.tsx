@@ -189,7 +189,7 @@ export function LandingPage() {
         </section>
 
         <section className="p-3">
-          <div className="rounded-3xl bg-primary px-6 py-20 text-white sm:px-14">
+          <div className="rounded-3xl bg-brand px-6 py-20 text-white sm:px-14">
             <div className="mx-auto grid grid-cols-1 max-w-5xl gap-14 lg:grid-cols-2">
               <div>
                 <h2 className="text-4xl leading-[1.05] font-bold sm:text-5xl">
@@ -199,7 +199,7 @@ export function LandingPage() {
                   asChild
                   size="lg"
                   variant="outline"
-                  className="mt-8 border-transparent text-primary"
+                  className="mt-8 border-transparent bg-white text-brand hover:bg-white/90"
                 >
                   <Link href="/register">
                     Create your account

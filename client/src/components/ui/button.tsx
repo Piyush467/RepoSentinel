@@ -15,7 +15,7 @@ const buttonVariants = cva(
         ghost: "text-muted-foreground hover:bg-muted hover:text-foreground",
         destructive: "bg-destructive text-destructive-foreground hover:opacity-90",
         tab: "rounded-full text-muted-foreground hover:bg-muted hover:text-foreground",
-        tabActive: "rounded-full bg-foreground text-white",
+        tabActive: "rounded-full bg-foreground text-card",
       },
       size: {
         default: "h-10 px-4",

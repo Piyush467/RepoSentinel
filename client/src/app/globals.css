@@ -10,13 +10,15 @@
   --color-subtle: var(--subtle);
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-hover);
-  --color-primary-foreground: #ffffff;
+  --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--muted);
   --color-secondary-foreground: var(--foreground);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--primary-soft);
   --color-accent-foreground: var(--primary);
+  /* Large cobalt panels keep the same colour in both themes. */
+  --color-brand: #2536d4;
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-high: var(--high);
@@ -27,7 +29,7 @@
   --color-sev-high: #f4701f;
   --color-sev-medium: #f2b417;
   --color-sev-low: #8793ec;
-  --color-destructive-foreground: #ffffff;
+  --color-destructive-foreground: var(--danger-foreground);
   --color-border: var(--border);
   --color-border-strong: var(--border-strong);
   --color-input: var(--border-strong);
@@ -42,30 +44,38 @@
 }
 
 :root {
-  --background: #eef0f3;
-  --foreground: #11141c;
-  --card: #ffffff;
-  --subtle: #f6f7f9;
-  --muted: #eef0f4;
-  --muted-foreground: #5a6172;
-  --primary: #2536d4;
-  --primary-hover: #1b28aa;
-  --primary-soft: #eceefd;
-  --success: #146c43;
-  --warning: #8a5a00;
-  --high: #b84a0b;
-  --danger: #bb1f34;
-  --border: #e3e5ea;
-  --border-strong: #cfd3dc;
+  color-scheme: light;
+  --background: light-dark(#eef0f3, #0b0d12);
+  --foreground: light-dark(#11141c, #e9ebf1);
+  --card: light-dark(#ffffff, #13161e);
+  --subtle: light-dark(#f6f7f9, #181c25);
+  --muted: light-dark(#eef0f4, #1f2430);
+  --muted-foreground: light-dark(#5a6172, #9aa2b5);
+  --primary: light-dark(#2536d4, #8c98ff);
+  --primary-hover: light-dark(#1b28aa, #a7b0ff);
+  --primary-foreground: light-dark(#ffffff, #0b0d12);
+  --primary-soft: light-dark(#eceefd, #1d2242);
+  --success: light-dark(#146c43, #5fd39a);
+  --warning: light-dark(#8a5a00, #e9b64a);
+  --high: light-dark(#b84a0b, #ff9a5c);
+  --danger: light-dark(#bb1f34, #ff7b8b);
+  --danger-foreground: light-dark(#ffffff, #0b0d12);
+  --border: light-dark(#e3e5ea, #272c39);
+  --border-strong: light-dark(#cfd3dc, #3a4152);
+  --selection: light-dark(#cdd2fb, #343d86);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+:root[data-theme="system"] {
+  color-scheme: light dark;
 }
 
 @layer base {
   * {
     @apply border-border;
-  }
-
-  html {
-    color-scheme: light;
   }
 
   body {
@@ -74,7 +84,7 @@
   }
 
   ::selection {
-    background: #cdd2fb;
+    background: var(--selection);
   }
 
   h1,

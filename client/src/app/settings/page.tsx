@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ChangePasswordForm } from "@/features/auth/change-password-form";
 import { GitHubConnectionSettings } from "@/features/github/github-connection-settings";
+import { AppearanceSettings } from "@/features/settings/appearance-settings";
 import { useAiHealth } from "@/hooks/use-ai-health";
 
 function providerStatusBadgeVariant(
@@ -34,7 +35,7 @@ export default function SettingsPage() {
     <div className="animate-rise mx-auto max-w-4xl space-y-6">
       <PageHeader
         title="Settings"
-        description="Your account, AI providers and GitHub connection."
+        description="Your account, theme, AI providers and GitHub connection."
       />
       <Card>
         <CardHeader>
@@ -74,6 +75,8 @@ export default function SettingsPage() {
           )}
         </CardContent>
       </Card>
+
+      <AppearanceSettings />
 
       <Card>
         <CardHeader className="pb-3">

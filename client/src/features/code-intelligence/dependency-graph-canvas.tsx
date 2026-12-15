@@ -14,6 +14,7 @@ import {
   type Node,
   type NodeProps,
 } from "@xyflow/react";
+import { useIsDarkTheme } from "@/lib/theme";
 import "@xyflow/react/dist/style.css";
 
 interface ModuleNodeData extends Record<string, unknown> {
@@ -79,6 +80,11 @@ function ModuleNodeCard({ data }: NodeProps<ModuleFlowNode>) {
   );
 }
 
+const GRAPH_COLORS = {
+  light: { edge: "#cfd3dc", grid: "#e3e5ea", out: "#2536d4", in: "#b84a0b", cycle: "#bb1f34" },
+  dark: { edge: "#3a4152", grid: "#272c39", out: "#8c98ff", in: "#ff9a5c", cycle: "#ff7b8b" },
+} as const;
+
 const nodeTypes = {
   moduleNode: ModuleNodeCard,
 };
@@ -135,6 +141,8 @@ export function DependencyGraphCanvas({
   onSelectFile,
 }: DependencyGraphCanvasProps) {
   const normalizedSearch = searchQuery.trim().toLowerCase();
+  const mode = useIsDarkTheme() ? "dark" : "light";
+  const colors = GRAPH_COLORS[mode];
 
   const { flowNodes, flowEdges } = React.useMemo(() => {
     const positions = computeLayeredPositions(graph);
@@ -183,16 +191,16 @@ export function DependencyGraphCanvas({
       const isIn = incomingEdgeIds.has(edge.id);
       const hasFocus = Boolean(selectedFileId);
 
-      let stroke = "#cfd3dc";
+      let stroke: string = colors.edge;
       let strokeWidth = 1.5;
       let opacity = hasFocus ? 0.2 : 0.75;
 
       if (isOut) {
-        stroke = "#2536d4";
+        stroke = colors.out;
         strokeWidth = 2.2;
         opacity = 1;
       } else if (isIn) {
-        stroke = "#b84a0b";
+        stroke = colors.in;
         strokeWidth = 2.2;
         opacity = 1;
       }
@@ -213,7 +221,7 @@ export function DependencyGraphCanvas({
     });
 
     return { flowNodes: nodes, flowEdges: edges };
-  }, [graph, normalizedSearch, selectedFileId]);
+  }, [graph, normalizedSearch, selectedFileId, colors]);
 
   return (
     <div className="h-[520px] w-full overflow-hidden rounded-lg border border-border bg-subtle">
@@ -224,21 +232,21 @@ export function DependencyGraphCanvas({
         fitView
         minZoom={0.2}
         maxZoom={1.75}
-        className="dark"
+        forceColorMode={mode}
         onNodeClick={(_event, node) => {
           onSelectFile(node.id);
         }}
       >
-        <Background color="#e3e5ea" gap={20} size={1} />
+        <Background color={colors.grid} gap={20} size={1} />
         <Controls />
         <MiniMap
           nodeColor={(node) => {
             const data = node.data as ModuleNodeData | undefined;
-            if (data?.isSelected) return "#2536d4";
-            if (data?.module?.inCycle) return "#bb1f34";
-            return "#cfd3dc";
+            if (data?.isSelected) return colors.out;
+            if (data?.module?.inCycle) return colors.cycle;
+            return colors.edge;
           }}
-          maskColor="rgba(6, 10, 17, 0.75)"
+          maskColor={mode === "dark" ? "rgba(0, 0, 0, 0.6)" : "rgba(238, 240, 243, 0.7)"}
         />
       </ReactFlow>
     </div>

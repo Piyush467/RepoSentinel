@@ -94,7 +94,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
 
       {user && (
         <div className="flex shrink-0 items-center gap-3 px-4 py-4">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-foreground text-sm font-semibold text-white">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-foreground text-sm font-semibold text-card">
             {user.name.charAt(0).toUpperCase()}
           </span>
           <span className="min-w-0 flex-1">
@@ -127,7 +127,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
       {mobileOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div
-            className="fixed inset-0 bg-foreground/30 backdrop-blur-xs"
+            className="fixed inset-0 bg-black/40 backdrop-blur-xs"
             onClick={onCloseMobile}
             aria-hidden="true"
           />

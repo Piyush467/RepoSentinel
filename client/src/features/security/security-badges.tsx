@@ -58,7 +58,7 @@ export function SeverityBadge({ severity }: { severity: FindingSeverity }) {
   switch (severity) {
     case "CRITICAL":
       return (
-        <Badge variant="destructive" className="bg-danger text-white">
+        <Badge variant="destructive" className="bg-danger text-destructive-foreground">
           Critical
         </Badge>
       );
