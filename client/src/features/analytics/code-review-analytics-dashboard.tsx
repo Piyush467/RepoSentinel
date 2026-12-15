@@ -1,5 +1,6 @@
 "use client";
 
+import { PageHeader } from "@/components/layout/page-header";
 import * as React from "react";
 import Link from "next/link";
 import type { AnalyticsInterval } from "@reposentinel/shared";
@@ -7,7 +8,6 @@ import { ArrowLeft, Code2, GitPullRequest, Layers, Sparkles, Wrench } from "luci
 import { BarDistributionChart, TrendTimelineChart } from "@/components/charts/analytics-charts";
 import { ErrorState, LoadingState } from "@/components/layout/state-views";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { formatRelativeDate } from "@/features/repositories/status-badge";
@@ -70,25 +70,18 @@ export function CodeReviewAnalyticsDashboard() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <div className="flex items-center gap-2">
-            <Button asChild size="sm" variant="ghost" className="-ml-2 h-8">
-              <Link href="/code-review">
-                <ArrowLeft className="h-3.5 w-3.5" />
-                Code Review Workspace
-              </Link>
-            </Button>
-            <Badge variant="cyan" className="text-xs">
-              PART 10 · AI REVIEW ANALYTICS
-            </Badge>
-          </div>
-          <h1 className="mt-1 text-xl font-semibold text-foreground">AI Code Review Analytics</h1>
-          <p className="text-xs text-muted-foreground">
-            Separates review sessions, historical findings, unique active findings in latest
-            completed reviews, refactoring recommendations, and safe patches.
-          </p>
-        </div>
+      <div>
+        <Link
+          href="/code-review"
+          className="mb-3 inline-flex items-center gap-1.5 text-[13px] font-medium text-muted-foreground hover:text-foreground"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          Review
+        </Link>
+        <PageHeader
+          title="Review trends"
+          description="Findings, recommendations and patches across your AI reviews."
+        />
       </div>
 
       {/* Filter Bar */}

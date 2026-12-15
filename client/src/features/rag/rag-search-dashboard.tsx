@@ -1,5 +1,7 @@
 "use client";
 
+import { Select } from "@/components/ui/select";
+import { PageHeader } from "@/components/layout/page-header";
 import * as React from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -9,12 +11,9 @@ import {
   Boxes,
   ChevronLeft,
   ChevronRight,
-  Cpu,
-  Database,
   ExternalLink,
   FileCode2,
   Play,
-  RefreshCw,
   Search,
   Sparkles,
 } from "lucide-react";
@@ -23,7 +22,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { formatRelativeDate } from "@/features/repositories/status-badge";
 import {
   isActiveIndexingRunStatus,
   useRepositoryChunksQuery,
@@ -212,158 +210,66 @@ export function RagSearchDashboard() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
-      {/* Phase Notice + Repository Selector Header */}
-      <Card>
-        <CardContent className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-            <div>
-              <div className="text-xs text-muted-foreground">Target Repository</div>
-              <select
-                aria-label="Select repository for RAG indexing and search"
-                value={selectedRepoId}
-                onChange={(e) => {
-                  setManualRepoId(e.target.value);
-                  setChunkPage(1);
-                  searchMutation.reset();
-                }}
-                className="mt-1 h-9 min-w-[240px] rounded-md border border-input bg-subtle px-3 text-xs font-medium text-foreground"
-              >
-                {completedRepos.map((repo) => (
-                  <option key={repo.id} value={repo.id}>
-                    {repo.name} ({repo.fullName})
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="sm:pl-2">
-              <div className="text-xs text-muted-foreground">Index Status</div>
-              <div className="mt-1.5 flex items-center gap-2">
-                <IndexingStatusBadge status={latestRun?.status} />
-                {latestRun && (
-                  <span className="text-xs text-muted-foreground">
-                    {latestRun.progress}% · {latestRun.currentStage ?? "Idle"}
-                  </span>
-                )}
-              </div>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="cyan" className="text-xs">
-              Part 6–8 · RAG Search &amp; Agentic Assistant
-            </Badge>
-            {selectedRepoId && (
-              <Button asChild size="sm" variant="secondary">
-                <Link href={`/repositories/${encodeURIComponent(selectedRepoId)}/assistant`}>
-                  <Sparkles className="h-3.5 w-3.5" />
-                  Open AI Assistant
-                </Link>
-              </Button>
-            )}
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() => {
-                void overviewQuery.refetch();
-                void healthQuery.refetch();
+      <PageHeader
+        title="Ask your code"
+        description="Search by meaning or by name. Every result points to a file and line."
+        meta={
+          <>
+            <IndexingStatusBadge status={latestRun?.status} />
+          </>
+        }
+        actions={
+          <>
+            <Select
+              aria-label="Repository"
+              value={selectedRepoId}
+              onChange={(e) => {
+                setManualRepoId(e.target.value);
+                setChunkPage(1);
+                searchMutation.reset();
               }}
-              disabled={overviewQuery.isFetching}
             >
-              <RefreshCw className="h-3.5 w-3.5" />
-              Refresh
-            </Button>
+              {completedRepos.map((repo) => (
+                <option key={repo.id} value={repo.id}>
+                  {repo.name}
+                </option>
+              ))}
+            </Select>
             <Button
               type="button"
-              size="sm"
+              variant="outline"
               disabled={!selectedRepoId || triggerMutation.isPending || isIndexing}
               onClick={() => void handleTriggerIndexing()}
             >
-              <Play className="h-3.5 w-3.5" />
-              {isIndexing
-                ? "Indexing..."
-                : overview?.hasIndex
-                  ? "Incremental Re-index"
-                  : "Build Vector Index"}
+              <Play className="h-4 w-4" />
+              {isIndexing ? "Indexing…" : overview?.hasIndex ? "Update index" : "Build index"}
             </Button>
-          </div>
-        </CardContent>
-      </Card>
+            {selectedRepoId && (
+              <Button asChild>
+                <Link href={`/repositories/${encodeURIComponent(selectedRepoId)}/assistant`}>
+                  <Sparkles className="h-4 w-4" />
+                  Start a conversation
+                </Link>
+              </Button>
+            )}
+          </>
+        }
+      />
 
-      {actionError && (
-        <div className="flex items-start gap-2 rounded-md border border-danger/30 bg-danger/8 p-3 text-xs text-danger">
+      {actionError && <ErrorState title="That didn't work" description={actionError} />}
+
+      {health && !health.qdrantReachable && (
+        <div className="flex items-start gap-2.5 rounded-2xl bg-warning/8 px-4 py-3 text-[13px] text-warning">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-          <span>{actionError}</span>
+          <p>The search database is unreachable, so results may be limited to name matches.</p>
         </div>
       )}
 
-      {/* Embedding Model & Qdrant Health Cards */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription className="flex items-center gap-1.5 text-xs">
-              <Cpu className="h-3.5 w-3.5 text-primary" />
-              Local Embedding Model
-            </CardDescription>
-            <CardTitle className="truncate text-sm">
-              {health?.embeddingModel ?? "Xenova/all-MiniLM-L6-v2"}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="text-xs text-muted-foreground">
-            {health?.embeddingDimensions ?? 384}-d CPU ·{" "}
-            {health?.embeddingModelReady ? "Loaded" : "Lazy / On-demand"}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription className="flex items-center gap-1.5 text-xs">
-              <Database className="h-3.5 w-3.5 text-success" />
-              Qdrant Vector Store
-            </CardDescription>
-            <CardTitle className="text-sm">
-              {health?.qdrantReachable ? "Connected" : "Unavailable"}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="truncate text-xs text-muted-foreground">
-            {health?.qdrantCollectionExists
-              ? `${health.collectionName} (${health.qdrantVectorDimensions ?? 384}-d)`
-              : "Collection created on first index"}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription className="flex items-center gap-1.5 text-xs">
-              <Boxes className="h-3.5 w-3.5 text-warning" />
-              Indexed Code Chunks
-            </CardDescription>
-            <CardTitle className="text-2xl">{embeddingIndex?.indexedChunkCount ?? 0}</CardTitle>
-          </CardHeader>
-          <CardContent className="text-xs text-muted-foreground">
-            {latestRun
-              ? `${latestRun.embeddedChunks} embedded · ${latestRun.skippedUnchangedChunks} skipped`
-              : "Run indexing to chunk AST"}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription className="text-xs">Last Incremental Run</CardDescription>
-            <CardTitle className="text-sm">
-              {embeddingIndex?.lastIndexedAt
-                ? formatRelativeDate(embeddingIndex.lastIndexedAt)
-                : "Never indexed"}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="text-xs text-muted-foreground">
-            {latestRun?.durationMs != null
-              ? `Duration ${(latestRun.durationMs / 1000).toFixed(2)}s · Stale removed: ${latestRun.removedStaleChunks}`
-              : "Secret files excluded automatically"}
-          </CardContent>
-        </Card>
-      </div>
+      {isIndexing && latestRun && (
+        <p role="status" className="text-[13px] text-muted-foreground">
+          {latestRun.progress}% · {latestRun.currentStage ?? "Working"}
+        </p>
+      )}
 
       {/* Live Progress Bar & Errors */}
       {latestRun &&
@@ -392,7 +298,7 @@ export function RagSearchDashboard() {
         <Button
           type="button"
           size="sm"
-          variant={activeTab === "search" ? "default" : "ghost"}
+          variant={activeTab === "search" ? "tabActive" : "tab"}
           onClick={() => setActiveTab("search")}
         >
           <Search className="h-3.5 w-3.5" />
@@ -401,7 +307,7 @@ export function RagSearchDashboard() {
         <Button
           type="button"
           size="sm"
-          variant={activeTab === "chunks" ? "default" : "ghost"}
+          variant={activeTab === "chunks" ? "tabActive" : "tab"}
           onClick={() => setActiveTab("chunks")}
         >
           <Boxes className="h-3.5 w-3.5" />

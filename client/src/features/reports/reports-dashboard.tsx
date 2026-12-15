@@ -1,11 +1,11 @@
 "use client";
 
+import { PageHeader } from "@/components/layout/page-header";
 import * as React from "react";
 import { useSearchParams } from "next/navigation";
 import type { ReportFormat, ReportType } from "@reposentinel/shared";
-import { CheckCircle2, Download, FileText, ShieldCheck } from "lucide-react";
+import { CheckCircle2, Download, FileText } from "lucide-react";
 import { ErrorState } from "@/components/layout/state-views";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -99,39 +99,19 @@ export function ReportsDashboard() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
-      <div>
-        <Badge variant="cyan" className="text-xs">
-          PART 10 · REPORTS &amp; EXPORTS
-        </Badge>
-        <h1 className="mt-1 text-xl font-semibold text-foreground">
-          Technical Intelligence Reports (PDF &amp; CSV)
-        </h1>
-        <p className="text-xs text-muted-foreground">
-          Generate owner-scoped PDF executive reports and formula-safe CSV exports directly from
-          persisted RepoSentinel analytics.
-        </p>
-      </div>
-
-      <div className="rounded-lg border border-success/30 bg-success/5 px-4 py-3 text-xs text-success">
-        <div className="flex items-center gap-2 font-semibold text-success">
-          <ShieldCheck className="h-4 w-4" />
-          Export Security &amp; Data Hygiene Guarantees
-        </div>
-        <p className="mt-1 text-success">
-          Reports enforce strict repository ownership, omit raw private source code and credential
-          values, sanitize spreadsheets against formula injection (=, +, -, @), and cap tabular
-          exports at 500 rows per file.
-        </p>
-      </div>
+      <PageHeader
+        title="Reports"
+        description="Export a PDF or CSV summary. Source code and secret values are left out."
+      />
 
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
             <FileText className="h-4 w-4 text-primary" />
-            Configure Report Export
+            New report
           </CardTitle>
           <CardDescription className="text-xs">
-            Choose report template, scope, date window, and export format.
+            Pick what to include and the file format.
           </CardDescription>
         </CardHeader>
         <CardContent>

@@ -1,5 +1,6 @@
 "use client";
 
+import { PageHeader } from "@/components/layout/page-header";
 import * as React from "react";
 import Link from "next/link";
 import {
@@ -62,37 +63,31 @@ export function RepositoryAnalyticsDashboard({ repositoryId }: { repositoryId: s
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button asChild size="sm" variant="ghost" className="-ml-2 h-8">
-              <Link href={`/repositories/${repositoryId}`}>
-                <ArrowLeft className="h-3.5 w-3.5" />
-                Repository
-              </Link>
-            </Button>
-            <Badge variant="cyan" className="text-xs">
-              PART 10 · REPOSITORY ANALYTICS
-            </Badge>
-          </div>
-          <h1 className="mt-1 text-xl font-semibold text-foreground">{data.repository.fullName}</h1>
-          <p className="text-xs text-muted-foreground">
-            Health posture, composition, AST dependency graph, quality hotspots, security &amp;
-            review metrics
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <Button asChild size="sm" variant="outline">
-            <Link href={`/repositories/${repositoryId}/code-review`}>Code Review</Link>
-          </Button>
-          <Button asChild size="sm">
-            <Link href={`/reports?repoId=${repositoryId}`}>
-              <FileText className="h-3.5 w-3.5" />
-              Export PDF / CSV
-            </Link>
-          </Button>
-        </div>
+      <div>
+        <Link
+          href={`/repositories/${repositoryId}`}
+          className="mb-3 inline-flex items-center gap-1.5 text-[13px] font-medium text-muted-foreground hover:text-foreground"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          Repository
+        </Link>
+        <PageHeader
+          title="Analytics"
+          description={`Health and history for ${data.repository.fullName}.`}
+          actions={
+            <>
+              <Button asChild variant="outline">
+                <Link href={`/repositories/${repositoryId}/code-review`}>Review</Link>
+              </Button>
+              <Button asChild>
+                <Link href={`/reports?repoId=${repositoryId}`}>
+                  <FileText className="h-4 w-4" />
+                  Export
+                </Link>
+              </Button>
+            </>
+          }
+        />
       </div>
 
       {/* Tabs */}
@@ -113,7 +108,7 @@ export function RepositoryAnalyticsDashboard({ repositoryId }: { repositoryId: s
               key={tab.id}
               type="button"
               size="sm"
-              variant={activeTab === tab.id ? "default" : "outline"}
+              variant={activeTab === tab.id ? "tabActive" : "tab"}
               onClick={() => setActiveTab(tab.id)}
               className="gap-1.5 text-xs"
             >

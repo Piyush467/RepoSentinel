@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/ui/select";
 import * as React from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -170,75 +171,49 @@ export function SecurityDashboard() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
-      {/* Header Control Bar */}
-      <Card>
-        <CardContent className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-            <div>
-              <div className="text-xs text-muted-foreground">Target Repository</div>
-              <select
-                aria-label="Select repository for security analysis"
-                value={selectedRepoId}
-                onChange={(e) => {
-                  setManualRepoId(e.target.value);
-                  setPage(1);
-                  setSelectedFindingId(null);
-                }}
-                className="mt-1 h-9 min-w-[240px] rounded-md border border-input bg-subtle px-3 text-xs font-medium text-foreground"
-              >
-                {completedRepos.map((repo) => (
-                  <option key={repo.id} value={repo.id}>
-                    {repo.name} ({repo.fullName})
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="sm:pl-2">
-              <div className="text-xs text-muted-foreground">Latest Scan Status</div>
-              <div className="mt-1.5 flex items-center gap-2">
-                <ScanStatusBadge status={latestScan?.status} />
-                {latestScan && (
-                  <span className="text-xs text-muted-foreground">
-                    {latestScan.progress}% · {latestScan.currentStage ?? "Completed"}
-                  </span>
-                )}
-              </div>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <Button asChild size="sm" variant="outline">
-              <Link href={`/code-quality?repoId=${encodeURIComponent(selectedRepoId)}`}>
-                Code Quality View
-              </Link>
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() => void summaryQuery.refetch()}
-              disabled={summaryQuery.isFetching}
-            >
-              <RefreshCw className="h-3.5 w-3.5" />
-              Refresh
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              disabled={!selectedRepoId || triggerMutation.isPending || isScanning}
-              onClick={() => void handleRunScan()}
-            >
-              <Play className="h-3.5 w-3.5" />
-              {isScanning
-                ? "Scanning..."
-                : latestScan
-                  ? "Re-run Security Scan"
-                  : "Run Security Scan"}
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
+      <div className="flex flex-wrap items-center gap-3">
+        <Select
+          aria-label="Repository"
+          value={selectedRepoId}
+          onChange={(e) => {
+            setManualRepoId(e.target.value);
+            setPage(1);
+            setSelectedFindingId(null);
+          }}
+        >
+          {completedRepos.map((repo) => (
+            <option key={repo.id} value={repo.id}>
+              {repo.name}
+            </option>
+          ))}
+        </Select>
+        <ScanStatusBadge status={latestScan?.status} />
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          <Button asChild variant="ghost">
+            <Link href={`/code-quality?repoId=${encodeURIComponent(selectedRepoId)}`}>Quality</Link>
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            aria-label="Refresh"
+            title="Refresh"
+            onClick={() => void summaryQuery.refetch()}
+            disabled={summaryQuery.isFetching}
+          >
+            <RefreshCw className="h-4 w-4" />
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            disabled={!selectedRepoId || triggerMutation.isPending || isScanning}
+            onClick={() => void handleRunScan()}
+          >
+            <Play className="h-3.5 w-3.5" />
+            {isScanning ? "Scanning..." : latestScan ? "Re-run Security Scan" : "Run Security Scan"}
+          </Button>
+        </div>
+      </div>
 
       {actionError && (
         <div className="flex items-start gap-2 rounded-md border border-danger/30 bg-danger/8 p-3 text-xs text-danger">
@@ -394,7 +369,7 @@ export function SecurityDashboard() {
                 key={tab.id}
                 type="button"
                 size="sm"
-                variant={activeTab === tab.id ? "default" : "ghost"}
+                variant={activeTab === tab.id ? "tabActive" : "tab"}
                 onClick={() => {
                   setActiveTab(tab.id);
                   setPage(1);

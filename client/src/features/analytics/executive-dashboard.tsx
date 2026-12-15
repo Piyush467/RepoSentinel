@@ -1,25 +1,15 @@
 "use client";
 
+import { Stat } from "@/components/layout/stat";
+import { PageHeader } from "@/components/layout/page-header";
 import * as React from "react";
 import Link from "next/link";
 import type { HealthBand } from "@reposentinel/shared";
-import {
-  Activity,
-  AlertTriangle,
-  BarChart3,
-  Bot,
-  FileCode2,
-  FileText,
-  FolderGit2,
-  GitPullRequest,
-  ShieldAlert,
-  Sparkles,
-} from "lucide-react";
+import { FileText, FolderGit2 } from "lucide-react";
 import { BarDistributionChart } from "@/components/charts/analytics-charts";
 import { EmptyState, ErrorState, LoadingState } from "@/components/layout/state-views";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatRelativeDate } from "@/features/repositories/status-badge";
 import { useGlobalOverviewQuery } from "@/hooks/use-analytics";
 import { ApiClientError } from "@/lib/api-client";
@@ -64,10 +54,9 @@ export function ExecutiveDashboard() {
     kpis,
     healthSummary,
     repositoriesRequiringAttention,
-    recentSecurityFindings,
-    recentCodeReviews,
     recentActivity,
     latestPipelineStatuses,
+    recentCodeReviews,
   } = overviewQuery.data;
 
   if (kpis.totalRepositories === 0) {
@@ -111,321 +100,176 @@ export function ExecutiveDashboard() {
   ];
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
-      {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="animate-rise mx-auto max-w-5xl space-y-10">
+      <PageHeader
+        title="Insights"
+        description="Health, risk and activity across every repository."
+        actions={
+          <>
+            <Button asChild variant="ghost">
+              <Link href="/code-review/analytics">Review trends</Link>
+            </Button>
+            <Button asChild>
+              <Link href="/reports">
+                <FileText className="h-4 w-4" />
+                Export report
+              </Link>
+            </Button>
+          </>
+        }
+      />
+
+      <section aria-label="Health" className="grid gap-8 lg:grid-cols-[auto_1fr] lg:gap-16">
         <div>
-          <div className="flex items-center gap-2">
-            <Badge variant="cyan" className="text-xs">
-              PART 10 · EXECUTIVE DASHBOARD
-            </Badge>
-            <span className="text-xs text-muted-foreground">Persisted PostgreSQL Aggregates</span>
-          </div>
-          <h1 className="mt-1 text-xl font-semibold tracking-tight text-foreground">
-            Repository Intelligence & Risk Overview
-          </h1>
+          <p className="text-sm font-semibold">Average health</p>
+          {healthSummary.averageScore !== null ? (
+            <p className="font-display text-8xl leading-none font-bold tracking-tighter tabular-nums">
+              {healthSummary.averageScore}
+              <span className="text-2xl font-semibold text-muted-foreground">/100</span>
+            </p>
+          ) : (
+            <p className="font-display mt-2 text-3xl font-bold">Not enough data</p>
+          )}
+          <p className="mt-2 max-w-xs text-xs text-muted-foreground">
+            An estimate from completed analyses. {healthSummary.scoredRepositoryCount} scored,{" "}
+            {healthSummary.insufficientDataCount} waiting.
+          </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button asChild size="sm" variant="outline">
-            <Link href="/security">
-              <ShieldAlert className="h-3.5 w-3.5" />
-              Security Analytics
-            </Link>
-          </Button>
-          <Button asChild size="sm" variant="outline">
-            <Link href="/code-review/analytics">
-              <GitPullRequest className="h-3.5 w-3.5" />
-              AI Review Analytics
-            </Link>
-          </Button>
-          <Button asChild size="sm">
-            <Link href="/reports">
-              <FileText className="h-3.5 w-3.5" />
-              Export Reports
-            </Link>
-          </Button>
-        </div>
-      </div>
-
-      {/* Top KPI Grid */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Card>
-          <CardHeader className="pb-1.5">
-            <CardDescription className="flex items-center justify-between text-xs">
-              <span>Repositories</span>
-              <FolderGit2 className="h-3.5 w-3.5 text-primary" />
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-foreground">{kpis.totalRepositories}</div>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {kpis.analyzedRepositories} analyzed · {kpis.totalSourceFiles} source files
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-1.5">
-            <CardDescription className="flex items-center justify-between text-xs">
-              <span>Indexed RAG Chunks</span>
-              <Sparkles className="h-3.5 w-3.5 text-success" />
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-foreground">
-              {kpis.totalIndexedChunks.toLocaleString()}
-            </div>
-            <p className="mt-1 text-xs text-muted-foreground">Local MiniLM 384-d vectors</p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-1.5">
-            <CardDescription className="flex items-center justify-between text-xs">
-              <span>Static Security Findings</span>
-              <ShieldAlert className="h-3.5 w-3.5 text-danger" />
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-foreground">
-              {kpis.securityFindingsOpen}
-              <span className="ml-1.5 text-xs font-normal text-muted-foreground">
-                open / {kpis.securityFindingsTotal} total
-              </span>
-            </div>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {kpis.securityCriticalHighOpen} crit/high open · {kpis.securityFindingsResolved}{" "}
-              resolved
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-1.5">
-            <CardDescription className="flex items-center justify-between text-xs">
-              <span>AI Code Reviews</span>
-              <Bot className="h-3.5 w-3.5 text-warning" />
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-foreground">
-              {kpis.codeReviewSessionsTotal}
-              <span className="ml-1.5 text-xs font-normal text-muted-foreground">sessions</span>
-            </div>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {kpis.reviewFindingsUniqueCurrentOpen} open current findings (
-              {kpis.reviewFindingsHistoricalTotal} historical)
-            </p>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Health Overview & Distribution */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <Card className="lg:col-span-5">
-          <CardHeader className="pb-2">
-            <CardTitle className="flex items-center gap-2 text-sm">
-              <BarChart3 className="h-4 w-4 text-success" />
-              Composite Repository Health
-            </CardTitle>
-            <CardDescription className="text-xs">
-              Deterministic estimate over available Security, Quality, AST Architecture &amp; AI
-              Review signals.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <div className="flex items-baseline justify-between rounded-md border border-border bg-secondary/30 p-3">
-              <div>
-                <div className="text-xs text-muted-foreground">
-                  WORKSPACE AVG ({healthSummary.scoredRepositoryCount} scored)
-                </div>
-                <div className="mt-1 text-3xl font-bold text-foreground">
-                  {healthSummary.averageScore !== null
-                    ? `${healthSummary.averageScore}/100`
-                    : "Not enough data"}
-                </div>
-              </div>
-              {healthSummary.insufficientDataCount > 0 && (
-                <Badge variant="secondary">
-                  {healthSummary.insufficientDataCount} awaiting analysis
-                </Badge>
-              )}
-            </div>
-            <p className="text-xs leading-relaxed text-muted-foreground">
-              Estimated composite indicator; repositories lacking completed analyses display
-              &quot;Not enough data&quot; rather than a synthetic score.
-            </p>
-          </CardContent>
-        </Card>
-
-        <div className="lg:col-span-7">
-          <BarDistributionChart
-            title="Repository Health Distribution"
-            subtitle="Scored repositories vs repositories lacking analysis data"
-            data={healthDistributionData}
+        <dl className="grid grid-cols-2 content-center gap-x-6 gap-y-8">
+          <Stat label="Repositories" value={kpis.totalRepositories.toLocaleString()} />
+          <Stat label="Source files" value={kpis.totalSourceFiles.toLocaleString()} />
+          <Stat
+            label={`Open findings, ${kpis.securityCriticalHighOpen} critical or high`}
+            value={kpis.securityFindingsOpen.toLocaleString()}
           />
-        </div>
-      </div>
+          <Stat label="AI reviews run" value={kpis.codeReviewSessionsTotal.toLocaleString()} />
+        </dl>
+      </section>
 
-      {/* Repositories Requiring Attention & Pipeline Status */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="flex items-center gap-2 text-sm">
-              <AlertTriangle className="h-4 w-4 text-warning" />
-              Repositories Requiring Attention
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2 text-xs">
-            {repositoriesRequiringAttention.length === 0 ? (
-              <p className="py-4 text-muted-foreground">
-                No repositories currently flagged in Moderate/Attention health bands.
-              </p>
-            ) : (
-              repositoriesRequiringAttention.map((item) => (
-                <div
-                  key={item.repositoryId}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border/80 bg-background/50 p-3"
-                >
-                  <div className="min-w-0">
-                    <Link
-                      href={`/repositories/${item.repositoryId}/analytics`}
-                      className="font-mono font-semibold text-primary hover:underline"
-                    >
-                      {item.fullName}
-                    </Link>
-                    <p className="mt-0.5 text-xs text-muted-foreground">
-                      {item.counts.criticalHighSecurityFindings} crit/high sec ·{" "}
-                      {item.counts.openReviewFindings} open AI findings ·{" "}
-                      {item.counts.dependencyCycles} cycles
-                    </p>
-                  </div>
-                  <HealthBandBadge band={item.band} score={item.score} />
-                </div>
-              ))
-            )}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="flex items-center gap-2 text-sm">
-              <FileCode2 className="h-4 w-4 text-primary" />
-              Latest Pipeline Status
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="max-h-72 space-y-2 overflow-auto text-xs">
-            {latestPipelineStatuses.map((row) => (
-              <div
-                key={row.repositoryId}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border/80 bg-background/50 p-2.5"
-              >
+      <section aria-labelledby="attention-heading">
+        <h2 id="attention-heading" className="text-lg font-semibold">
+          Needs attention
+        </h2>
+        {repositoriesRequiringAttention.length === 0 ? (
+          <p className="mt-3 text-[13px] text-muted-foreground">Nothing is flagged right now.</p>
+        ) : (
+          <ul className="mt-3 divide-y divide-border border-y border-border">
+            {repositoriesRequiringAttention.map((item) => (
+              <li key={item.repositoryId}>
                 <Link
-                  href={`/repositories/${row.repositoryId}/analytics`}
-                  className="truncate text-foreground hover:text-primary"
+                  href={`/repositories/${item.repositoryId}/analytics`}
+                  className="flex flex-wrap items-center justify-between gap-3 py-4 hover:bg-subtle sm:px-3"
                 >
-                  {row.repositoryName}
-                </Link>
-                <div className="flex flex-wrap gap-1 text-xs">
-                  <Badge variant="secondary">ING: {row.ingestionStatus}</Badge>
-                  <Badge variant="secondary">CI: {row.codeIntelligenceStatus ?? "NONE"}</Badge>
-                  <Badge variant="secondary">SEC: {row.securityScanStatus ?? "NONE"}</Badge>
-                  <Badge variant="secondary">RAG: {row.ragIndexStatus ?? "NONE"}</Badge>
-                </div>
-              </div>
-            ))}
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Recent Security Findings, Recent AI Reviews & Activity */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm">Recent Security Findings</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2 text-xs">
-            {recentSecurityFindings.length === 0 ? (
-              <p className="text-muted-foreground">No static ScanFinding records persisted yet.</p>
-            ) : (
-              recentSecurityFindings.slice(0, 6).map((f) => (
-                <div key={f.id} className="rounded border border-border/70 p-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <Badge
-                      variant={
-                        f.severity === "CRITICAL" || f.severity === "HIGH"
-                          ? "destructive"
-                          : "warning"
-                      }
-                    >
-                      {f.severity}
-                    </Badge>
-                    <span className="text-xs text-muted-foreground">{f.status}</span>
-                  </div>
-                  <p className="mt-1 truncate font-medium text-foreground">{f.title}</p>
-                  <p className="mt-0.5 truncate font-mono text-xs text-muted-foreground">
-                    {f.repositoryName} · {f.relativePath}:L{f.startLine}
-                  </p>
-                </div>
-              ))
-            )}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm">Recent AI Code Reviews</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2 text-xs">
-            {recentCodeReviews.length === 0 ? (
-              <p className="text-muted-foreground">No AI CodeReview sessions recorded yet.</p>
-            ) : (
-              recentCodeReviews.map((rev) => (
-                <Link
-                  key={rev.id}
-                  href={`/repositories/${rev.repositoryId}/code-review`}
-                  className="block rounded border border-border/70 p-2 hover:bg-secondary/40"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-semibold text-primary">{rev.repositoryName}</span>
-                    <Badge variant={rev.status === "COMPLETED" ? "default" : "secondary"}>
-                      {rev.status}
-                    </Badge>
-                  </div>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    {rev.scope} · {rev.findingsCount} findings · {rev.recommendationsCount}{" "}
-                    refactors
-                  </p>
-                </Link>
-              ))
-            )}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="flex items-center gap-2 text-sm">
-              <Activity className="h-4 w-4 text-success" />
-              Recent Persisted Activity
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="max-h-80 space-y-2 overflow-auto text-xs">
-            {recentActivity.map((act) => (
-              <div key={act.id} className="rounded border border-border/70 p-2">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-foreground">{act.title}</span>
-                  <span className="text-xs text-muted-foreground">
-                    {formatRelativeDate(act.timestamp)}
+                  <span className="min-w-0">
+                    <span className="block truncate font-semibold">{item.repositoryName}</span>
+                    <span className="block text-xs text-muted-foreground">
+                      {item.counts.criticalHighSecurityFindings} critical or high ·{" "}
+                      {item.counts.openReviewFindings} open review findings ·{" "}
+                      {item.counts.dependencyCycles} import cycles
+                    </span>
                   </span>
-                </div>
-                <p className="mt-0.5 text-xs text-muted-foreground">
-                  {act.repositoryName} · {act.status} · {act.details}
-                </p>
-              </div>
+                  <HealthBandBadge band={item.band} score={item.score} />
+                </Link>
+              </li>
             ))}
-          </CardContent>
-        </Card>
-      </div>
+          </ul>
+        )}
+      </section>
+
+      <section aria-labelledby="status-heading">
+        <h2 id="status-heading" className="text-lg font-semibold">
+          Analysis status
+        </h2>
+        <ul className="mt-3 divide-y divide-border border-y border-border">
+          {latestPipelineStatuses.map((row) => (
+            <li
+              key={row.repositoryId}
+              className="flex flex-wrap items-center justify-between gap-3 py-3 sm:px-3"
+            >
+              <Link
+                href={`/repositories/${row.repositoryId}/analytics`}
+                className="truncate text-sm font-semibold hover:text-primary"
+              >
+                {row.repositoryName}
+              </Link>
+              <span className="flex flex-wrap gap-1.5">
+                {[
+                  ["Import", row.ingestionStatus],
+                  ["Code map", row.codeIntelligenceStatus],
+                  ["Security", row.securityScanStatus],
+                  ["Search", row.ragIndexStatus],
+                ].map(([label, status]) => (
+                  <Badge
+                    key={label}
+                    variant={
+                      status === "COMPLETED"
+                        ? "default"
+                        : status === "FAILED"
+                          ? "destructive"
+                          : status === "PARTIAL"
+                            ? "warning"
+                            : "secondary"
+                    }
+                  >
+                    {label}: {status ? status.replace(/_/g, " ").toLowerCase() : "not run"}
+                  </Badge>
+                ))}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {recentCodeReviews.length > 0 && (
+        <section aria-labelledby="reviews-heading">
+          <h2 id="reviews-heading" className="text-lg font-semibold">
+            Recent AI reviews
+          </h2>
+          <ul className="mt-3 divide-y divide-border border-y border-border">
+            {recentCodeReviews.map((rev) => (
+              <li key={rev.id}>
+                <Link
+                  href={`/repositories/${rev.repositoryId}/code-review`}
+                  className="flex flex-wrap justify-between gap-2 py-3 hover:bg-subtle sm:px-3"
+                >
+                  <span className="text-sm font-semibold">{rev.repositoryName}</span>
+                  <span className="text-xs text-muted-foreground">
+                    {rev.status.toLowerCase()} · {rev.findingsCount} findings ·{" "}
+                    {rev.recommendationsCount} refactors
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <BarDistributionChart
+        title="Health across repositories"
+        subtitle="How many repositories fall in each band"
+        data={healthDistributionData}
+      />
+
+      <section aria-labelledby="activity-heading">
+        <h2 id="activity-heading" className="text-lg font-semibold">
+          Recent activity
+        </h2>
+        <ol className="mt-3 divide-y divide-border border-y border-border">
+          {recentActivity.slice(0, 8).map((act) => (
+            <li key={act.id} className="flex flex-wrap justify-between gap-2 py-3 sm:px-3">
+              <span className="min-w-0">
+                <span className="block text-sm font-medium">{act.title}</span>
+                <span className="block text-xs text-muted-foreground">
+                  {act.repositoryName} · {act.details}
+                </span>
+              </span>
+              <time className="text-xs text-muted-foreground" dateTime={act.timestamp}>
+                {formatRelativeDate(act.timestamp)}
+              </time>
+            </li>
+          ))}
+        </ol>
+      </section>
     </div>
   );
 }

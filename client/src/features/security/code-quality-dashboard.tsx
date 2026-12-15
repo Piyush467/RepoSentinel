@@ -1,5 +1,7 @@
 "use client";
 
+import { Select } from "@/components/ui/select";
+import { PageHeader } from "@/components/layout/page-header";
 import * as React from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -105,53 +107,36 @@ export function CodeQualityDashboard() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
-      <Card>
-        <CardContent className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-            <div>
-              <div className="text-xs text-muted-foreground">Target Repository</div>
-              <select
-                aria-label="Select repository for code quality metrics"
-                value={selectedRepoId}
-                onChange={(e) => {
-                  setManualRepoId(e.target.value);
-                  setSelectedFindingId(null);
-                }}
-                className="mt-1 h-9 min-w-[240px] rounded-md border border-input bg-subtle px-3 text-xs font-medium text-foreground"
-              >
-                {completedRepos.map((repo) => (
-                  <option key={repo.id} value={repo.id}>
-                    {repo.name} ({repo.fullName})
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="sm:pl-2">
-              <div className="text-xs text-muted-foreground">Scan Status</div>
-              <div className="mt-1.5 flex items-center gap-2">
-                <ScanStatusBadge status={latestScan?.status} />
-                {latestScan && (
-                  <span className="text-xs text-muted-foreground">{latestScan.progress}%</span>
-                )}
-              </div>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap gap-2">
-            <Button asChild size="sm" variant="outline">
-              <Link href={`/security?repoId=${encodeURIComponent(selectedRepoId)}`}>
-                Security Dashboard
-              </Link>
-            </Button>
+      <PageHeader
+        title="Quality"
+        description="Where the code is complex, duplicated or hard to change."
+        meta={<ScanStatusBadge status={latestScan?.status} />}
+        actions={
+          <>
+            <Select
+              aria-label="Repository"
+              value={selectedRepoId}
+              onChange={(e) => {
+                setManualRepoId(e.target.value);
+                setSelectedFindingId(null);
+              }}
+            >
+              {completedRepos.map((repo) => (
+                <option key={repo.id} value={repo.id}>
+                  {repo.name}
+                </option>
+              ))}
+            </Select>
             <Button
               type="button"
-              size="sm"
               variant="outline"
+              size="icon"
+              aria-label="Refresh"
+              title="Refresh"
               onClick={() => void qualityQuery.refetch()}
               disabled={qualityQuery.isFetching}
             >
-              <RefreshCw className="h-3.5 w-3.5" />
-              Refresh
+              <RefreshCw className="h-4 w-4" />
             </Button>
             <Button
               type="button"
@@ -162,9 +147,9 @@ export function CodeQualityDashboard() {
               <Play className="h-3.5 w-3.5" />
               {isScanning ? "Analyzing..." : latestScan ? "Re-run Scan" : "Run Analysis Scan"}
             </Button>
-          </div>
-        </CardContent>
-      </Card>
+          </>
+        }
+      />
 
       {actionError && (
         <div className="flex items-start gap-2 rounded-md border border-danger/30 bg-danger/8 p-3 text-xs text-danger">

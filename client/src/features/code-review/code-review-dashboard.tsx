@@ -1,5 +1,7 @@
 "use client";
 
+import { Select } from "@/components/ui/select";
+import { PageHeader } from "@/components/layout/page-header";
 import * as React from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -248,59 +250,50 @@ export function CodeReviewDashboard({
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="space-y-1">
-          <div className="flex flex-wrap items-center gap-2">
-            {propRepoId && (
-              <Button asChild size="sm" variant="ghost" className="-ml-2 h-8">
-                <Link href={`/repositories/${activeRepoId}`}>
-                  <ArrowLeft className="h-3.5 w-3.5" />
-                  Repository
+      <div>
+        {propRepoId && (
+          <Link
+            href={`/repositories/${activeRepoId}`}
+            className="mb-3 inline-flex items-center gap-1.5 text-[13px] font-medium text-muted-foreground hover:text-foreground"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            {repoQuery.data?.name ?? "Repository"}
+          </Link>
+        )}
+        <PageHeader
+          title="Review"
+          description="AI findings checked against real lines. Patches are proposals and never touch your files."
+          actions={
+            <>
+              {!propRepoId && completedRepos.length > 0 && (
+                <Select
+                  aria-label="Repository"
+                  value={activeRepoId}
+                  onChange={(e) => {
+                    setSelectedRepoId(e.target.value);
+                    setSelectedReviewId(null);
+                    setSelectedPatchId(null);
+                  }}
+                >
+                  {completedRepos.map((repo) => (
+                    <option key={repo.id} value={repo.id}>
+                      {repo.name}
+                    </option>
+                  ))}
+                </Select>
+              )}
+              <Button asChild variant="ghost">
+                <Link href="/code-review/analytics">Trends</Link>
+              </Button>
+              <Button asChild variant="outline">
+                <Link href={`/repositories/${activeRepoId}/assistant`}>
+                  <Bot className="h-4 w-4" />
+                  Ask
                 </Link>
               </Button>
-            )}
-            <Badge variant="cyan" className="text-xs">
-              PART 9 · CODE REVIEW & IMPACT
-            </Badge>
-          </div>
-          <h1 className="text-xl font-semibold tracking-tight text-foreground">
-            AI Code Review, Refactoring & Change Impact
-          </h1>
-          <p className="text-xs text-muted-foreground">
-            {repoQuery.data?.fullName ??
-              "Evidence-grounded review, proposal-only patches, and blast radius scoring"}
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          {!propRepoId && completedRepos.length > 0 && (
-            <select
-              aria-label="Select repository"
-              value={activeRepoId}
-              onChange={(e) => {
-                setSelectedRepoId(e.target.value);
-                setSelectedReviewId(null);
-                setSelectedPatchId(null);
-              }}
-              className="h-9 rounded-md border border-border bg-background px-3 text-xs text-foreground"
-            >
-              {completedRepos.map((repo) => (
-                <option key={repo.id} value={repo.id}>
-                  {repo.fullName}
-                </option>
-              ))}
-            </select>
-          )}
-          <Button asChild size="sm" variant="secondary">
-            <Link href="/code-review/analytics">Review Analytics</Link>
-          </Button>
-          <Button asChild size="sm" variant="secondary">
-            <Link href={`/repositories/${activeRepoId}/assistant`}>
-              <Bot className="h-3.5 w-3.5" />
-              Assistant
-            </Link>
-          </Button>
-        </div>
+            </>
+          }
+        />
       </div>
 
       {/* Review Launcher & Scope Selector */}

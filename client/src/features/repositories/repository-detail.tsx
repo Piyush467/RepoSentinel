@@ -52,11 +52,7 @@ import {
 } from "@/hooks/use-rag";
 import { ApiClientError } from "@/lib/api-client";
 import { ScanStatusBadge } from "@/features/security/security-badges";
-import {
-  formatBytes,
-  IngestionStatusBadge,
-  SourceTypeBadge,
-} from "./status-badge";
+import { formatBytes, IngestionStatusBadge, SourceTypeBadge } from "./status-badge";
 
 const PIPELINE_STEPS: readonly IngestionStatus[] = [
   "PENDING",

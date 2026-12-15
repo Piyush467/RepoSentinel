@@ -1,5 +1,6 @@
 "use client";
 
+import { PageHeader } from "@/components/layout/page-header";
 import * as React from "react";
 import { Bot, RefreshCw, ShieldCheck, User as UserIcon } from "lucide-react";
 import { useAuth } from "@/components/providers/auth-provider";
@@ -30,16 +31,18 @@ export default function SettingsPage() {
   const aiHealthQuery = useAiHealth(Boolean(user));
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
+    <div className="animate-rise mx-auto max-w-4xl space-y-6">
+      <PageHeader
+        title="Settings"
+        description="Your account, AI providers and GitHub connection."
+      />
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <UserIcon className="h-4 w-4 text-success" />
-            <span>Authenticated Account</span>
+            <span>Account</span>
           </CardTitle>
-          <CardDescription>
-            Session profile retrieved from GET /api/v1/auth/me using HTTP-only cookie credentials.
-          </CardDescription>
+          <CardDescription>Who you are signed in as.</CardDescription>
         </CardHeader>
         <CardContent>
           {user && (
@@ -64,7 +67,7 @@ export default function SettingsPage() {
               <div className="rounded-md border border-border bg-subtle px-3 py-2.5">
                 <div className="text-xs text-muted-foreground">Last Login</div>
                 <div className="mt-0.5 text-xs text-foreground">
-                  {user.lastLoginAt ?? "Current session"}
+                  {user.lastLoginAt ? new Date(user.lastLoginAt).toLocaleString() : "This session"}
                 </div>
               </div>
             </div>
@@ -78,11 +81,10 @@ export default function SettingsPage() {
             <div>
               <CardTitle className="flex items-center gap-2">
                 <Bot className="h-4 w-4 text-primary" />
-                <span>AI Generation Providers</span>
+                <span>AI providers</span>
               </CardTitle>
               <CardDescription>
-                Server-side LLM provider readiness (Gemini primary, optional Ollama fallback). API
-                credentials are never exposed to the browser.
+                Used for answers and reviews. Keys stay on the server.
               </CardDescription>
             </div>
             <Button

@@ -1,5 +1,7 @@
 "use client";
 
+import { Select } from "@/components/ui/select";
+import { PageHeader } from "@/components/layout/page-header";
 import * as React from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -231,108 +233,87 @@ export function CodeIntelligenceDashboard() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
-      {/* Control Header */}
-      <Card>
-        <CardContent className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <div>
-              <div className="text-xs text-muted-foreground">Target Repository</div>
-              <select
-                aria-label="Select repository for code intelligence"
-                value={selectedRepoId}
-                onChange={(e) => {
-                  setManualRepoId(e.target.value);
-                  setSelectedFileId(null);
-                  setSymbolPage(1);
-                  setDepPage(1);
-                }}
-                className="mt-1 h-9 min-w-[240px] rounded-md border border-input bg-subtle px-3 text-xs font-medium text-foreground"
-              >
-                {completedRepos.map((repo) => (
-                  <option key={repo.id} value={repo.id}>
-                    {repo.name} ({repo.fullName})
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="sm:pl-4">
-              <div className="text-xs text-muted-foreground">Analysis Status</div>
-              <div className="mt-1.5 flex items-center gap-2">
-                <StatusPill status={latestRun?.status} />
-                {latestRun && (
-                  <span className="text-xs text-muted-foreground">{latestRun.parserVersion}</span>
-                )}
-              </div>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
+      <PageHeader
+        title="Code map"
+        description="Symbols in your code and how the files depend on each other."
+        meta={
+          <>
+            <StatusPill status={latestRun?.status} />
+          </>
+        }
+        actions={
+          <>
+            <Select
+              aria-label="Repository"
+              value={selectedRepoId}
+              onChange={(e) => {
+                setManualRepoId(e.target.value);
+                setSelectedFileId(null);
+                setSymbolPage(1);
+                setDepPage(1);
+              }}
+            >
+              {completedRepos.map((repo) => (
+                <option key={repo.id} value={repo.id}>
+                  {repo.name}
+                </option>
+              ))}
+            </Select>
             <Button
               type="button"
               variant="outline"
-              size="sm"
-              onClick={() => {
-                void summaryQuery.refetch();
-              }}
+              size="icon"
+              aria-label="Refresh"
+              title="Refresh"
+              onClick={() => void summaryQuery.refetch()}
               disabled={summaryQuery.isFetching}
             >
-              <RefreshCw
-                className={`h-3.5 w-3.5 ${summaryQuery.isFetching ? "animate-spin" : ""}`}
-              />
-              Refresh
+              <RefreshCw className={`h-4 w-4 ${summaryQuery.isFetching ? "animate-spin" : ""}`} />
             </Button>
-
             <Button
               type="button"
-              size="sm"
-              onClick={() => {
-                void handleTriggerAnalysis();
-              }}
+              onClick={() => void handleTriggerAnalysis()}
               disabled={!selectedRepoId || triggerMutation.isPending || isAnalyzing}
             >
               {triggerMutation.isPending || isAnalyzing ? (
                 <>
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  {isAnalyzing ? "Analyzing..." : "Queueing..."}
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  {isAnalyzing ? "Mapping…" : "Starting…"}
                 </>
               ) : (
                 <>
-                  <Play className="h-3.5 w-3.5" />
-                  {summary?.hasAnalysis ? "Re-analyze Codebase" : "Run Code Intelligence"}
+                  <Play className="h-4 w-4" />
+                  {summary?.hasAnalysis ? "Map again" : "Map code"}
                 </>
               )}
             </Button>
-          </div>
-        </CardContent>
-      </Card>
+          </>
+        }
+      />
 
       {triggerError && (
         <ErrorState
-          title="Unable to queue analysis"
+          title="Couldn't start the analysis"
           description={triggerError}
           onRetry={() => setTriggerError(null)}
         />
       )}
 
       {latestRun?.status === "PARTIAL" && (
-        <div className="flex items-start gap-2.5 rounded-md border border-warning/30 bg-warning/8 px-4 py-3 text-xs text-warning">
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
-          <div>
-            <strong>Partial AST Parse:</strong> {latestRun.parseErrorCount} file(s) had syntax
-            errors during Tree-sitter parsing. Valid declarations in remaining files were still
-            indexed.
-          </div>
+        <div className="flex items-start gap-2.5 rounded-2xl bg-warning/8 px-4 py-3 text-[13px] text-warning">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+          <p>
+            <strong>Partly mapped:</strong> {latestRun.parseErrorCount} file(s) had syntax errors.
+            Everything else was mapped as normal.
+          </p>
         </div>
       )}
 
       {latestRun?.status === "FAILED" && (
         <ErrorState
-          title="Code intelligence run failed"
-          description={latestRun.errorMessage ?? "AST analysis failed unexpectedly."}
-          onRetry={() => {
-            void handleTriggerAnalysis();
-          }}
+          title="Mapping failed"
+          description={latestRun.errorMessage ?? "The analysis stopped unexpectedly."}
+          onRetry={() => void handleTriggerAnalysis()}
         />
       )}
 

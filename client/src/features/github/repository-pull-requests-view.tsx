@@ -690,7 +690,7 @@ export function RepositoryPullRequestsView({ repositoryId }: { repositoryId: str
                       <Button
                         type="button"
                         size="sm"
-                        variant={activeTab === "findings" ? "default" : "ghost"}
+                        variant={activeTab === "findings" ? "tabActive" : "tab"}
                         onClick={() => setActiveTab("findings")}
                       >
                         Findings & Publish ({latestAnalysis?.mappedComments.length ?? 0})
@@ -698,7 +698,7 @@ export function RepositoryPullRequestsView({ repositoryId }: { repositoryId: str
                       <Button
                         type="button"
                         size="sm"
-                        variant={activeTab === "files" ? "default" : "ghost"}
+                        variant={activeTab === "files" ? "tabActive" : "tab"}
                         onClick={() => setActiveTab("files")}
                       >
                         <FileDiff className="h-3.5 w-3.5" />
